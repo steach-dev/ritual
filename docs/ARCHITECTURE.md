@@ -1,0 +1,338 @@
+# Ritual — Architecture
+
+Companion to `PRD.md`. Covers architecture, workflows, agent roles, component boundaries,
+context management, skills/knowledge, validation, failure recovery, extensibility.
+
+## 1. Guiding decisions
+
+| Decision | Why | Rejected alternative |
+|---|---|---|
+| **Ritual is written in Dart** | `package:analyzer` gives exact AST, resolution and import graph; install via `dart pub global activate`; audience can contribute | TS/Python: would re-parse Dart badly or shell out for everything |
+| **Orchestration is a deterministic state machine in code** | Loop counts, budgets, circuit breakers and gate order must not depend on an LLM following a prompt | A "skill" that tells the agent to loop until green (unbounded, unverifiable) |
+| **We drive an existing agent CLI, not our own agent loop** | Tool use, file editing, permissions are solved; we add Dart judgment around them | Custom agent loop on a raw model API (large, generic, not our edge) |
+| **Reuse `dart mcp-server`** (ships in the SDK: analyze, fix, format, run_tests, launch_app, hot_reload, widget_inspector, get_runtime_errors, flutter_driver, read_package_uris, pub_dev_search) | Maintained by the Dart team; version-matched to the SDK | Re-implementing DTD/VM-service clients |
+| **Gates call the Dart CLI directly** (`dart analyze --format=machine`, `flutter test --reporter json`) | Machine-readable output, no MCP round-trip, reproducible | Going through MCP for gates |
+| **Git worktree per task** | User's working tree untouched; diff = review surface; cheap rollback | Editing in place, stashing |
+
+## 2. System overview
+
+```
+ Human ──► ritual init ──► ritual.yaml (versioned)        ┐ Phase 1
+ Human ──► intake (skill in user's agent, or CLI) ──► contract.yaml (locked)  ┘
+
+ ritual run <task>                                          Phase 2 (no human)
+   ┌──────────── Orchestrator (state machine, budgets, breakers) ───────────┐
+   │  worktree ─► Context Packer ─► PLAN (agent, fresh) ─► plan.json (validated)
+   │                             ─► IMPLEMENT (agent, fresh) ─► edits
+   │                             ─► GATES (code) ──fail──► Digest ─► REPAIR (agent, fresh) ─┐
+   │                                    ▲──────────────────────────────────────────────────┘
+   │                             ─► REVIEW (agent, fresh, read-only) ─► findings.json
+   └─► Bundle Writer ─► .ritual/runs/<task>/<run>/bundle.md + artifacts/
+                                                            Phase 3
+ Human ──► reads bundle, diffs branch ritual/<task> ──► merge | ritual task revise
+```
+
+Process boundaries: `ritual` (Dart process) ↔ agent CLI subprocess (`claude -p …`) ↔ MCP servers
+the agent uses (`ritual mcp`, `dart mcp-server`) ↔ Dart/Flutter toolchain subprocesses.
+
+## 3. Components
+
+Repo layout (one Dart package):
+
+```
+bin/ritual.dart            CLI entry (package:args)
+lib/src/toolchain/         resolve dart/flutter (FVM-aware), run processes, capture output
+lib/src/detect/            pubspec/lockfile/.fvmrc/analysis_options/build.yaml → ProjectProfile
+lib/src/config/            ritual.yaml schema, load, validate, write, diff
+lib/src/index/             analyzer-based symbol index + import graph, incremental
+lib/src/context/           context pack builder, token estimate, budget trimming
+lib/src/contract/          contract schema + validation
+lib/src/gates/             one file per gate + digest parsers
+lib/src/orchestrator/      run state machine, budgets, fingerprints, worktree mgmt
+lib/src/runner/            AgentRunner interface + ClaudeCodeRunner
+lib/src/bundle/            bundle.md + artifacts writer
+lib/src/mcp/               `ritual mcp` stdio server (package:dart_mcp)
+skills/                    shipped skills (markdown)
+test/fixtures/             small real Dart/Flutter projects used by tests
+eval/                      benchmark repos + tasks + scorer
+```
+
+### 3.1 Toolchain
+Resolves the SDK the project uses: `.fvmrc` → `fvm flutter`/`fvm dart`; else `flutter`/`dart`
+on PATH. It checks the version against `environment:` and the lockfile and fails init on a
+mismatch. Every subprocess call goes through one `run()` that records the command, exit code,
+duration and output path, which become bundle evidence.
+
+### 3.2 Detector → `ProjectProfile` (pure function of files on disk)
+- Kind: `flutter` dep + `lib/main.dart` → flutter_app; `flutter` + no main → flutter_package;
+  `bin/` + `executables:` → dart_cli; `shelf`/`dart_frog`/`serverpod` deps → dart_server; else dart_package.
+- Frameworks: from `pubspec.lock` (resolved versions, not constraints).
+- Codegen: `build_runner` in dev deps + builders present (freezed, json_serializable,
+  riverpod_generator, go_router_builder, mockito, drift, …) + `build.yaml`.
+- Tests: `test/` present, goldens (`matchesGoldenFile` usage), `flutter_test_config.dart`, `integration_test/`.
+- Layers (candidates): top-level dirs under `lib/` and `lib/features/*/{data,domain,presentation}`
+  patterns, plus the observed import directions between them.
+- Theme primitives: `ThemeData` construction sites, `ThemeExtension` subclasses, files named like tokens/colors/spacing.
+
+### 3.3 Config — `ritual.yaml` (committed)
+```yaml
+version: 1
+toolchain: { via: fvm, flutter: 3.50.2, dart: 3.14.2 }
+project: { kind: flutter_app, root: . }
+frameworks: { state: riverpod, routing: go_router, models: freezed }
+codegen: { enabled: true, command: "dart run build_runner build --delete-conflicting-outputs" }
+generated_globs: ["**/*.g.dart", "**/*.freezed.dart", "**/*.gr.dart", "**/*.mocks.dart"]
+layers:
+  - { name: presentation, paths: ["lib/features/*/presentation/**"], may_import: [domain, core] }
+  - { name: domain,       paths: ["lib/features/*/domain/**"],       may_import: [core] }
+  - { name: data,         paths: ["lib/features/*/data/**"],         may_import: [domain, core] }
+  - { name: core,         paths: ["lib/core/**"],                    may_import: [] }
+ui:
+  theme_files: ["lib/core/theme/**"]
+  sweep: { sizes: [[360, 640], [768, 1024], [1280, 800]], text_scales: [1.0, 2.0] }
+tests: { require_for_new_public_api: true, goldens: false }
+budgets: { repair_rounds: 4, run_minutes: 45, run_tokens: 2_000_000 }
+runner: { kind: claude_code, model: default }
+```
+Everything above is inferred except `layers` (confirmed by the user) and budgets (defaults).
+
+### 3.4 Index — `.ritual/index.json` (gitignored)
+- Built with `AnalysisContextCollection` over non-generated `.dart` files. Per file: content
+  hash, library URI, imports/exports, public declarations `{name, kind, signature, doc1, file, line}`.
+  Kinds include `widget` (extends StatelessWidget/StatefulWidget/ConsumerWidget/HookWidget…) and
+  `provider` (top-level provider variables / `@riverpod` functions).
+- Declarations in generated files are attributed to their source `part of` owner.
+- Incremental: re-analyze only files whose hash changed, plus their direct importers.
+- Queries: `find(name|kind|path)`, `similar(name, kind)` (token-normalized name match:
+  `PrimaryButton` ~ `AppPrimaryButton` ~ `ButtonPrimary`), `importers(file)`, `testsFor(file)`
+  (transitive importers under `test/`).
+- `shortcut: JSON file loaded in memory, fine to ~10k files; move to sqlite if eval repos show load > 1 s.`
+
+### 3.5 Contract — `.ritual/tasks/<id>/contract.yaml` (committed or not: user's choice)
+```yaml
+id: profile-avatar-upload
+kind: feature            # feature | fix
+goal: Users can change their avatar from the profile screen.
+acceptance:
+  - id: A1
+    text: Tapping the avatar opens the image picker; on pick, the new avatar shows without restart.
+    verify: widget_test   # widget_test | unit_test | probe | review
+  - id: A2
+    text: Upload failure shows a SnackBar with a retry action.
+    verify: widget_test
+scope:
+  allow: ["lib/features/profile/**", "test/features/profile/**"]
+  deny_new_dependencies: true
+ui_targets: [ProfileScreen]           # widgets the sweep must cover
+probes: []                            # dart_cli: [{run: "bin/x.dart --help", exit: 0, stdout_contains: "Usage"}]
+gates: default                        # or an explicit subset/extra list
+budget: { repair_rounds: 4 }
+```
+Validation (code): every criterion has a `verify`; `review`-only criteria ≤ 1/3 of all criteria;
+scope globs match ≥ 1 existing dir; `ui_targets` exist in the index (or are declared `new`).
+
+### 3.6 Context packer
+Builds a deterministic, budgeted markdown pack per stage. Priority order (trim from the bottom):
+1. Contract (always whole).
+2. Rules: `ritual.yaml` conventions rendered as ≤ 30 lines + the project's own AGENTS.md/CLAUDE.md if present.
+3. Skills selected by profile + contract (see §6).
+4. Full text of in-scope files most related to the goal (path match on contract nouns + index hits).
+5. Signatures (not bodies) of symbols referenced by those files, 1 hop, resolved by the analyzer.
+6. Reuse candidates: `similar()` hits for nouns in the goal/criteria, as signatures + file paths.
+7. For repair: the failure digest replaces 4–6 partially (failing files whole, rest as signatures).
+
+Generated files never appear; their owner's declarations do. Token estimate = chars/4
+`shortcut: heuristic, replace with the runner's count endpoint if eval shows >15% budget error`.
+
+### 3.7 Agent runner
+```dart
+abstract interface class AgentRunner {
+  Future<StageResult> run(StageRequest req); // prompt, contextPack, cwd, allowedTools, mcpServers, outputSchema?, budget
+}
+```
+MVP implementation `ClaudeCodeRunner`: `claude -p` with `--output-format stream-json`,
+`--append-system-prompt` (stage role), `--mcp-config` (ritual + dart servers), `--allowedTools`
+(per stage, below), cwd = worktree. It records token usage per stage from the stream.
+The interface exists because the runner is an external process we must swap (PRD P2 runners)
+and fake in tests. It is the one deliberate seam.
+
+### 3.8 Gates (code; fixed order; each returns `pass | fail(digest) | warn(note) | skip(reason)`)
+
+| # | Gate | Runs when | Blocking | Mechanism |
+|---|---|---|---|---|
+| G0 | **guard** | always | yes | No changes to generated files, `pubspec.lock`, or files outside `scope.allow`; no new deps if denied. `git diff --name-only` vs globs |
+| G1 | **codegen** | diff touches a file with a codegen annotation, a `part '*.g.dart'` directive, or `build.yaml` | yes | `codegen.command`; digest = first error block |
+| G2 | **format** | always | no (auto-fixed) | `dart format` on changed files |
+| G3 | **fix** | always | no (auto-fixed) | `dart fix --apply` scoped to changed files |
+| G4 | **analyze** | always | yes | `dart analyze --format=machine`; errors + warnings fail; `deprecated_member_use*` on **changed lines** fail; pre-existing diagnostics are baselined at worktree creation and ignored |
+| G5 | **layers** | `layers` configured | yes | Import graph of changed files vs `may_import` |
+| G6 | **tests** | always | yes | Affected tests first (`testsFor` changed files + new tests), then full suite once affected tests pass. `--reporter json`; failing test rerun once for flake detection |
+| G7 | **coverage-of-contract** | always | yes | Each `widget_test`/`unit_test` criterion maps to ≥ 1 test whose name contains the criterion id (`A1: …`) and that test passed |
+| G8 | **ui-sweep** (Flutter) | `ui_targets` non-empty | yes | Re-runs the criterion widget tests under every `sweep` size × text scale; fails on overflow/layout exceptions; runs `meetsGuideline` (tap target, labeled tap target, text contrast) |
+| G9 | **probes** | `probes` non-empty | yes | Run command, assert exit code / stdout |
+| G10 | **reuse** | new public declarations | no (warn → one repair round) | `similar()` against the pre-change index |
+| G11 | **style** (Flutter) | new code in non-theme files | no (warn) | AST checks: hard-coded `Color(0x…)`/`Colors.*`, literal `TextStyle(fontSize:)`, missing `const` constructors (if analyzer doesn't already lint it) |
+
+The G7 naming convention is how Ritual links criteria to evidence without an LLM.
+G8 mechanism: Ritual writes a temporary `flutter_test_config.dart` in the worktree that wraps
+`testMain` and re-runs it per surface configuration. **Spike S1 must prove this works** with
+projects that already have their own config (then chain to it). Fallback: the implementer is told to
+write the sweep loop with a provided snippet, and G8 only checks that it exists and passed.
+
+Digest format (what repair sees), capped at ~2k tokens:
+```
+GATE analyze FAILED (3 diagnostics, 2 files)
+lib/features/profile/presentation/avatar.dart:42:7 error undefined_method 'pickImage' isn't defined for 'ImagePicker'
+  40 |   final picker = ImagePicker();
+  41 |   final file = await
+> 42 |       picker.pickImage(source: ImageSource.gallery);
+hint: package image_picker 1.1.2 (pubspec.lock). API source: read_package_uris package:image_picker/image_picker.dart
+```
+Failure **fingerprint** = sorted set of `(gate, file, code|test-name)`. Used for no-progress detection.
+
+### 3.9 Bundle — `.ritual/runs/<task>/<run-n>/`
+`bundle.md`: status (green / blocked / aborted) · goal · criteria → evidence table (test name,
+gate, result, artifact link) · diff stat + branch name · gate log table (command, exit, duration) ·
+warnings (reuse, style, scope near-misses) · UI images (sweep screenshots when the test captured
+them; live screenshots in P1) · decision log (from plan/implement/review structured outputs) ·
+cost (tokens/stage, wall-clock) · for blocked: last fingerprint, attempts, what each repair tried.
+
+### 3.10 MCP server — `ritual mcp`
+Tools: `ritual_find`, `ritual_similar`, `ritual_context` (pack for a free-text goal),
+`ritual_verify` (run gates on current changes, return digests), `ritual_contract_check`,
+`ritual_conventions`. These serve both the stage agents and humans working interactively in any
+MCP client. Ritual's deterministic value is then available without the autonomous loop.
+
+## 4. Workflows
+
+### 4.1 `ritual init` (human present)
+detect → build index → infer layers → print profile → one batch of questions (layers confirm,
+test expectations, anything ambiguous: e.g. two state libs present) → write `ritual.yaml`,
+add `.ritual/` runtime paths to `.gitignore`, optionally append a short Ritual section to the
+project's AGENTS.md/CLAUDE.md (asks first). Exit with a smoke run of G4+G6 on the clean tree to
+establish the baseline. If the baseline is red, say so and record it: gates compare against baseline.
+
+### 4.2 Intake → locked contract (human present)
+Two entry points, same output:
+- **In the user's agent** (primary): the `ritual-intake` skill tells the agent to call
+  `ritual_context` for the goal, draft a contract, ask the user one batch of edge-case questions,
+  then `ritual_contract_check` until valid, then write it.
+- **CLI**: `ritual task new "<goal>"` launches the runner interactively with the same skill.
+Locking = contract file written + `ritual task check` green. After that the human is out.
+
+### 4.3 `ritual run <task>` (no human)
+```
+PREPARE   clean-state check on base ref → git worktree add .ritual/wt/<task> -b ritual/<task>
+          → pub get (offline first) → baseline analyze diagnostics + index snapshot
+PLAN      fresh session, read-only tools. Output plan.json:
+          {steps[], files_to_change[], files_to_create[], reuse[{symbol,file}], tests[{criterion,file,name}], risks[]}
+          Code validates: files within scope, reuse symbols exist, every criterion has a test.
+          Invalid → one re-plan with the validation errors → still invalid → blocked.
+IMPLEMENT fresh session, edit tools + ritual/dart MCP. Prompt = pack + plan.json.
+          Agent may call ritual_verify itself (cheap inner loop); not trusted as final.
+GATES     G0..G11 in order; first blocking failure → digest.
+REPAIR    fresh session: contract + plan + current diff + digest + pack(failing files).
+          → GATES. Loop until green or a breaker trips.
+REVIEW    fresh, read-only session: contract + diff + gate results + UI images.
+          Output findings.json [{criterion|null, severity: blocking|note, file, line, text}].
+          Blocking findings → one REPAIR round → GATES → no second review (avoid loops).
+FINISH    single commit on ritual/<task> ("ritual: <goal>" + criteria ids) → bundle → print path.
+```
+Breakers (any → status `blocked`, worktree kept, bundle written):
+repair rounds > budget · same fingerprint twice in a row · fingerprint set growing for two rounds ·
+wall-clock or token budget exceeded · agent edits a denied path twice · runner crash twice.
+
+### 4.4 Review & revise (human present)
+Human reads `bundle.md`, inspects branch. Merge is the human's git action. `ritual task revise
+<id> "<feedback>"` appends feedback as a new criterion or note and runs again from the branch head.
+
+## 5. Agent roles and boundaries
+
+| Role | LLM? | Context in | Tools | Output (validated) | Must not |
+|---|---|---|---|---|---|
+| Intake | yes, in user's session | goal, `ritual_context` | ritual MCP read tools | contract.yaml | write code |
+| Planner | yes, fresh | pack | read files, ritual_find/similar, dart `read_package_uris` | plan.json | edit files |
+| Implementer | yes, fresh | pack + plan | edit/write within worktree, ritual_verify, dart analyze/run_tests, `Bash(dart:*)`, `Bash(flutter:*)` | edits | touch generated files, add deps unless allowed, git ops |
+| Repairer | same prompt family as implementer, fresh | digest + diff + reduced pack | same as implementer | edits | widen scope to "fix" unrelated code |
+| Reviewer | yes, fresh | contract + diff + evidence | read-only | findings.json | edit |
+| Orchestrator, gates, packer, index, bundle | **no** | — | — | — | — |
+
+Single-level only: stage agents may not spawn sub-agents (`Task` tool disabled). Four LLM roles
+total. The reviewer stays only if evals show it catches defects gates miss (see PLAN §Testing).
+Otherwise it is cut.
+
+## 6. Skills and knowledge strategy
+
+Three tiers, cheapest first. Knowledge moves up a tier only when the lower tier can't express it.
+
+1. **Derived from the project (code, always on):** index, conventions in `ritual.yaml`,
+   existing analyzer lints, resolved package versions. Ground truth; costs no prompt prose.
+2. **Enforced by gates (code):** anything checkable (codegen, deprecations, layers, overflow,
+   a11y, hard-coded styles, scope). If a rule can be a gate it is not written as a skill.
+3. **Skills (prose, loaded on demand):** judgment that code can't check: widget decomposition,
+   state-management idioms, UI design taste, testing patterns.
+
+Skill file format: `skills/<name>.md` with front matter:
+```yaml
+name: riverpod-3
+applies_when: { dependency: flutter_riverpod, version: ">=3.0.0 <4.0.0" }
+stages: [plan, implement, repair]
+prevents: "Mixing legacy StateNotifier with Notifier; ref.read in build; missing autoDispose for screen-scoped state"
+max_tokens: 1500
+```
+`prevents` is mandatory: a skill with no named failure doesn't ship. Each skill has ≥ 1 eval task
+that fails more often without it. Project overrides: `.ritual/skills/*.md` (same format) win over shipped ones.
+
+MVP skill set (8): `dart-idioms` (records, patterns, sealed classes, null safety, no needless
+classes) · `flutter-widgets` (composition, const, keys, build purity, splitting widgets vs helper
+methods) · `flutter-ui-judgment` (use existing theme/tokens, spacing scale, responsive with
+LayoutBuilder/MediaQuery.sizeOf, adaptive components, empty/loading/error states) · `flutter-testing`
+(pumping, finders, fakes over mocks, criterion-named tests, sweep snippet) · `codegen` (freezed/
+json_serializable conventions, never edit generated, when build runs) · `riverpod-3` · `bloc-9` ·
+`go-router`. **[R]** Research should confirm the top state/routing libraries. Versions in
+skill names are placeholders until the research confirms which versions dominate.
+
+Dependency API knowledge: not shipped as prose. Agents read the **resolved** source through
+`read_package_uris`, and G4 catches whatever they still get wrong. A generated "dependency
+signature digest" is a later option, built only if evals show API-misuse failures that survive repair.
+
+## 7. Validation and feedback loops
+
+- Inner loop (agent-driven, cheap): implementer calls `ritual_verify` / dart analyze while working.
+- Outer loop (orchestrator-driven, authoritative): full gate sequence after each implement/repair.
+- Only the outer loop's results go in the bundle. "Done" is never the agent's claim.
+- Baselines: pre-existing analyzer diagnostics and failing tests are recorded at PREPARE and
+  excluded, so Ritual neither fixes unrelated debt nor blames the agent for it. The bundle lists
+  them separately.
+
+## 8. Failure recovery
+
+| Failure | Response |
+|---|---|
+| Gate fails | Digest → repair (bounded) |
+| Same failure twice | Stop: `blocked`, bundle explains |
+| Flaky test (fails then passes on rerun) | Pass with warning in bundle |
+| build_runner conflict / crash | Retry once with `--delete-conflicting-outputs` (already default) → else blocked |
+| Runner crash / timeout | Retry stage once, then blocked |
+| Plan invalid twice | blocked (usually contract too vague; bundle says which criterion) |
+| Ctrl-C | `aborted`, worktree kept, bundle written |
+| Resume | `ritual run <task> --resume` continues from the last completed stage using `.ritual/runs/<task>/state.json` |
+
+## 9. Core vs skill vs external
+
+| Concern | Where |
+|---|---|
+| Detection, config, index, packing, contract validation, orchestration, gates, bundle | **Core (Dart code)** |
+| Widget/UI/state-mgmt/testing judgment | **Skills** |
+| Analyzer, formatter, fixes, tests, codegen, DTD/VM service, live app control, pub.dev search | **External** (Dart SDK, `dart mcp-server`, build_runner) |
+| Editing files, tool-use loop, model access | **External** (agent CLI) |
+| Merging, pushing, PRs | **Human** (or their existing tools) |
+
+## 10. Extensibility (only these seams)
+
+1. `AgentRunner`: add Codex/Gemini/OpenCode runners after MVP.
+2. Gates: internal list keyed by name; a `ritual.yaml` `gates.custom: [{name, run, blocking}]`
+   entry runs any shell command as a gate (covers custom_lint, DCM, melos scripts) without plugins.
+3. Skills: project-level overrides directory.
+4. Framework adapters are **not** a plugin system; they are `ProjectProfile.kind` branches in
+   gate selection (sweep for Flutter, probes for CLI, HTTP probes for servers in P2).
