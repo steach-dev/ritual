@@ -38,6 +38,7 @@
 - Backends: Shelf + Dart Frog in MVP (single process, HTTP probes reuse the probe gate); Serverpod P1 (Docker DB, `serverpod generate`, migrations, 3-package tasks); Jaspr P1 (needs browser for hydration).
 - Flutter fixtures use `package:material_ui/material_ui.dart`: `package:flutter/material.dart` is deprecated since Flutter 3.47. Found by the analyzer when the fixtures were first written from memory: a live example of PRD problem P-3.
 - Lookup data is typed (`Framework`, `CodegenBuilder` enums; `SdkConstraints` record), never string tables: user rule, see AGENTS.md Code rules.
+- Tests follow strict Given-When-Then (group/group/test with setUp for Given and When) and the usefulness rules in AGENTS.md; naming is enforced by test/test_style_test.dart. Sources: Google TotT "What Makes a Good Test?", Khorikov's four pillars, Fowler's GivenWhenThen.
 - FVM pin is reported by the toolchain, not the profile: it comes from the machine (e.g. `~/.fvmrc`), and keeping it out makes profile goldens machine-independent.
 - Version check covers pubspec.lock `sdks:` too: on this machine pubspec `^3.9.0` passed while the lockfile needed Dart >=3.13.
 - Only `args` added as a runtime dep; analyzer/yaml/dart_mcp etc. are added by the features that need them.
@@ -48,7 +49,7 @@ feat-002: fixtures/**, test/helpers/fixtures.dart, test/fixtures_test.dart, dart
 feat-001: pubspec.yaml, analysis_options.yaml, bin/ritual.dart, lib/src/cli.dart, test/cli_test.dart, .gitignore
 
 ## Evidence of Completion
-- feat-003: ./init.sh → analyze clean, metrics 0 violations, `+26: All tests passed!`; dart-review.sh sections 1,4,6–19 clean.
+- feat-003: ./init.sh → analyze clean, metrics 0 violations, `+34: All tests passed!` (GWT rewrite); dart-review.sh sections 1,4,6–19 clean.
 - feat-002: `dart test -t slow` → `+6: All tests passed!` (~12 s); each fixture `dart analyze` → No issues found.
 - feat-001: `./init.sh` → analyze 'No issues found!', `+2: All tests passed!`; `ritual --help` lists all 9 commands.
 

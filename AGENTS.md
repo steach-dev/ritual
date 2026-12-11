@@ -33,6 +33,20 @@ deterministic gates: human aligns at the start, agents execute, human reviews ev
   carry their data, fixed-key maps are records or classes. Strings only at external boundaries
   (pubspec/yaml keys, JSON output, CLI text).
 
+## Testing rules (naming enforced by `test/test_style_test.dart`)
+- **Given-When-Then, strictly.** `group('Given …')` › `group('When …')` › `test('Then …')`.
+  Given setup and the When action run in each group's `setUp`; the `test` body holds only the
+  Then assertion. One When per group, one outcome per Then (split a test that checks two things).
+- **Useful or deleted.** Every test must be able to fail on a plausible bug; name that bug before
+  writing it. Don't test what the type system or analyzer already guarantees, trivial getters, or
+  constants.
+- **Behavior, not implementation.** Go through the public API and assert observable results, so a
+  refactor that keeps behavior keeps tests green (resistance to refactoring).
+- **Hermetic and fast.** Temp dirs (`tempDirPerTest`), no machine state (e.g. `~/.fvmrc`), no
+  network, no sleeps. Slow tests carry `@Tags(['slow'])`.
+- **Informative failures.** Use `reason:` when the matcher alone wouldn't explain what broke.
+- Expected outputs (profiles, digests, bundles) are golden files, refreshed with `UPDATE_GOLDENS=1`.
+
 ## Definition of done
 Behavior implemented to the feature's done criterion; `./init.sh` ran green; evidence (command +
 relevant output) recorded in the feature's `evidence` field and `progress.md`; docs updated if
