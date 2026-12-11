@@ -3,7 +3,7 @@
 ## Current State
 - Last updated: 2026-12-11
 - Phase: implementation started (M0)
-- Active feature: feat-012 (G10 reuse + G11 style + `ritual verify`). feat-013 done (user asked for two features this round).
+- Active feature: none. feat-013 and feat-012 done together (user asked for two features this round).
 
 ## Done
 - Harness: AGENTS.md, CLAUDE.md, init.sh, feature_list.json, progress.md
@@ -15,6 +15,7 @@
 - feat-006 index: syntactic symbol index + import graph (`.ritual/index.json`), widget/provider kinds, generated-part attribution, hash-incremental, find/similar/importers/testsFor; `ritual index`, `ritual find`. 2k files: 0.24 s cold, 0.11 s incremental (FR-5: 60 s / 5 s)
 - feat-008 context + MCP: `ritual context` (deterministic budgeted pack: goal, rules + AGENTS.md/CLAUDE.md, related files, 1-hop signatures, reuse candidates; trimmed from the bottom) and `ritual mcp` (dart_mcp; tools find/similar/context/conventions/dependents); `openProject` shared by all commands; init offers the AGENTS.md Ritual section; lib uses package imports only (lint)
 - feat-013 task contract: `Contract` model + `parseContract` (shape, every error at its path) + `checkContract` (untestable criteria, probe links, scope folders, UI targets); `ritual task new|check|revise`; MCP `ritual_contract_check`; `TaskScope` shared with G0; YAML node/writer moved to lib/src/yaml/yaml_doc.dart (config and contract share it)
+- feat-012 G10 reuse (new declarations vs base, `similar()` matches, design-system components first) + G11 style (literal colors/font sizes and wrapped widgets on added lines, theme/design-system files exempt, Mix-aware advice); `ritual verify` (gate table, exit 1 when blocked, base-worktree analyzer baseline, `--task` contract scope/criteria/gates); MCP `ritual_verify`; ChangeSet leaves out `.ritual/`
 - feat-027 design systems: `FrameworkCategory.design` (mix, forui, shad/shadcn_ui, shadcn_flutter, moon_design, fluent_ui, macos_ui); profile `local_packages` (path deps + workspace members) indexed as project code with package-import resolution; parser records `builds` and `token` symbols (index format 2); `ui.design_system` config; `DesignCatalog` (components, tokens, wrap map, rules) in the pack and `ritual_conventions`; init proposes in-house (local package or lib/ folder) over known packages, one yes/no question. Fixtures flutter_design_system_app + flutter_mix_app
 - feat-011 G5 layers (LayerMap over the current index, changed files only), G6 tests (`--reporter json` parser, affected tests then full suite, ≤ 5 failing tests rerun by name: pass on rerun = flaky warn), G7 contract coverage (criterion id at the start of a test name, flaky evidence rejected; shared `TestReport`); `Criterion`/`CriterionCheck` in lib/src/contract (feat-013 builds on them); GateContext gains the parser + `currentIndex()`
 - feat-010 G1 codegen: `codegenCommand` (config override, else `dart run build_runner build` when the profile uses codegen); runs when a changed file has a part/import directive to a generated file, or build.yaml changed; digest = build_runner `E <builder> on <file>:` blocks. A fresh project copy pays ~30 s to compile the builder
@@ -31,7 +32,7 @@
 ## Next
 1. Human review of the blueprint; answer PLAN §5 "Unresolved questions".
 2. Fold in research-agent findings (items marked [R]).
-3. Gates get wired into `ritual verify` in feat-012.
+3. Next by dependencies: see feature_list.json (G8 sweep / G9 probes, then the run loop).
 4. Design systems added to the plan (PRD P-8, ARCHITECTURE §3.12, feat-027 before feat-012): known packages (Mix 2, forui, shadcn_ui, …) and in-house component packages; G11 becomes design-system aware. Material/Cupertino are now also standalone packages (`material_ui`/`cupertino_ui`) and count as the baseline.
 
 ## Blockers / Risks
