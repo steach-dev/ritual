@@ -248,15 +248,23 @@ Layer? _readLayer(_Node item, Set<String> earlierNames) {
 }
 
 UiConfig _readUi(_Node node) {
-  if (!node.isMappingOf(const {'theme_files', 'sweep'})) {
+  if (!node.isMappingOf(const {'theme_files', 'design_system', 'sweep'})) {
     return const UiConfig();
   }
   final sweep = node['sweep'];
   final surfaces = sweep.isMappingOf(const {'surfaces'})
       ? sweep['surfaces']
       : null;
+  final design = node['design_system'];
   return UiConfig(
     themeFiles: node['theme_files'].strings(),
+    designSystem: design.isMappingOf(const {'package', 'components', 'tokens'})
+        ? DesignSystem(
+            package: design['package'].string(),
+            components: design['components'].strings(),
+            tokens: design['tokens'].strings(),
+          )
+        : null,
     surfaces: surfaces == null || surfaces.isMissing
         ? UiConfig.defaultSurfaces
         : [for (final item in surfaces.items()) ?_readSurface(item)],

@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:path/path.dart' as p;
 import 'package:ritual/src/detect/traits.dart';
 import 'package:yaml/yaml.dart';
 
@@ -18,7 +19,7 @@ enum ProjectKind {
 }
 
 /// What a detected framework is for; [Enum.name] is the JSON key.
-enum FrameworkCategory { state, routing, models, di, server, web }
+enum FrameworkCategory { state, routing, models, di, server, web, design }
 
 /// Frameworks Ritual recognizes, each with the direct dependencies that signal it.
 /// Declaration order is precedence within a category: the first match wins, so
@@ -56,7 +57,17 @@ enum Framework {
   serverpod(FrameworkCategory.server, ['serverpod']),
   dartFrog(FrameworkCategory.server, ['dart_frog'], id: 'dart_frog'),
   shelf(FrameworkCategory.server, ['shelf']),
-  jaspr(FrameworkCategory.web, ['jaspr']);
+  jaspr(FrameworkCategory.web, ['jaspr']),
+  mix(FrameworkCategory.design, ['mix']),
+  forui(FrameworkCategory.design, ['forui']),
+  // shad is shadcn_ui's successor (now maintained by Serverpod); shadcn_flutter is unrelated.
+  shad(FrameworkCategory.design, ['shad', 'shadcn_ui']),
+  shadcnFlutter(FrameworkCategory.design, [
+    'shadcn_flutter',
+  ], id: 'shadcn_flutter'),
+  moonDesign(FrameworkCategory.design, ['moon_design'], id: 'moon_design'),
+  fluentUi(FrameworkCategory.design, ['fluent_ui'], id: 'fluent_ui'),
+  macosUi(FrameworkCategory.design, ['macos_ui'], id: 'macos_ui');
 
   const Framework(this.category, this.packages, {String? id}) : _id = id;
 
@@ -116,6 +127,7 @@ class ProjectProfile {
     required this.tests,
     required this.lints,
     required this.workspace,
+    required this.localPackages,
     required this.platforms,
     required this.traits,
   });
@@ -137,6 +149,10 @@ class ProjectProfile {
   final TestSetup tests;
   final List<String> lints;
   final List<String> workspace;
+
+  /// Packages that live inside the project (path dependencies and workspace members): pub
+  /// name → project-relative folder. The index treats their code as project code.
+  final Map<String, String> localPackages;
 
   /// Platform folders present (Flutter projects; empty when none are checked in).
   final List<AppPlatform> platforms;
@@ -173,6 +189,7 @@ class ProjectProfile {
     },
     'lints': lints,
     'workspace': workspace,
+    'local_packages': localPackages,
     'platforms': [for (final platform in platforms) platform.name],
     'traits': [for (final trait in traits) trait.id],
     'packages': packages,
@@ -208,6 +225,7 @@ ProjectProfile detect(Directory root) {
     tests: _testSetup(root),
     lints: _lintIncludes(root),
     workspace: _listOf(pubspec['workspace']).cast<String>(),
+    localPackages: _localPackages(root, pubspec),
     platforms: usesFlutter ? detectPlatforms(root) : const [],
     traits: detectTraits((
       root: root,
@@ -219,6 +237,35 @@ ProjectProfile detect(Directory root) {
       publishable:
           pubspec['publish_to'] != 'none' && pubspec['version'] != null,
     )),
+  );
+}
+
+/// Path dependencies and workspace members that resolve to a folder inside [root].
+Map<String, String> _localPackages(
+  Directory root,
+  Map<Object?, Object?> pubspec,
+) {
+  final folders = {
+    for (final spec in {
+      ..._mapOf(pubspec['dependencies']),
+      ..._mapOf(pubspec['dev_dependencies']),
+    }.values)
+      if (spec case {'path': final String path}) path,
+    ..._listOf(pubspec['workspace']).cast<String>(),
+  };
+  final local = <String, String>{};
+  for (final folder in folders) {
+    final relative = p.posix.normalize(folder);
+    if (relative.startsWith('..') || p.isAbsolute(relative)) continue;
+    final name = _readYaml(
+      Directory(p.join(root.path, relative)),
+      'pubspec.yaml',
+    )?['name'];
+    if (name is String) local[name] = relative;
+  }
+  return Map.fromEntries(
+    local.entries.toList()
+      ..sort((left, right) => left.key.compareTo(right.key)),
   );
 }
 

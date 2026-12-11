@@ -24,6 +24,11 @@ const _customConfig = RitualConfig(
   ],
   ui: UiConfig(
     themeFiles: ['lib/core/theme/**'],
+    designSystem: DesignSystem(
+      package: 'app_ui',
+      components: ['packages/app_ui/lib/**'],
+      tokens: ['packages/app_ui/lib/src/tokens/**'],
+    ),
     surfaces: [Surface(width: 390, height: 844, textScale: 1.5)],
   ),
   requireTestsForNewPublicApi: false,

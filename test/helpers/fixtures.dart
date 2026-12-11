@@ -5,6 +5,8 @@ const fixtureNames = [
   'dart_cli',
   'dart_pkg',
   'flutter_bloc_app',
+  'flutter_design_system_app',
+  'flutter_mix_app',
   'flutter_riverpod_app',
   'shelf_server',
 ];

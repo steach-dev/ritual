@@ -9,7 +9,10 @@ enum SymbolKind {
   function('function'),
   typedef('typedef'),
   variable('variable'),
-  provider('provider');
+  provider('provider'),
+
+  /// A top-level design token such as Mix's `const primary = ColorToken('brand.primary')`.
+  token('token');
 
   const SymbolKind(this.id);
   final String id;
@@ -28,6 +31,7 @@ class IndexedSymbol {
     this.line,
     this.doc,
     this.superclass,
+    this.builds,
   });
 
   final String name;
@@ -48,6 +52,10 @@ class IndexedSymbol {
   /// Superclass name of a class, used to recognise widgets built on project base classes.
   final String? superclass;
 
+  /// For a class with a `build` method: the widget its returned expression constructs
+  /// (`AppButton` → `FilledButton`), read syntactically. Feeds the design-system wrap map.
+  final String? builds;
+
   String get location => line == null ? '$file (generated)' : '$file:$line';
 
   /// One-line listing used by `ritual find` and the MCP tools.
@@ -61,6 +69,7 @@ class IndexedSymbol {
     line: line,
     doc: doc,
     superclass: superclass,
+    builds: builds,
   );
 
   Map<String, Object?> toJson() => {
@@ -71,6 +80,7 @@ class IndexedSymbol {
     'line': line,
     'doc': doc,
     'superclass': superclass,
+    'builds': builds,
   };
 
   /// Null when [json] doesn't have the shape [toJson] writes (e.g. a hand-edited cache).
@@ -83,6 +93,7 @@ class IndexedSymbol {
       'line': final int? line,
       'doc': final String? doc,
       'superclass': final String? superclass,
+      'builds': final String? builds,
     }
         when SymbolKind.byId(kindId) != null =>
       IndexedSymbol(
@@ -93,6 +104,7 @@ class IndexedSymbol {
         line: line,
         doc: doc,
         superclass: superclass,
+        builds: builds,
       ),
     _ => null,
   };

@@ -65,11 +65,17 @@ Future<List<GateResult>> runGatesAt(
     toolchain: Toolchain(),
     changes: await ChangeSet.fromGit(root, 'HEAD'),
     baseline: baseline,
-    parser: FileParser(
-      packageName: detect(root).name,
-      generatedGlobs: config.generatedGlobs,
-    ),
+    parser: _parser(root, config),
     scope: scope,
   ),
   gates,
 );
+
+FileParser _parser(Directory root, RitualConfig config) {
+  final profile = detect(root);
+  return FileParser(
+    packageName: profile.name,
+    generatedGlobs: config.generatedGlobs,
+    localPackages: profile.localPackages,
+  );
+}

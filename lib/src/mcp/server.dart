@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:dart_mcp/server.dart';
 import 'package:ritual/src/context/context_pack.dart';
+import 'package:ritual/src/design/design_system.dart';
 import 'package:ritual/src/index/index_model.dart';
 import 'package:ritual/src/project.dart';
 
@@ -137,7 +138,10 @@ base class RitualMcpServer extends MCPServer with ToolsSupport {
         _ => defaultBudgetTokens,
       },
     ).toMarkdown(),
-    RitualTool.conventions => conventions(project.config),
+    RitualTool.conventions => [
+      conventions(project.config),
+      ?DesignCatalog.of(project.config, project.index)?.rules(),
+    ].join('\n'),
     RitualTool.dependents => _dependents(project, _string(arguments, 'path')),
   };
 }

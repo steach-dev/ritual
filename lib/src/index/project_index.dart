@@ -34,7 +34,7 @@ class ProjectIndex {
     : files = {for (final file in files) file.path: file};
 
   /// Bump whenever [FileParser] output changes: cached entries are reused by content hash alone.
-  static const formatVersion = 1;
+  static const formatVersion = 2;
   static const cachePath = '.ritual/index.json';
 
   /// Project-relative path → parsed file.
@@ -52,7 +52,11 @@ class ProjectIndex {
   }) {
     var reparsed = 0;
     final indexed = <IndexedFile>[];
-    for (final path in _dartFiles(root, '')) {
+    for (final path in _dartFiles(
+      root,
+      '',
+      parser.localPackages.values.toSet(),
+    )) {
       final content = File(p.join(root.path, path)).readAsStringSync();
       final known = previous?.files[path];
       if (known != null && known.hash == contentHash(content)) {
@@ -162,7 +166,12 @@ class ProjectIndex {
 }
 
 /// Project-relative `.dart` paths under [dir], skipping hidden dirs, `build/` and nested packages.
-Iterable<String> _dartFiles(Directory dir, String relative) sync* {
+/// Project `.dart` files; folders with their own pubspec are skipped unless listed in [local].
+Iterable<String> _dartFiles(
+  Directory dir,
+  String relative,
+  Set<String> local,
+) sync* {
   final entries = dir.listSync(followLinks: false)
     ..sort((left, right) => left.path.compareTo(right.path));
   for (final entry in entries) {
@@ -170,16 +179,17 @@ Iterable<String> _dartFiles(Directory dir, String relative) sync* {
     final path = relative.isEmpty ? name : '$relative/$name';
     if (entry is File && name.endsWith('.dart')) {
       yield path;
-    } else if (entry is Directory && _isProjectDir(entry, name)) {
-      yield* _dartFiles(entry, path);
+    } else if (entry is Directory &&
+        _isProjectDir(entry, name, local.contains(path))) {
+      yield* _dartFiles(entry, path, local);
     }
   }
 }
 
-bool _isProjectDir(Directory dir, String name) =>
+bool _isProjectDir(Directory dir, String name, bool localPackage) =>
     !name.startsWith('.') &&
     name != 'build' &&
-    !File(p.join(dir.path, 'pubspec.yaml')).existsSync();
+    (localPackage || !File(p.join(dir.path, 'pubspec.yaml')).existsSync());
 
 List<IndexedSymbol> _classifyWidgets(List<IndexedSymbol> symbols) {
   final widgets = {..._widgetBases};

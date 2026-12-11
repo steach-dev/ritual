@@ -12,11 +12,17 @@ import 'package:ritual/src/index/index_model.dart';
 /// Turns one Dart file into an [IndexedFile] from syntax alone (no resolution), so each file
 /// can be re-parsed on its own when its content changes.
 class FileParser {
-  FileParser({required this.packageName, required List<String> generatedGlobs})
-    : _generated = [for (final glob in generatedGlobs) Glob(glob)];
+  FileParser({
+    required this.packageName,
+    required List<String> generatedGlobs,
+    this.localPackages = const {},
+  }) : _generated = [for (final glob in generatedGlobs) Glob(glob)];
 
   /// The project's pubspec name, used to map `package:<name>/…` imports to `lib/…`.
   final String packageName;
+
+  /// Packages inside the project (name → folder), whose `package:` imports are project files.
+  final Map<String, String> localPackages;
   final List<Glob> _generated;
 
   bool isGenerated(String path) => _generated.any((glob) => glob.matches(path));
@@ -58,9 +64,11 @@ class FileParser {
   /// Project-relative path for a project URI; null for SDK, other packages and outside files.
   String? _resolve(String from, String? uri) {
     if (uri == null) return null;
-    final ownPrefix = 'package:$packageName/';
-    if (uri.startsWith(ownPrefix)) {
-      return 'lib/${uri.substring(ownPrefix.length)}';
+    if (_packageUri.firstMatch(uri) case final match?) {
+      final name = match.group(1)!;
+      final folder = name == packageName ? '' : localPackages[name];
+      if (folder == null) return null;
+      return p.posix.join(folder, 'lib', match.group(2));
     }
     if (uri.contains(':')) return null;
     final resolved = p.posix.normalize(
@@ -80,6 +88,8 @@ String contentHash(String content) {
 }
 
 final _providerHead = RegExp(r'^(?=[A-Z])\w*Provider\b');
+final _tokenHead = RegExp(r'^(?=[A-Z])\w*Token\(');
+final _packageUri = RegExp(r'^package:(\w+)/(.+)$');
 final _whitespace = RegExp(r'\s+');
 
 class _Source {
@@ -143,9 +153,6 @@ class _Source {
       shape.name,
       shape.kind,
       headerEnd: shape.headerEnd,
-      superclass: declaration is ClassDeclaration
-          ? declaration.extendsClause?.superclass.name.lexeme
-          : null,
     );
   }
 
@@ -171,7 +178,11 @@ class _Source {
     final name = variable.name.lexeme;
     return IndexedSymbol(
       name: name,
-      kind: provider == null ? SymbolKind.variable : SymbolKind.provider,
+      kind: provider != null
+          ? SymbolKind.provider
+          : _tokenHead.hasMatch(initializer)
+          ? SymbolKind.token
+          : SymbolKind.variable,
       signature: provider == null
           ? '$prefix $name'.trim()
           : '$name = $provider',
@@ -186,8 +197,8 @@ class _Source {
     Token name,
     SymbolKind kind, {
     int? headerEnd,
-    String? superclass,
   }) {
+    final type = declaration is ClassDeclaration ? declaration : null;
     final start = declaration.firstTokenAfterCommentAndMetadata.offset;
     final header = content.substring(start, headerEnd ?? declaration.end);
     return IndexedSymbol(
@@ -197,7 +208,8 @@ class _Source {
       file: file,
       line: _line(name),
       doc: _doc(declaration.documentationComment),
-      superclass: superclass,
+      superclass: type?.extendsClause?.superclass.name.lexeme,
+      builds: type == null ? null : _builds(type),
     );
   }
 
@@ -211,4 +223,25 @@ class _Source {
         .trim();
     return text == null || text.isEmpty ? null : text;
   }
+}
+
+/// The widget a class's `build` method returns, when it is a direct constructor call.
+String? _builds(ClassDeclaration declaration) {
+  final build = declaration.body.members
+      .whereType<MethodDeclaration>()
+      .where((method) => method.name.lexeme == 'build')
+      .firstOrNull;
+  final returned = switch (build?.body) {
+    ExpressionFunctionBody(:final expression) => expression,
+    BlockFunctionBody(:final block) =>
+      block.statements.whereType<ReturnStatement>().lastOrNull?.expression,
+    _ => null,
+  };
+  final name = switch (returned) {
+    InstanceCreationExpression(:final constructorName) =>
+      constructorName.type.name.lexeme,
+    MethodInvocation(target: null, :final methodName) => methodName.name,
+    _ => null,
+  };
+  return name != null && name.startsWith(RegExp('[A-Z]')) ? name : null;
 }

@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:glob/glob.dart';
 import 'package:ritual/src/config/config.dart';
+import 'package:ritual/src/design/design_system.dart';
 import 'package:ritual/src/index/index_model.dart';
 import 'package:ritual/src/index/project_index.dart';
 import 'package:ritual/src/project.dart';
@@ -115,6 +116,8 @@ ContextPack buildPack(
   return _trim([
     (section: PackSection.goal, text: goal.trim()),
     (section: PackSection.rules, text: conventions(project.config)),
+    if (DesignCatalog.of(project.config, project.index) case final catalog?)
+      (section: PackSection.rules, text: catalog.rules()),
     for (final doc in agentDocs)
       if (File('${project.root.path}/$doc') case final file
           when file.existsSync())

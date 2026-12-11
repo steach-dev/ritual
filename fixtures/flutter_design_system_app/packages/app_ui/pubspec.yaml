@@ -1,0 +1,11 @@
+name: app_ui
+description: In-house design system of the Ritual design-system fixture.
+publish_to: none
+
+environment:
+  sdk: ^3.9.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.13.0
