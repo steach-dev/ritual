@@ -1,0 +1,68 @@
+import 'dart:io';
+
+import 'package:ritual/src/config/config.dart';
+import 'package:ritual/src/gates/analyze_gate.dart';
+import 'package:ritual/src/gates/changes.dart';
+import 'package:ritual/src/gates/gate.dart';
+import 'package:ritual/src/toolchain/toolchain.dart';
+
+/// Writes [content] to [path] under [root], creating folders.
+void writeFile(Directory root, String path, String content) {
+  final file = File('${root.path}/$path');
+  file.parent.createSync(recursive: true);
+  file.writeAsStringSync(content);
+}
+
+String readFile(Directory root, String path) =>
+    File('${root.path}/$path').readAsStringSync();
+
+/// Runs [tool] in [root] and throws when it fails.
+Future<void> runOrThrow(
+  Directory root,
+  String tool,
+  List<String> arguments,
+) async {
+  final result = await Process.run(
+    tool,
+    arguments,
+    workingDirectory: root.path,
+  );
+  if (result.exitCode != 0) {
+    throw ProcessException(
+      tool,
+      arguments,
+      '${result.stdout}${result.stderr}',
+      result.exitCode,
+    );
+  }
+}
+
+/// Resolves [root] offline with [tool] (`dart` or `flutter`), then commits it as a fresh git
+/// repository: the base a change set is measured against.
+Future<void> resolveAndCommit(Directory root, {String tool = 'dart'}) async {
+  await runOrThrow(root, tool, ['pub', 'get', '--offline']);
+  await runOrThrow(root, 'git', ['init', '--quiet']);
+  await runOrThrow(root, 'git', ['add', '.']);
+  await runOrThrow(root, 'git', [
+    '-c', 'user.name=ritual', '-c', 'user.email=ritual@example.com', //
+    '-c', 'commit.gpgsign=false', 'commit', '--quiet', '-m', 'base',
+  ]);
+}
+
+/// Runs [gates] on the working tree of [root] against its last commit.
+Future<List<GateResult>> runGatesAt(
+  Directory root,
+  List<Gate> gates, {
+  required AnalyzerBaseline baseline,
+  GuardScope? scope,
+}) async => runGates(
+  GateContext(
+    root: root,
+    config: const RitualConfig(),
+    toolchain: Toolchain(),
+    changes: await ChangeSet.fromGit(root, 'HEAD'),
+    baseline: baseline,
+    scope: scope,
+  ),
+  gates,
+);

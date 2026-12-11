@@ -9,6 +9,7 @@ import 'package:ritual/src/toolchain/toolchain.dart';
 /// skips every later gate; non-blocking gates auto-fix and report what they changed.
 enum GateId {
   guard('G0', blocking: true),
+  codegen('G1', blocking: true),
   format('G2', blocking: false),
   fix('G3', blocking: false),
   analyze('G4', blocking: true);

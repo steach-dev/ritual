@@ -1,0 +1,3 @@
+GATE codegen FAILED (dart run build_runner build exited 1)
+E freezed on lib/features/profile/domain/profile.dart:
+  7:70: Expected an identifier.

@@ -205,7 +205,7 @@ and fake in tests. It is the one deliberate seam.
 | # | Gate | Runs when | Blocking | Mechanism |
 |---|---|---|---|---|
 | G0 | **guard** | always | yes | No hand edits to generated files (a generated file may change only with its source `a.dart` ← `a.g.dart`, or with `build.yaml`), nothing outside `scope.allow`; when deps are denied, no new pubspec dependency and no `pubspec.lock` change. `git diff --name-status` + untracked files vs globs |
-| G1 | **codegen** | diff touches a file with a codegen annotation, a `part '*.g.dart'` directive, or `build.yaml` | yes | `codegen.command`; digest = first error block |
+| G1 | **codegen** | diff touches a non-generated Dart file with a `part`/`import` directive to a generated file (per `generated_globs`), or `build.yaml`; skipped when the project has no codegen | yes | `codegen.command`, else `dart run build_runner build` when the profile uses codegen (build_runner 2.x dropped `--delete-conflicting-outputs`); digest = the `E <builder> on <file>:` error blocks (1.x: `[SEVERE]`), else the output tail. Builders that scan annotations project-wide (injectable) aren't triggered yet |
 | G2 | **format** | always | no (auto-fixed) | `dart format` on changed files |
 | G3 | **fix** | always | no (auto-fixed) | `dart fix --apply <file>` once per changed file (the tool takes one path) |
 | G4 | **analyze** | always | yes | `dart analyze --format=machine`; errors + warnings fail; `deprecated_member_use*` on **changed lines** fail; pre-existing diagnostics are baselined at worktree creation as a multiset of `(file, code, message)` and cancelled out (S4: 10/10 vs 6/10 for line matching) |

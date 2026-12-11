@@ -1,0 +1,135 @@
+import 'dart:io';
+
+import 'package:glob/glob.dart';
+import 'package:path/path.dart' as p;
+import 'package:ritual/src/config/config.dart';
+import 'package:ritual/src/detect/detect.dart';
+import 'package:ritual/src/gates/gate.dart';
+import 'package:ritual/src/toolchain/toolchain.dart';
+
+/// The project's codegen command: the configured override, else build_runner when the profile
+/// uses it, else null (no codegen).
+List<String>? codegenCommand(
+  ProjectProfile profile,
+  RitualConfig config,
+  Toolchain toolchain,
+) {
+  final override = config.codegenCommand?.trim();
+  if (override != null && override.isNotEmpty) {
+    return override.split(RegExp(r'\s+'));
+  }
+  if (!profile.usesCodegen) return null;
+  return [...toolchain.dart, 'run', 'build_runner', 'build'];
+}
+
+/// G1: reruns codegen when the change touches a file that owns or imports generated code, or
+/// `build.yaml`; fails with build_runner's first error block.
+class CodegenGate implements Gate {
+  const CodegenGate(this.command);
+
+  /// From [codegenCommand]; null skips the gate.
+  final List<String>? command;
+
+  @override
+  GateId get id => GateId.codegen;
+
+  @override
+  Future<GateResult> run(GateContext context) async {
+    final command = this.command;
+    if (command == null) {
+      return GateResult(id, Verdict.skip, detail: 'project has no codegen');
+    }
+    if (!_touchesCodegen(context)) {
+      return GateResult(id, Verdict.skip, detail: 'no change touches codegen');
+    }
+    final result = await Process.run(
+      command.first,
+      command.skip(1).toList(),
+      workingDirectory: context.root.path,
+    );
+    if (result.exitCode == 0) return GateResult(id, Verdict.pass);
+    final errors = _errorBlocks('${result.stdout}\n${result.stderr}');
+    return GateResult(
+      id,
+      Verdict.fail,
+      detail: [
+        'GATE codegen FAILED (${command.join(' ')} exited ${result.exitCode})',
+        ...errors.isEmpty
+            ? _tail('${result.stdout}\n${result.stderr}')
+            : [for (final error in errors) ...error.lines],
+      ].join('\n'),
+      failures: [
+        for (final error in errors.isEmpty ? [_unknown] : errors)
+          (gate: id, file: error.file, code: _failureCode),
+      ],
+    );
+  }
+}
+
+/// A part or import directive (the URI) in a Dart file.
+final _directive = RegExp(
+  r'''^\s*(?:part|import)\s+['"]([^'"]+)['"]''',
+  multiLine: true,
+);
+
+/// shortcut: directive-based trigger misses builders that scan annotations project-wide
+/// (injectable's `@injectable` regenerates `*.config.dart` without a directive in the changed
+/// file); add an annotation scan when a fixture needs it.
+bool _touchesCodegen(GateContext context) {
+  if (context.changes.paths.contains('build.yaml')) return true;
+  final generated = [
+    for (final glob in context.config.generatedGlobs) Glob(glob),
+  ];
+  bool isGenerated(String path) => generated.any((glob) => glob.matches(path));
+  for (final path in context.changes.dartFiles) {
+    if (isGenerated(path)) continue;
+    final text = File('${context.root.path}/$path').readAsStringSync();
+    for (final match in _directive.allMatches(text)) {
+      final uri = match.group(1)!;
+      if (uri.contains(':')) continue;
+      if (isGenerated(
+        p.posix.normalize(p.posix.join(p.posix.dirname(path), uri)),
+      )) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+/// The fingerprint code of a codegen failure (the file says where).
+const _failureCode = 'codegen_failed';
+
+typedef _ErrorBlock = ({String file, List<String> lines});
+
+const _ErrorBlock _unknown = (file: 'build', lines: []);
+
+/// `E <builder> on <file>:` (build_runner 2.x) or `[SEVERE] <builder> on <file>:` (1.x).
+final _errorHeader = RegExp(r'^(?:E|\[SEVERE\]) \S+ on ([^:\s]+):');
+
+/// An indented progress line such as `  0s freezed on 7 inputs`, which ends an error block.
+final _progress = RegExp(r'^\s+\d+m?s ');
+
+List<_ErrorBlock> _errorBlocks(String output) {
+  final blocks = <_ErrorBlock>[];
+  List<String>? current;
+  for (final line in output.split('\n')) {
+    if (_errorHeader.firstMatch(line) case final match?) {
+      current = [line];
+      blocks.add((file: match.group(1)!, lines: current));
+    } else if (current != null &&
+        line.startsWith(' ') &&
+        !_progress.hasMatch(line)) {
+      current.add(line);
+    } else {
+      current = null;
+    }
+  }
+  return blocks;
+}
+
+/// The last lines of output when no error block is recognized.
+List<String> _tail(String output) {
+  final lines = output.trimRight().split('\n');
+  return lines.sublist((lines.length - 20).clamp(0, lines.length));
+}

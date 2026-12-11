@@ -112,8 +112,8 @@
       "dependencies": [
         "feat-009"
       ],
-      "status": "not-started",
-      "evidence": ""
+      "status": "done",
+      "evidence": "test/codegen_gate_test.dart (6 tests, slow, 3 min timeout) on a committed flutter_riverpod_app copy: freezed field added -> analyze alone fails; codegen then analyze -> [pass, pass]; theme-only change -> codegen skip; broken freezed source -> digest golden test/goldens/digest_codegen.txt; dart_pkg resolves no command; config override splits into args. 6/6 planted bugs caught. ./init.sh: +143 All tests passed."
     },
     {
       "id": "feat-011",
