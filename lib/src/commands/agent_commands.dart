@@ -2,22 +2,22 @@ import 'dart:io';
 
 import 'package:args/command_runner.dart';
 import 'package:dart_mcp/stdio.dart';
+import 'package:ritual/src/commands/project_option.dart';
 import 'package:ritual/src/context/context_pack.dart';
 import 'package:ritual/src/mcp/server.dart';
 import 'package:ritual/src/project.dart';
 
 /// `ritual context "<goal>"`: prints the context pack an agent stage would get for [goal].
-class ContextCommand extends Command<int> {
+class ContextCommand extends Command<int> with ProjectOption {
   ContextCommand({StringSink? out, StringSink? err})
     : _out = out ?? stdout,
       _err = err ?? stderr {
-    argParser
-      ..addOption(
-        'budget',
-        defaultsTo: '$defaultBudgetTokens',
-        help: 'Approximate token budget.',
-      )
-      ..addOption('project', defaultsTo: '.', help: 'Project directory.');
+    argParser.addOption(
+      'budget',
+      defaultsTo: '$defaultBudgetTokens',
+      help: 'Approximate token budget.',
+    );
+    addProjectOption();
   }
 
   final StringSink _out;
@@ -39,7 +39,7 @@ class ContextCommand extends Command<int> {
       usageException('--budget must be a positive integer.');
     }
     try {
-      final project = openProject(Directory(argResults!.option('project')!));
+      final project = openProject(projectRoot);
       _out.write(buildPack(project, goal, budgetTokens: budget).toMarkdown());
       return 0;
     } on ProjectUnavailable catch (error) {
@@ -50,9 +50,9 @@ class ContextCommand extends Command<int> {
 }
 
 /// `ritual mcp`: serves Ritual's tools over MCP on stdio until the client disconnects.
-class McpCommand extends Command<int> {
+class McpCommand extends Command<int> with ProjectOption {
   McpCommand() {
-    argParser.addOption('project', defaultsTo: '.', help: 'Project directory.');
+    addProjectOption();
   }
 
   @override
@@ -64,7 +64,7 @@ class McpCommand extends Command<int> {
   Future<int> run() async {
     final server = RitualMcpServer(
       stdioChannel(input: stdin, output: stdout),
-      root: Directory(argResults!.option('project')!),
+      root: projectRoot,
     );
     await server.done;
     return 0;

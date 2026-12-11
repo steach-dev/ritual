@@ -6,6 +6,7 @@ import 'package:ritual/src/commands/agent_commands.dart';
 import 'package:ritual/src/commands/doctor.dart';
 import 'package:ritual/src/commands/index_commands.dart';
 import 'package:ritual/src/commands/init.dart';
+import 'package:ritual/src/commands/task.dart';
 
 /// Exit code for commands whose implementation hasn't landed yet (EX_SOFTWARE).
 const notImplementedExitCode = 70;
@@ -23,10 +24,10 @@ CommandRunner<int> buildCli() {
         ..addCommand(McpCommand())
         ..addCommand(InitCommand())
         ..addCommand(IndexCommand())
-        ..addCommand(FindCommand());
+        ..addCommand(FindCommand())
+        ..addCommand(TaskCommand());
   const stubs = {
     'verify': ('Run verification gates on current changes.', 'feat-012'),
-    'task': ('Create, check or revise a task contract.', 'feat-013'),
     'run': (
       'Run a task autonomously and write a verification bundle.',
       'feat-015',

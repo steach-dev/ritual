@@ -158,8 +158,8 @@
         "feat-005",
         "feat-006"
       ],
-      "status": "not-started",
-      "evidence": ""
+      "status": "done",
+      "evidence": "test/contract_test.dart (16): parse/write/parse round trip incl. probes and http_probes; structural seeds each reported at exactly their path: empty scope -> scope.allow, unknown verify, duplicate criterion id, unknown gate; project checks on the riverpod fixture: valid contract -> none, 2/3 review-only -> acceptance, probe without probe entry and http_probe in a Flutter app -> acceptance[0].verify, misspelled scope folder -> scope.allow[0], unknown UI target -> ui_targets[1]; widget_test in dart_pkg rejected; task new + check -> 65, new twice -> 73, revise appends the note. MCP ritual_contract_check reports scope.allow. Round trip caught a real bug (YAML maps in probe bodies written as {}). 12/12 planted bugs caught. ./init.sh green."
     },
     {
       "id": "feat-014",

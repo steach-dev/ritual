@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:args/command_runner.dart';
+import 'package:ritual/src/commands/project_option.dart';
 
 import 'package:ritual/src/index/index_model.dart';
 import 'package:ritual/src/index/project_index.dart';
@@ -55,7 +56,7 @@ class IndexCommand extends _IndexedCommand {
 }
 
 /// `ritual find <query>`: searches the index by name, or by meaning with `--similar`.
-class FindCommand extends _IndexedCommand {
+class FindCommand extends _IndexedCommand with ProjectOption {
   FindCommand({StringSink? out, StringSink? err}) : super(out, err) {
     argParser
       ..addOption(
@@ -68,8 +69,8 @@ class FindCommand extends _IndexedCommand {
         negatable: false,
         help:
             'Match names with the same words (AppPrimaryButton ~ ButtonPrimary).',
-      )
-      ..addOption('project', defaultsTo: '.', help: 'Project directory.');
+      );
+    addProjectOption();
   }
 
   @override
@@ -80,7 +81,7 @@ class FindCommand extends _IndexedCommand {
   String get invocation => 'ritual find <query> [--kind <kind>] [--similar]';
 
   @override
-  Directory get root => Directory(argResults!.option('project')!);
+  Directory get root => projectRoot;
 
   @override
   int run() {

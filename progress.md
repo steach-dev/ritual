@@ -3,7 +3,7 @@
 ## Current State
 - Last updated: 2026-12-11
 - Phase: implementation started (M0)
-- Active feature: none. feat-027 done; next is feat-012 (G10 reuse + G11 style against the design system + `ritual verify`).
+- Active feature: feat-012 (G10 reuse + G11 style + `ritual verify`). feat-013 done (user asked for two features this round).
 
 ## Done
 - Harness: AGENTS.md, CLAUDE.md, init.sh, feature_list.json, progress.md
@@ -14,6 +14,7 @@
 - feat-005 config: typed RitualConfig model, validating reader (all errors, exact paths), YAML writer, refuse-overwrite write, path-level diff
 - feat-006 index: syntactic symbol index + import graph (`.ritual/index.json`), widget/provider kinds, generated-part attribution, hash-incremental, find/similar/importers/testsFor; `ritual index`, `ritual find`. 2k files: 0.24 s cold, 0.11 s incremental (FR-5: 60 s / 5 s)
 - feat-008 context + MCP: `ritual context` (deterministic budgeted pack: goal, rules + AGENTS.md/CLAUDE.md, related files, 1-hop signatures, reuse candidates; trimmed from the bottom) and `ritual mcp` (dart_mcp; tools find/similar/context/conventions/dependents); `openProject` shared by all commands; init offers the AGENTS.md Ritual section; lib uses package imports only (lint)
+- feat-013 task contract: `Contract` model + `parseContract` (shape, every error at its path) + `checkContract` (untestable criteria, probe links, scope folders, UI targets); `ritual task new|check|revise`; MCP `ritual_contract_check`; `TaskScope` shared with G0; YAML node/writer moved to lib/src/yaml/yaml_doc.dart (config and contract share it)
 - feat-027 design systems: `FrameworkCategory.design` (mix, forui, shad/shadcn_ui, shadcn_flutter, moon_design, fluent_ui, macos_ui); profile `local_packages` (path deps + workspace members) indexed as project code with package-import resolution; parser records `builds` and `token` symbols (index format 2); `ui.design_system` config; `DesignCatalog` (components, tokens, wrap map, rules) in the pack and `ritual_conventions`; init proposes in-house (local package or lib/ folder) over known packages, one yes/no question. Fixtures flutter_design_system_app + flutter_mix_app
 - feat-011 G5 layers (LayerMap over the current index, changed files only), G6 tests (`--reporter json` parser, affected tests then full suite, ≤ 5 failing tests rerun by name: pass on rerun = flaky warn), G7 contract coverage (criterion id at the start of a test name, flaky evidence rejected; shared `TestReport`); `Criterion`/`CriterionCheck` in lib/src/contract (feat-013 builds on them); GateContext gains the parser + `currentIndex()`
 - feat-010 G1 codegen: `codegenCommand` (config override, else `dart run build_runner build` when the profile uses codegen); runs when a changed file has a part/import directive to a generated file, or build.yaml changed; digest = build_runner `E <builder> on <file>:` blocks. A fresh project copy pays ~30 s to compile the builder

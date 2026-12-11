@@ -2,12 +2,12 @@ import 'dart:io';
 
 import 'package:dart_mcp/server.dart';
 import 'package:ritual/src/context/context_pack.dart';
+import 'package:ritual/src/contract/contract_check.dart';
 import 'package:ritual/src/design/design_system.dart';
 import 'package:ritual/src/index/index_model.dart';
 import 'package:ritual/src/project.dart';
 
-/// The tools `ritual mcp` serves (ARCHITECTURE §3.10). `ritual_verify` and
-/// `ritual_contract_check` join with their features (feat-012, feat-013).
+/// The tools `ritual mcp` serves (ARCHITECTURE §3.10). `ritual_verify` joins with feat-012.
 enum RitualTool {
   find(
     'ritual_find',
@@ -30,6 +30,11 @@ enum RitualTool {
   dependents(
     'ritual_dependents',
     'Files that import the project file at `path`, and the tests that cover it.',
+  ),
+  contractCheck(
+    'ritual_contract_check',
+    'Validate a task contract (contract.yaml text in `contract`) against the project: '
+        'every problem with its path, or "valid". Call until valid before writing it.',
   );
 
   const RitualTool(this.id, this.description);
@@ -57,6 +62,12 @@ enum RitualTool {
         required: ['goal'],
       ),
       conventions => ObjectSchema(),
+      contractCheck => ObjectSchema(
+        properties: {
+          'contract': Schema.string(description: 'The contract.yaml text.'),
+        },
+        required: ['contract'],
+      ),
       dependents => ObjectSchema(
         properties: {
           'path': Schema.string(
@@ -143,6 +154,13 @@ base class RitualMcpServer extends MCPServer with ToolsSupport {
       ?DesignCatalog.of(project.config, project.index)?.rules(),
     ].join('\n'),
     RitualTool.dependents => _dependents(project, _string(arguments, 'path')),
+    RitualTool.contractCheck => switch (checkContractText(
+      _string(arguments, 'contract'),
+      project,
+    ).errors) {
+      [] => 'valid',
+      final errors => errors.join('\n'),
+    },
   };
 }
 

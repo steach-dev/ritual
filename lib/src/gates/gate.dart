@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:ritual/src/config/config.dart';
+import 'package:ritual/src/contract/criterion.dart';
 import 'package:ritual/src/gates/analyze_gate.dart';
 import 'package:ritual/src/gates/changes.dart';
 import 'package:ritual/src/index/file_parser.dart';
@@ -45,9 +46,6 @@ class GateResult {
   final List<FailureKey> failures;
 }
 
-/// What a task allows, from its contract (feat-013): null scope means "anything goes".
-typedef GuardScope = ({List<String> allow, bool denyNewDependencies});
-
 /// Everything a gate needs to judge the working tree of [root] against its base.
 class GateContext {
   const GateContext({
@@ -67,7 +65,9 @@ class GateContext {
 
   /// Analyzer diagnostics present before the change.
   final AnalyzerBaseline baseline;
-  final GuardScope? scope;
+
+  /// The task's scope from its contract; null means "anything goes".
+  final TaskScope? scope;
 
   /// Parses project files for [currentIndex].
   final FileParser parser;

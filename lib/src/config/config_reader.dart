@@ -1,17 +1,10 @@
 import 'package:ritual/src/config/config.dart';
 import 'package:ritual/src/detect/detect.dart';
+import 'package:ritual/src/yaml/yaml_doc.dart';
 import 'package:yaml/yaml.dart';
 
 /// A problem in ritual.yaml at a [path] such as `layers[1].may_import[0]`.
-class ConfigError {
-  const ConfigError(this.path, this.message);
-
-  final String path;
-  final String message;
-
-  @override
-  String toString() => path.isEmpty ? message : '$path: $message';
-}
+typedef ConfigError = PathError;
 
 sealed class ConfigResult {
   const ConfigResult();
@@ -50,84 +43,8 @@ ConfigResult parseConfig(String text) {
     ]);
   }
   final errors = <ConfigError>[];
-  final config = _readConfig(_Node(root, '', errors));
+  final config = _readConfig(CheckedNode(root, '', errors));
   return errors.isEmpty ? ConfigLoaded(config) : ConfigInvalid(errors);
-}
-
-/// A YAML value plus where it sits in the document; reports problems against that path.
-class _Node {
-  _Node(this.value, this.path, this.errors);
-
-  final Object? value;
-  final String path;
-  final List<ConfigError> errors;
-
-  bool get isMissing => value == null;
-
-  void fail(String message) => errors.add(ConfigError(path, message));
-
-  _Node operator [](String key) => _Node(
-    switch (value) {
-      final Map<Object?, Object?> map => map[key],
-      _ => null,
-    },
-    path.isEmpty ? key : '$path.$key',
-    errors,
-  );
-
-  /// True when this node is a mapping; reports a non-mapping and every key outside [allowed].
-  bool isMappingOf(Set<String> allowed) {
-    final node = value;
-    if (node == null) return false;
-    if (node is! Map<Object?, Object?>) {
-      fail('expected a mapping');
-      return false;
-    }
-    for (final key in node.keys.where((key) => !allowed.contains(key))) {
-      this['$key'].fail('unknown key (expected one of: ${allowed.join(', ')})');
-    }
-    return true;
-  }
-
-  List<_Node> items() => switch (value) {
-    null => const [],
-    final List<Object?> list => [
-      for (var index = 0; index < list.length; index++)
-        _Node(list[index], '$path[$index]', errors),
-    ],
-    _ => _failed('expected a list', const []),
-  };
-
-  String? string({bool required = false}) => switch (value) {
-    null => required ? _failed('required', null) : null,
-    final String text => text,
-    _ => _failed('expected a string', null),
-  };
-
-  List<String> strings() => [for (final item in items()) ?item.string()];
-
-  int? positiveInt({bool required = false}) => switch (value) {
-    null => required ? _failed('required', null) : null,
-    final int number when number > 0 => number,
-    final other => _failed('expected a positive integer, got $other', null),
-  };
-
-  double? positiveNumber() => switch (value) {
-    null => null,
-    final num number when number > 0 => number.toDouble(),
-    final other => _failed('expected a positive number, got $other', null),
-  };
-
-  bool? boolean() => switch (value) {
-    null => null,
-    final bool flag => flag,
-    final other => _failed('expected true or false, got $other', null),
-  };
-
-  T _failed<T>(String message, T fallback) {
-    fail(message);
-    return fallback;
-  }
 }
 
 const _topLevelKeys = {
@@ -142,7 +59,7 @@ const _topLevelKeys = {
   'runner',
 };
 
-RitualConfig _readConfig(_Node root) {
+RitualConfig _readConfig(CheckedNode root) {
   if (root.isMissing) {
     root.fail(
       'empty file; expected at least `version: ${RitualConfig.version}`',
@@ -173,7 +90,7 @@ RitualConfig _readConfig(_Node root) {
   );
 }
 
-void _checkVersion(_Node node) {
+void _checkVersion(CheckedNode node) {
   if (node.isMissing) {
     node.fail('required (current version: ${RitualConfig.version})');
   } else if (node.value != RitualConfig.version) {
@@ -183,7 +100,7 @@ void _checkVersion(_Node node) {
   }
 }
 
-Map<FrameworkCategory, Framework> _readFrameworks(_Node node) {
+Map<FrameworkCategory, Framework> _readFrameworks(CheckedNode node) {
   final categories = {
     for (final category in FrameworkCategory.values) category.name: category,
   };
@@ -208,8 +125,8 @@ Map<FrameworkCategory, Framework> _readFrameworks(_Node node) {
   return overrides;
 }
 
-List<Layer> _readLayers(_Node node) {
-  final read = <(_Node, Layer)>[];
+List<Layer> _readLayers(CheckedNode node) {
+  final read = <(CheckedNode, Layer)>[];
   for (final item in node.items()) {
     if (_readLayer(item, read.map((entry) => entry.$2.name).toSet())
         case final layer?) {
@@ -227,7 +144,7 @@ List<Layer> _readLayers(_Node node) {
   return [for (final (_, layer) in read) layer];
 }
 
-Layer? _readLayer(_Node item, Set<String> earlierNames) {
+Layer? _readLayer(CheckedNode item, Set<String> earlierNames) {
   if (!item.isMappingOf(const {'name', 'paths', 'may_import'})) {
     if (item.isMissing) item.fail('expected a layer mapping');
     return null;
@@ -247,7 +164,7 @@ Layer? _readLayer(_Node item, Set<String> earlierNames) {
   );
 }
 
-UiConfig _readUi(_Node node) {
+UiConfig _readUi(CheckedNode node) {
   if (!node.isMappingOf(const {'theme_files', 'design_system', 'sweep'})) {
     return const UiConfig();
   }
@@ -271,7 +188,7 @@ UiConfig _readUi(_Node node) {
   );
 }
 
-Surface? _readSurface(_Node item) {
+Surface? _readSurface(CheckedNode item) {
   if (!item.isMappingOf(const {'width', 'height', 'text_scale'})) {
     if (item.isMissing) item.fail('expected a surface mapping');
     return null;
@@ -283,7 +200,7 @@ Surface? _readSurface(_Node item) {
   return Surface(width: width, height: height, textScale: textScale);
 }
 
-Budgets _readBudgets(_Node node) {
+Budgets _readBudgets(CheckedNode node) {
   const defaults = Budgets();
   if (!node.isMappingOf(const {'repair_rounds', 'run_minutes', 'run_usd'})) {
     return defaults;
@@ -295,7 +212,7 @@ Budgets _readBudgets(_Node node) {
   );
 }
 
-RunnerConfig _readRunner(_Node node) {
+RunnerConfig _readRunner(CheckedNode node) {
   if (!node.isMappingOf(const {'kind', 'model'})) return const RunnerConfig();
   final kindNode = node['kind'];
   final kindId = kindNode.string();

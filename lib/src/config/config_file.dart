@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:ritual/src/config/config.dart';
 import 'package:ritual/src/config/config_reader.dart';
+import 'package:ritual/src/yaml/yaml_doc.dart';
 
 /// Reads `<root>/ritual.yaml`: [ConfigMissing] when absent, else the parse result.
 ConfigResult loadConfig(Directory root) {
@@ -36,7 +37,7 @@ String configToYaml(RitualConfig config) {
     '# Ritual harness config: decisions only. Detected facts (SDKs, frameworks,\n'
     '# codegen builders) are re-read from the project on every run.\n',
   );
-  _writeMap(out, config.toJson(), 0);
+  writeBlockYaml(out, config.toJson());
   return out.toString();
 }
 
@@ -75,47 +76,3 @@ List<ConfigChange> _diff(Object? before, Object? after, String path) {
       ? const []
       : [ConfigChange(path, before, after)];
 }
-
-void _writeMap(StringBuffer out, Map<String, Object?> map, int indent) {
-  for (final MapEntry(:key, :value) in map.entries) {
-    out.write('${' ' * indent}$key:');
-    _writeValue(out, value, indent);
-  }
-}
-
-void _writeValue(StringBuffer out, Object? value, int indent) {
-  switch (value) {
-    case final Map<String, Object?> map when map.isNotEmpty:
-      out.writeln();
-      _writeMap(out, map, indent + 2);
-    case final List<Object?> list when list.isNotEmpty:
-      out.writeln();
-      _writeList(out, list, indent + 2);
-    default:
-      out.writeln(' ${_scalar(value)}');
-  }
-}
-
-void _writeList(StringBuffer out, List<Object?> list, int indent) {
-  for (final item in list) {
-    out.write('${' ' * indent}-');
-    if (item is Map<String, Object?> && item.isNotEmpty) {
-      var first = true;
-      for (final MapEntry(:key, :value) in item.entries) {
-        out.write(first ? ' $key:' : '${' ' * (indent + 2)}$key:');
-        first = false;
-        _writeValue(out, value, indent + 2);
-      }
-    } else {
-      out.writeln(' ${_scalar(item)}');
-    }
-  }
-}
-
-String _scalar(Object? value) => switch (value) {
-  null => 'null',
-  final String text => jsonEncode(text),
-  Map<Object?, Object?>() => '{}',
-  List<Object?>() => '[]',
-  _ => '$value',
-};
