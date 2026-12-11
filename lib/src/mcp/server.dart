@@ -6,8 +6,9 @@ import 'package:ritual/src/contract/contract_check.dart';
 import 'package:ritual/src/design/design_system.dart';
 import 'package:ritual/src/index/index_model.dart';
 import 'package:ritual/src/project.dart';
+import 'package:ritual/src/verify/verify.dart';
 
-/// The tools `ritual mcp` serves (ARCHITECTURE §3.10). `ritual_verify` joins with feat-012.
+/// The tools `ritual mcp` serves (ARCHITECTURE §3.10).
 enum RitualTool {
   find(
     'ritual_find',
@@ -35,6 +36,11 @@ enum RitualTool {
     'ritual_contract_check',
     'Validate a task contract (contract.yaml text in `contract`) against the project: '
         'every problem with its path, or "valid". Call until valid before writing it.',
+  ),
+  verify(
+    'ritual_verify',
+    'Run the verification gates on the working tree against git ref `base` (default HEAD), '
+        'with task `task_id`\'s contract when given: the gate table and what to fix.',
   );
 
   const RitualTool(this.id, this.description);
@@ -62,6 +68,12 @@ enum RitualTool {
         required: ['goal'],
       ),
       conventions => ObjectSchema(),
+      verify => ObjectSchema(
+        properties: {
+          'base': Schema.string(description: 'Git ref (default HEAD).'),
+          'task_id': Schema.string(description: 'Task id with a contract.'),
+        },
+      ),
       contractCheck => ObjectSchema(
         properties: {
           'contract': Schema.string(description: 'The contract.yaml text.'),
@@ -115,20 +127,31 @@ base class RitualMcpServer extends MCPServer with ToolsSupport {
 
   final Directory root;
 
-  CallToolResult _call(RitualTool tool, CallToolRequest request) {
+  Future<CallToolResult> _call(RitualTool tool, CallToolRequest request) async {
     final arguments = request.arguments ?? const <String, Object?>{};
     try {
-      return CallToolResult(
-        content: [
-          TextContent(text: _answer(tool, openProject(root), arguments)),
-        ],
-      );
+      final text = tool == RitualTool.verify
+          ? await _verify(arguments)
+          : _answer(tool, openProject(root), arguments);
+      return CallToolResult(content: [TextContent(text: text)]);
     } on ProjectUnavailable catch (error) {
       return _error(error.message);
     } on _BadArgument catch (error) {
       return _error(error.message);
     }
   }
+
+  Future<String> _verify(Map<String, Object?> arguments) async => (await verify(
+    root,
+    base: switch (arguments['base']) {
+      final String base when base.isNotEmpty => base,
+      _ => 'HEAD',
+    },
+    taskId: switch (arguments['task_id']) {
+      final String id when id.isNotEmpty => id,
+      _ => null,
+    },
+  )).toText();
 
   String _answer(
     RitualTool tool,
@@ -161,6 +184,7 @@ base class RitualMcpServer extends MCPServer with ToolsSupport {
       [] => 'valid',
       final errors => errors.join('\n'),
     },
+    RitualTool.verify => throw StateError('verify is async: see _verify'),
   };
 }
 

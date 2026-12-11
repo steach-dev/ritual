@@ -147,8 +147,8 @@
         "feat-006",
         "feat-027"
       ],
-      "status": "not-started",
-      "evidence": ""
+      "status": "done",
+      "evidence": "./init.sh -> analyze clean, metrics clean, +196 All tests passed (review_gates_test 12, verify_test 4 slow, mcp ritual_verify). Seeds: ProfileScreenPage flagged as like ProfileScreen; Color(0xFF123456) -> literal_color; raw FilledButton in flutter_design_system_app -> 'use AppButton instead of FilledButton'; BoxStyler().color(Color(..)) in flutter_mix_app -> 'use a Mix token (brandPrimary())'; `ritual verify` with an analyzer error -> 'G4  analyze  fail', exit 1. Mutation check: 14/14 planted bugs caught."
     },
     {
       "id": "feat-013",

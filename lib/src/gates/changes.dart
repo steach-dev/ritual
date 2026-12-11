@@ -49,21 +49,25 @@ class ChangeSet {
     final added = _addedLines(
       await _git(root, ['diff', '-U0', '--no-renames', baseRef]),
     );
-    final files = <FileChange>[
-      for (final line in _lines(status))
-        if (line.split('\t') case [final code, final path])
-          FileChange(path, switch (code) {
-            'A' => ChangeKind.added,
-            'D' => ChangeKind.deleted,
-            _ => ChangeKind.modified,
-          }, addedLines: added[path] ?? const {}),
-      for (final path in _lines(untracked))
-        FileChange(
-          path,
-          ChangeKind.added,
-          addedLines: _allLines(File('${root.path}/$path')),
-        ),
-    ]..sort((left, right) => left.path.compareTo(right.path));
+    final files =
+        <FileChange>[
+            for (final line in _lines(status))
+              if (line.split('\t') case [final code, final path])
+                FileChange(path, switch (code) {
+                  'A' => ChangeKind.added,
+                  'D' => ChangeKind.deleted,
+                  _ => ChangeKind.modified,
+                }, addedLines: added[path] ?? const {}),
+            for (final path in _lines(untracked))
+              FileChange(
+                path,
+                ChangeKind.added,
+                addedLines: _allLines(File('${root.path}/$path')),
+              ),
+          ]
+          // Ritual's own folder (index, contracts, runs) is never part of the change under review.
+          ..removeWhere((file) => file.path.startsWith('.ritual/'))
+          ..sort((left, right) => left.path.compareTo(right.path));
     return ChangeSet(baseRef, files);
   }
 }

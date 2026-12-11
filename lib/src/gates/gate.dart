@@ -18,7 +18,9 @@ enum GateId {
   analyze('G4', blocking: true),
   layers('G5', blocking: true),
   tests('G6', blocking: true),
-  contract('G7', blocking: true);
+  contract('G7', blocking: true),
+  reuse('G10', blocking: false),
+  style('G11', blocking: false);
 
   const GateId(this.number, {required this.blocking});
 

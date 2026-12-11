@@ -1,0 +1,102 @@
+@Tags(['slow'])
+library;
+
+import 'package:args/command_runner.dart';
+import 'package:ritual/src/commands/verify.dart';
+import 'package:test/test.dart';
+
+import 'helpers/fixtures.dart';
+import 'helpers/git_project.dart';
+import 'helpers/temp_dir.dart';
+
+const _contract = '''
+id: tidy
+kind: fix
+goal: Keep the package tidy.
+acceptance:
+  - id: A1
+    text: Slugs stay lowercase.
+    verify: unit_test
+scope:
+  allow: ["lib/**"]
+gates: [guard, format]
+''';
+
+typedef _Run = ({int exitCode, String out});
+
+Future<_Run> _verify(String root, [List<String> extra = const []]) async {
+  final out = StringBuffer();
+  final exitCode =
+      await (CommandRunner<int>('ritual', '')
+            ..addCommand(VerifyCommand(out: out, err: out)))
+          .run(['verify', '--project', root, ...extra]);
+  return (exitCode: exitCode ?? 0, out: out.toString());
+}
+
+void main() {
+  group('Given a resolved, committed copy of the Dart package fixture', () {
+    final project = tempDirPerTest('ritual_verify_');
+    setUp(() async {
+      copyFixture('dart_pkg', project());
+      await resolveAndCommit(project());
+    });
+
+    group('When verify runs on a change that adds an analyzer error', () {
+      late _Run run;
+      setUp(() async {
+        writeFile(project(), 'lib/src/broken.dart', 'int broken() => "x";\n');
+        run = await _verify(project().path);
+      });
+
+      test('Then it exits 1', () {
+        expect(run.exitCode, 1, reason: run.out);
+      });
+
+      test('Then the table shows the analyze gate failed', () {
+        expect(run.out, contains('G4  analyze  fail'));
+      });
+    });
+
+    group('When verify runs on a clean change', () {
+      late _Run run;
+      setUp(() async {
+        writeFile(
+          project(),
+          'lib/src/shout.dart',
+          'String shout(String text) => text.toUpperCase();\n',
+        );
+        run = await _verify(project().path);
+      });
+
+      test('Then it exits 0', () {
+        expect(run.exitCode, 0, reason: run.out);
+      });
+    });
+
+    group(
+      'When verify runs for a task whose contract lists only two gates',
+      () {
+        late _Run run;
+        setUp(() async {
+          writeFile(project(), '.ritual/tasks/tidy/contract.yaml', _contract);
+          run = await _verify(project().path, ['--task', 'tidy']);
+        });
+
+        test("Then it exits 0: Ritual's own files are outside the change", () {
+          expect(run.exitCode, 0, reason: run.out);
+        });
+
+        test('Then the table holds only those gates', () {
+          expect(
+            [
+              for (final line
+                  in run.out.split('\n').takeWhile((line) => line.isNotEmpty))
+                line.substring(0, 13).trim(),
+            ],
+            ['G0  guard', 'G2  format'],
+          );
+        });
+      },
+    );
+  });
+}

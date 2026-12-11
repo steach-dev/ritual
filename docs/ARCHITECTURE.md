@@ -233,8 +233,10 @@ and fake in tests. It is the one deliberate seam.
 | G7 | **coverage-of-contract** | always | yes | Each `widget_test`/`unit_test` criterion maps to ≥ 1 test whose own name starts with the criterion id (`A1: …`, after any group names) and every such test passed in G6 (a flaky one doesn't count); reads G6's outcomes through a shared `TestReport` |
 | G8 | **ui-sweep** (Flutter) | `ui_targets` non-empty | yes | Re-runs the criterion widget tests under every `sweep` size × text scale; fails on overflow/layout exceptions; runs `meetsGuideline` (tap target, labeled tap target, text contrast) |
 | G9 | **probes** | `probes` / `http_probes` non-empty | yes | CLI: run command, assert exit code / stdout. Server: start it (§3.11), wait for the port, send each request, assert status + JSON subset, fail on unhandled exceptions in server stderr, stop it. Each probe is criterion evidence for G7 |
-| G10 | **reuse** | new public declarations | no (warn → one repair round) | `similar()` against the pre-change index |
-| G11 | **style** (Flutter) | new code outside theme/design-system files | no (warn) | AST checks against the project's design system (§3.12): hard-coded `Color(0x…)`/`Colors.*`, literal `TextStyle(fontSize:)`/`EdgeInsets` values where tokens exist (Mix: literals inside stylers instead of `ColorToken`/`SpaceToken` refs); a raw widget the design system wraps (`FilledButton` when `AppButton` builds one); missing `const` constructors (if analyzer doesn't already lint it) |
+| G10 | **reuse** | new public declarations | no (warn → one repair round) | Declarations (class, widget, function, mixin, extension) in changed `lib/` files that the file at the base ref lacks; each listed with ≤ 3 `similar()` matches from the current index (other new names excluded), design-system components first, plus "X (design system; already wraps Y)" when the new widget builds what a component wraps |
+| G11 | **style** (Flutter) | new code outside theme/design-system files | no (warn) | AST checks against the project's design system (§3.12): hard-coded `Color(0x…)`/`Colors.*`, literal `TextStyle(fontSize:)`/`EdgeInsets` values where tokens exist (Mix: literals inside stylers instead of `ColorToken`/`SpaceToken` refs); a raw widget the design system wraps (`FilledButton` when `AppButton` builds one). Built: `Color(…)`, `Colors.*`, literal `TextStyle(fontSize:)` and wrapped widgets, on **added lines** of changed `lib/` files, outside `ui.theme_files` and the design system's component/token globs; advice names a Mix token (`brandPrimary()`), the in-house tokens, or `Theme.of(context)`. Not yet: `EdgeInsets` literals, `const` constructors. Skips non-Flutter projects |
+
+`ritual verify [--base <ref>] [--task <id>]` (feat-012) runs G0–G7, G10, G11 on the working tree against `--base` (default `HEAD`), prints the gate table then each non-pass detail, and exits 1 when a blocking gate failed. The G4 baseline comes from analyzing the base in a temporary `git worktree` (removed afterwards). With `--task`, the contract supplies the scope (G0), the criteria (G7), and its `gates` list narrows which gates run. Ritual's own `.ritual/` folder is never part of the change.
 
 Runner rules (feat-009): after a blocking gate fails, every later gate is `skip`. G2/G3 detect what they rewrote by comparing file contents before and after (not by parsing the tool's summary) and `warn` with the file list. Generated files are never formatted or fixed.
 
@@ -270,7 +272,7 @@ Tools: `ritual_find`, `ritual_similar`, `ritual_context` (pack for a free-text g
 `ritual_conventions`, `ritual_dependents` (importers + covering tests of a file) — implemented in
 `lib/src/mcp/server.dart` on the Dart team's `dart_mcp` package (feat-008); each call refreshes the
 index incrementally first. `ritual_contract_check` (contract YAML text → every problem, or `valid`) is served since feat-013;
-`ritual_verify` (run gates on current changes, return digests) joins with feat-012. These serve both the stage agents and humans working interactively in any
+`ritual_verify` (optional `base`, `task_id`: the `ritual verify` table and digests) since feat-012. These serve both the stage agents and humans working interactively in any
 MCP client. Ritual's deterministic value is then available without the autonomous loop.
 
 ### 3.11 Server and web frameworks

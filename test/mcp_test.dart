@@ -72,6 +72,20 @@ void main() {
       });
     });
 
+    group(
+      'When ritual_verify is called on a copy that is not a git repository',
+      () {
+        final result = _whenCalled(server, 'ritual_verify', {});
+
+        test('Then the git failure comes back as the tool error', () {
+          expect(
+            _text(result()),
+            contains('git: warning: Not a git repository'),
+          );
+        });
+      },
+    );
+
     group('When ritual_find is called with an empty query', () {
       final result = _whenCalled(server, 'ritual_find', {'query': ''});
 

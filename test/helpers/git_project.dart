@@ -44,6 +44,12 @@ Future<void> runOrThrow(
 /// repository: the base a change set is measured against.
 Future<void> resolveAndCommit(Directory root, {String tool = 'dart'}) async {
   await runOrThrow(root, tool, ['pub', 'get', '--offline']);
+  await commitAll(root);
+}
+
+/// Commits everything in [root] (initialising the repository the first time) without
+/// resolving packages: enough for gates that only parse and diff.
+Future<void> commitAll(Directory root) async {
   await runOrThrow(root, 'git', ['init', '--quiet']);
   await runOrThrow(root, 'git', ['add', '.']);
   await runOrThrow(root, 'git', [
