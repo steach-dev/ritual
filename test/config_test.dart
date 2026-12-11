@@ -6,6 +6,7 @@ import 'package:ritual/src/config/config_reader.dart';
 import 'package:ritual/src/detect/detect.dart';
 import 'package:test/test.dart';
 
+import 'helpers/golden.dart';
 import 'helpers/temp_dir.dart';
 
 /// Every field set to a non-default value, so a field dropped on write or read shows up.
@@ -53,11 +54,7 @@ void main() {
       setUp(() => yaml = configToYaml(const RitualConfig()));
 
       test('Then it equals test/goldens/ritual_default.yaml', () {
-        final golden = File('test/goldens/ritual_default.yaml');
-        if (Platform.environment['UPDATE_GOLDENS'] == '1') {
-          golden.writeAsStringSync(yaml);
-        }
-        expect(yaml, golden.readAsStringSync());
+        expectGolden(yaml, 'test/goldens/ritual_default.yaml');
       });
     });
   });

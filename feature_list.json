@@ -57,8 +57,8 @@
       "dependencies": [
         "feat-003"
       ],
-      "status": "not-started",
-      "evidence": ""
+      "status": "done",
+      "evidence": "./init.sh green (81 tests). test/index_test.dart: riverpod fixture golden (widgets, providers, freezed symbols attributed to owner), testsFor/importers through parts, transitive widget bases, Provider<T> kind, private skip, nested-package/build/.dart_tool skip, hash-incremental (1 of 2 reparsed), cache round-trip + corrupt/old-version rejection, similar, find ranking, CLI exit codes; 3 planted bugs all caught. test/index_benchmark_test.dart (slow): 2k files cold < 60 s, incremental < 5 s. Measured AOT `ritual index` on 2k files: 0.235 s cold, 0.106 s after one-file change."
     },
     {
       "id": "feat-007",

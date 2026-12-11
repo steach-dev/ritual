@@ -6,6 +6,7 @@ import 'package:ritual/src/toolchain/toolchain.dart';
 import 'package:test/test.dart';
 
 import 'helpers/fixtures.dart';
+import 'helpers/golden.dart';
 import 'helpers/temp_dir.dart';
 
 void main() {
@@ -19,13 +20,7 @@ void main() {
         );
 
         test('Then the profile equals test/goldens/profile_$name.json', () {
-          final golden = File('test/goldens/profile_$name.json');
-          if (Platform.environment['UPDATE_GOLDENS'] == '1') {
-            golden
-              ..createSync(recursive: true)
-              ..writeAsStringSync(profileJson);
-          }
-          expect(profileJson, golden.readAsStringSync());
+          expectGolden(profileJson, 'test/goldens/profile_$name.json');
         });
       });
     });

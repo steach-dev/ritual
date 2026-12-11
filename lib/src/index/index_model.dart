@@ -1,0 +1,151 @@
+/// What a public declaration is; [id] is its JSON and CLI name.
+enum SymbolKind {
+  classType('class'),
+  widget('widget'),
+  mixin('mixin'),
+  extension('extension'),
+  extensionType('extension_type'),
+  enumType('enum'),
+  function('function'),
+  typedef('typedef'),
+  variable('variable'),
+  provider('provider');
+
+  const SymbolKind(this.id);
+  final String id;
+
+  static SymbolKind? byId(String id) =>
+      values.where((kind) => kind.id == id).firstOrNull;
+}
+
+/// A public top-level declaration, reduced to what an agent needs to reuse it.
+class IndexedSymbol {
+  const IndexedSymbol({
+    required this.name,
+    required this.kind,
+    required this.signature,
+    required this.file,
+    this.line,
+    this.doc,
+    this.superclass,
+  });
+
+  final String name;
+  final SymbolKind kind;
+
+  /// The declaration header (no body), whitespace-collapsed.
+  final String signature;
+
+  /// Project-relative path of the owning file; for generated code, the library that owns the part.
+  final String file;
+
+  /// 1-based line in [file]; null for symbols that live in generated parts.
+  final int? line;
+
+  /// First line of the doc comment.
+  final String? doc;
+
+  /// Superclass name of a class, used to recognise widgets built on project base classes.
+  final String? superclass;
+
+  String get location => line == null ? '$file (generated)' : '$file:$line';
+
+  IndexedSymbol withKind(SymbolKind newKind) => IndexedSymbol(
+    name: name,
+    kind: newKind,
+    signature: signature,
+    file: file,
+    line: line,
+    doc: doc,
+    superclass: superclass,
+  );
+
+  Map<String, Object?> toJson() => {
+    'name': name,
+    'kind': kind.id,
+    'signature': signature,
+    'file': file,
+    'line': line,
+    'doc': doc,
+    'superclass': superclass,
+  };
+
+  /// Null when [json] doesn't have the shape [toJson] writes (e.g. a hand-edited cache).
+  static IndexedSymbol? fromJson(Object? json) => switch (json) {
+    {
+      'name': final String name,
+      'kind': final String kindId,
+      'signature': final String signature,
+      'file': final String file,
+      'line': final int? line,
+      'doc': final String? doc,
+      'superclass': final String? superclass,
+    }
+        when SymbolKind.byId(kindId) != null =>
+      IndexedSymbol(
+        name: name,
+        kind: SymbolKind.byId(kindId)!,
+        signature: signature,
+        file: file,
+        line: line,
+        doc: doc,
+        superclass: superclass,
+      ),
+    _ => null,
+  };
+}
+
+/// One parsed Dart file: its content hash, the project files it depends on, and its symbols.
+class IndexedFile {
+  const IndexedFile({
+    required this.path,
+    required this.hash,
+    required this.dependencies,
+    required this.symbols,
+    this.partOf,
+  });
+
+  /// Project-relative path.
+  final String path;
+  final String hash;
+
+  /// Project files this file imports, exports or includes as parts (project-relative paths).
+  final List<String> dependencies;
+  final List<IndexedSymbol> symbols;
+
+  /// The owning library when this file is a `part of` another.
+  final String? partOf;
+
+  Map<String, Object?> toJson() => {
+    'path': path,
+    'hash': hash,
+    'dependencies': dependencies,
+    'part_of': partOf,
+    'symbols': [for (final symbol in symbols) symbol.toJson()],
+  };
+
+  static IndexedFile? fromJson(Object? json) {
+    if (json case {
+      'path': final String path,
+      'hash': final String hash,
+      'dependencies': final List<Object?> dependencies,
+      'part_of': final String? partOf,
+      'symbols': final List<Object?> symbols,
+    }) {
+      final parsed = [
+        for (final symbol in symbols) IndexedSymbol.fromJson(symbol),
+      ];
+      if (parsed.contains(null) || dependencies.any((dep) => dep is! String)) {
+        return null;
+      }
+      return IndexedFile(
+        path: path,
+        hash: hash,
+        dependencies: dependencies.cast<String>(),
+        symbols: parsed.nonNulls.toList(),
+        partOf: partOf,
+      );
+    }
+    return null;
+  }
+}

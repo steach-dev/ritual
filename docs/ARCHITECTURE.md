@@ -109,15 +109,23 @@ in the wrong category, unsupported versions. `writeConfig` refuses to replace an
 every string double-quoted and stable key order.
 
 ### 3.4 Index — `.ritual/index.json` (gitignored)
-- Built with `AnalysisContextCollection` over non-generated `.dart` files. Per file: content
-  hash, library URI, imports/exports, public declarations `{name, kind, signature, doc1, file, line}`.
-  Kinds include `widget` (extends StatelessWidget/StatefulWidget/ConsumerWidget/HookWidget…) and
-  `provider` (top-level provider variables / `@riverpod` functions).
-- Declarations in generated files are attributed to their source `part of` owner.
-- Incremental: re-analyze only files whose hash changed, plus their direct importers.
-- Queries: `find(name|kind|path)`, `similar(name, kind)` (token-normalized name match:
-  `PrimaryButton` ~ `AppPrimaryButton` ~ `ButtonPrimary`), `importers(file)`, `testsFor(file)`
-  (transitive importers under `test/`).
+- Built syntactically with `parseString` (package:analyzer), one file at a time: no resolution is
+  needed for declarations and import edges, and it keeps each file independently re-parseable
+  (2k files: 0.24 s cold, 0.11 s incremental, AOT). Per file: content hash (FNV-1a), project files it
+  imports/exports/includes (`package:<own>/` → `lib/`, relative paths normalized), `part of` owner,
+  public declarations `{name, kind, signature (header without body), doc1, file, line, superclass}`.
+- Kinds: class, widget, mixin, extension, extension_type, enum, function, typedef, variable,
+  provider. `widget` = class extending StatelessWidget/StatefulWidget/InheritedWidget/Consumer*/
+  Hook* or, transitively, a project class that does. `provider` = top-level variable whose
+  initializer starts with `…Provider` (incl. the code riverpod_generator emits for `@riverpod`).
+- Declarations in generated parts (`generated_globs`) are attributed to their `part of` owner with
+  no line; `importers`/`testsFor` of a part answer for its owner.
+- Incremental: re-parse only files whose hash changed (syntactic entries don't depend on other
+  files). The cache carries a format version, bumped whenever parser output changes.
+- Queries: `find(name, kind)` (exact, then prefix, then substring), `similar(name, kind)` (camelCase
+  words minus noise words app/my/custom/base, Jaccard ≥ 0.6: `PrimaryButton` ~ `AppPrimaryButton` ~
+  `ButtonPrimary`), `importers(file)`, `testsFor(file)` (transitive importers under `test/`).
+  CLI: `ritual index [dir]`, `ritual find <query> [--kind k] [--similar] [--project dir]`.
 - `shortcut: JSON file loaded in memory, fine to ~10k files; move to sqlite if eval repos show load > 1 s.`
 
 ### 3.5 Contract — `.ritual/tasks/<id>/contract.yaml` (committed or not: user's choice)

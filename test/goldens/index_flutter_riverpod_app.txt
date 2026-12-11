@@ -1,0 +1,11 @@
+widget App lib/app.dart:13
+variable appTheme lib/core/theme/app_theme.dart:3
+class ProfileRepository lib/features/profile/data/profile_repository.dart:5
+provider profileRepositoryProvider lib/features/profile/data/profile_repository.dart:9
+provider profileProvider lib/features/profile/data/profile_repository.dart:13
+class Profile lib/features/profile/domain/profile.dart:6
+class $ProfileCopyWith lib/features/profile/domain/profile.dart (generated)
+extension ProfilePatterns lib/features/profile/domain/profile.dart (generated)
+widget ProfileScreen lib/features/profile/presentation/profile_screen.dart:6
+function main lib/main.dart:6
+function main test/features/profile/profile_screen_test.dart:6

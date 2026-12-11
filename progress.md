@@ -3,7 +3,7 @@
 ## Current State
 - Last updated: 2026-12-11
 - Phase: implementation started (M0)
-- Active feature: none. feat-005 done; next is feat-006 (symbol index + import graph).
+- Active feature: none. feat-006 done; next is feat-007 (`ritual init`).
 
 ## Done
 - Harness: AGENTS.md, CLAUDE.md, init.sh, feature_list.json, progress.md
@@ -12,6 +12,7 @@
 - feat-002 fixtures: 5 real projects in fixtures/ with locked deps; run by test/fixtures_test.dart (tag `slow`, ~12 s, part of init.sh)
 - feat-003 detector + toolchain: `ProjectProfile` (kind, frameworks, SDK constraints from pubspec and lockfile, codegen, test setup, lints, workspace), FVM-aware `Toolchain`, `ritual doctor`
 - feat-005 config: typed RitualConfig model, validating reader (all errors, exact paths), YAML writer, refuse-overwrite write, path-level diff
+- feat-006 index: syntactic symbol index + import graph (`.ritual/index.json`), widget/provider kinds, generated-part attribution, hash-incremental, find/similar/importers/testsFor; `ritual index`, `ritual find`. 2k files: 0.24 s cold, 0.11 s incremental (FR-5: 60 s / 5 s)
 - feat-004 spikes: all four PASS (docs/spikes/); design updated: sweep = generated wrapper test + real fonts, persistent worktree, runner flags, (file, code, message) baseline
 - Code rules: /dart-review lint set + metric limits enforced by analysis_options.yaml and init.sh (dart_code_linter)
 - Docs: Shelf + Dart Frog server support added to MVP (feat-023), Serverpod + Jaspr in P1 (feat-024/025); ARCHITECTURE §3.11
@@ -22,7 +23,7 @@
 ## Next
 1. Human review of the blueprint; answer PLAN §5 "Unresolved questions".
 2. Fold in research-agent findings (items marked [R]).
-3. feat-006: symbol index + import graph.
+3. feat-007: `ritual init`.
 
 ## Blockers / Risks
 - Research findings not received yet; [R] assumptions are unconfirmed (incl. A2b: Serverpod share).
@@ -37,6 +38,7 @@
 - Orchestration is a code state machine; LLMs only plan/implement/repair/review.
 - Deterministic tools ship first (M1–M2) so they are useful standalone before autonomy exists.
 - Fixtures live in top-level `fixtures/`, not `test/fixtures/`: `dart test` would otherwise discover the fixtures' own tests. Docs updated.
+- Index is syntactic (`parseString`), not `AnalysisContextCollection`: declarations and import edges need no resolution, each file re-parses alone, and 2k files index in 0.24 s. Cost: widget/provider kinds are name-based (superclass name, `…Provider` initializer), not type-checked. ARCHITECTURE §3.4 updated. Cache entries are reused by hash alone, so `ProjectIndex.formatVersion` must be bumped when parser output changes.
 - Backends: Shelf + Dart Frog in MVP (single process, HTTP probes reuse the probe gate); Serverpod P1 (Docker DB, `serverpod generate`, migrations, 3-package tasks); Jaspr P1 (needs browser for hydration).
 - Flutter fixtures use `package:material_ui/material_ui.dart`: `package:flutter/material.dart` is deprecated since Flutter 3.47. Found by the analyzer when the fixtures were first written from memory: a live example of PRD problem P-3.
 - Lookup data is typed (`Framework`, `CodegenBuilder` enums; `SdkConstraints` record), never string tables: user rule, see AGENTS.md Code rules.
