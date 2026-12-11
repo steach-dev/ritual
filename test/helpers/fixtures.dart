@@ -3,6 +3,7 @@ import 'dart:io';
 /// Fixture projects under `fixtures/`, each a real pub package with its own tests.
 const fixtureNames = [
   'dart_cli',
+  'dart_frog_server',
   'dart_pkg',
   'flutter_bloc_app',
   'flutter_design_system_app',
@@ -36,7 +37,9 @@ void copyFixture(String name, Directory destination) {
   for (final entity in source.listSync(recursive: true)) {
     final relative = entity.path.substring(source.path.length + 1);
     final isBuildOutput =
-        relative.startsWith('build') || relative.startsWith('.dart_tool');
+        relative.startsWith('build') ||
+        relative.startsWith('.dart_tool') ||
+        relative.startsWith('.dart_frog');
     if (entity is File && !isBuildOutput) {
       final target = File('${destination.path}/$relative');
       target.parent.createSync(recursive: true);

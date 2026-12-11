@@ -18,6 +18,9 @@ const _app = 'lib/app.dart';
 const _todoResponse = """      return Response.ok(
         jsonEncode({'id': int.parse(id), 'title': 'Todo \$id', 'done': false}),""";
 
+const _frogRoute = 'routes/todos/[id].dart';
+const _frogLookup = '  final todoId = int.tryParse(id);';
+
 const _getTodo = HttpProbe(
   method: HttpMethod.get,
   path: '/todos/1',
@@ -125,6 +128,68 @@ void main() {
 
       test('Then G9 fails on the JSON', () {
         expect(result.failures.single.code, ProbeIssue.jsonMismatch.code);
+      });
+    });
+  });
+
+  group('Given a resolved, committed copy of the Dart Frog fixture', () {
+    final project = tempDirPerTest('ritual_probe_frog_');
+    setUp(() async {
+      copyFixture('dart_frog_server', project());
+      await resolveAndCommit(project());
+    });
+
+    void seedRoute(String statement) => writeFile(
+      project(),
+      _frogRoute,
+      readFile(project(), _frogRoute).replaceFirst(
+        _frogLookup,
+        '  if (id.isNotEmpty) $statement\n$_frogLookup',
+      ),
+    );
+
+    group('When a probe asks for a todo the route serves', () {
+      late GateResult result;
+      setUp(
+        () async => result = await _probe(project(), httpProbes: [_getTodo]),
+      );
+
+      test('Then G9 passes after dart_frog build', () {
+        expect(result.verdict, Verdict.pass, reason: result.detail);
+      });
+    });
+
+    group('When the route is seeded to answer 404', () {
+      late GateResult result;
+      setUp(() async {
+        seedRoute('return Response(statusCode: HttpStatus.notFound);');
+        result = await _probe(project(), httpProbes: [_getTodo]);
+      });
+
+      test('Then G9 fails on the status', () {
+        expect(
+          result.detail,
+          contains('- A1 (GET /todos/1): status 404, expected 200'),
+        );
+      });
+    });
+
+    group('When the route is seeded to throw', () {
+      late GateResult result;
+      setUp(() async {
+        seedRoute("throw StateError('seeded');");
+        result = await _probe(project(), httpProbes: [_getTodo]);
+      });
+
+      test('Then G9 reports the uncaught server error', () {
+        expect(
+          result.failures.map((failure) => failure.code),
+          contains(ProbeIssue.serverError.code),
+        );
+      });
+
+      test("Then the route's exception is in the digest", () {
+        expect(result.detail, contains('Bad state: seeded'));
       });
     });
   });
