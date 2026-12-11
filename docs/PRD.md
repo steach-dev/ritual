@@ -25,7 +25,8 @@ Bookend autonomy: **human at the beginning and end, never in the middle.**
 |---|---|---|
 | **P1 — Flutter product engineer** (primary) | Existing app, 20k–300k LOC, Riverpod/Bloc, freezed/json_serializable, go_router | Hand off a scoped feature or bug and get back a reviewable, green branch instead of babysitting a chat |
 | **P2 — Dart package / CLI author** | Pure Dart, strong test culture | Same loop with tests + command probes as proof |
-| **P3 — Dart backend dev** (post-MVP) | Serverpod, Dart Frog, Shelf | Endpoint-level runtime evidence |
+| **P3 — Dart backend dev** | Shelf, Dart Frog (MVP); Serverpod (P1) | Endpoint-level runtime evidence: real HTTP requests against the running server |
+| **P5 — Dart web dev** (P1) | Jaspr | Rendered-page evidence for SSR/client components |
 | **P4 — Tech lead** | Owns conventions | Conventions and layer rules enforced on agent output, not just described |
 
 Not targeted: people who don't write Dart; beginners who want an app generated from a prompt.
@@ -38,7 +39,7 @@ Not targeted: people who don't write Dart; beginners who want an app generated f
 | P-2 | **Codegen friction**: forgotten `build_runner`, edits to generated files, `.g.dart` noise in context | Codegen gate triggers on annotation/part changes; generated files excluded from context and edit-blocked | Tasks failing for stale codegen; tokens spent on generated files (target 0) |
 | P-3 | **Deprecated / wrong-version APIs** | Analyzer pinned to the project's SDK via FVM/lockfile; `deprecated_member_use` treated as failure for new code; `dart fix --apply`; version-true package source via `read_package_uris` | New deprecation diagnostics in final diff (target 0) |
 | P-4 | **Additive bias**: duplicated widgets/utils, needless abstractions | Symbol index + reuse candidates in context; reuse check on new public symbols; scope gate on touched files | Duplicate symbols introduced; files touched vs reference solution |
-| P-5 | **Blind runtime**: RenderFlex overflow, broken layouts, misconfigured routes | Flutter: widget tests + overflow/a11y sweep at multiple sizes and text scales; Dart: command probes; live-app checks via `dart mcp-server` (P1 feature) | Overflow/a11y failures escaping to review |
+| P-5 | **Blind runtime**: RenderFlex overflow, broken layouts, misconfigured routes | Flutter: widget tests + overflow/a11y sweep at multiple sizes and text scales; servers: HTTP probes against the started server (status, JSON body, no unhandled exceptions in logs); CLIs: command probes; live-app checks via `dart mcp-server` (P1 feature) | Overflow/a11y failures escaping to review |
 | P-6 | **Context rot** in long sessions | Plan / implement / repair / review each run in a fresh agent session fed a packed context | Pass rate vs. single-session baseline |
 | P-7 | **Architecture drift** | Layer rules in `ritual.yaml` enforced by an import-graph gate | Layer violations in final diff (target 0) |
 
@@ -48,17 +49,18 @@ Not targeted: people who don't write Dart; beginners who want an app generated f
 2. **Project index** — analyzer-based symbol index + import graph of project code (generated files excluded).
 3. **Task contract** — locked acceptance criteria, scope, gates, budget; validated by code.
 4. **Autonomous run** — isolated plan → implement → verify → repair → review, in a git worktree.
-5. **Deterministic gates** — codegen, format, fix, analyze, affected tests, scope, layers, reuse, Flutter overflow/a11y sweep, command probes.
+5. **Deterministic gates** — codegen, format, fix, analyze, affected tests, scope, layers, reuse, Flutter overflow/a11y sweep, command probes, HTTP probes for Shelf/Dart Frog servers.
 6. **Verification bundle** — diff, gate evidence, UI evidence, decision log, cost.
 7. **MCP server** — index queries, context packs and `verify` exposed to *any* agent, interactive use included.
 8. **Skills** — small, version-scoped Flutter/Dart guidance loaded only when the project uses that package.
 9. *(P1)* Live runtime gate via `dart mcp-server` (launch, widget tree, runtime errors, screenshots).
-10. *(P2)* Server adapter (HTTP probes against a running server), more agent runners.
+10. *(P1)* Serverpod (its own `serverpod generate` codegen, migrations, Docker-backed Postgres/Redis, server+client+app tasks) and Jaspr (SSR/client components, rendered-HTML probes).
+11. *(P2)* More agent runners.
 
 ## 5. Functional requirements
 
 **Init**
-- FR-1 Detect project kind (flutter_app, flutter_package, dart_package, dart_cli, dart_server), pub workspace members, SDK versions (`.fvmrc`, `pubspec.lock`, `environment:`), frameworks from resolved dependencies, codegen builders, test setup (goldens present? `flutter_test_config.dart`?), lint set.
+- FR-1 Detect project kind (flutter_app, flutter_package, dart_package, dart_cli, dart_server with framework shelf | dart_frog | serverpod, dart_web with framework jaspr), pub workspace members, SDK versions (`.fvmrc`, `pubspec.lock`, `environment:`), frameworks from resolved dependencies, codegen builders, test setup (goldens present? `flutter_test_config.dart`?), lint set.
 - FR-2 Infer layer candidates from directory structure and the import graph; present them for confirmation, never silently enforce.
 - FR-3 Ask ≤ 5 questions, in one batch, only for things not inferable; write `ritual.yaml`.
 - FR-4 Re-running init on a configured project shows a diff of the config; it never overwrites without confirmation.
@@ -68,7 +70,7 @@ Not targeted: people who don't write Dart; beginners who want an app generated f
 - FR-6 Context packs are deterministic for the same inputs, carry a token budget, and never include generated files.
 
 **Contract**
-- FR-7 A contract holds: goal, acceptance criteria (each testable), scope (path globs allowed to change), UI targets (Flutter), command probes, gates, budget. `ritual task check` rejects contracts with untestable criteria (no observable outcome) or empty scope.
+- FR-7 A contract holds: goal, acceptance criteria (each testable), scope (path globs allowed to change), UI targets (Flutter), command probes, HTTP probes (servers), gates, budget. `ritual task check` rejects contracts with untestable criteria (no observable outcome) or empty scope.
 
 **Run**
 - FR-8 All work happens in a git worktree on branch `ritual/<task-id>`; the user's working tree is never modified.
@@ -98,7 +100,7 @@ Not targeted: people who don't write Dart; beginners who want an app generated f
 
 ## 8. MVP scope
 
-In: Flutter apps and pure Dart packages/CLIs; Claude Code as the only runner; init, index, contract,
+In: Flutter apps, pure Dart packages/CLIs, and Shelf / Dart Frog servers; Claude Code as the only runner; init, index, contract,
 run loop, the gates listed in §4.5, bundle, MCP server, ~8 skills; macOS/Linux; single-package projects
 plus pub workspaces where the task targets one member.
 

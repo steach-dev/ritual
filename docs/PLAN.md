@@ -15,8 +15,9 @@ needs, and the eval suite can measure them before any orchestration exists.
 | **M2 Verify** | Gates G0–G7, G10–G11, digests, `ritual verify` | Human-as-compiler loop gone even in interactive use | feat-009…012 |
 | **M3 Autonomy (MVP)** | Contract, runner, orchestrator, review, bundle, intake skill, skills pack | Bookend autonomy for Flutter + Dart packages | feat-013…019 |
 | **M4 Prove it** | Eval suite, baseline comparison, cut/keep decisions | Evidence that Ritual beats a bare agent | feat-020 (starts in M1, gates MVP release) |
-| **P1 (post-MVP)** | G8 sweep hardening, live runtime gate via `dart mcp-server` (launch, widget tree, runtime errors, screenshots), probes for CLIs | Visual + live evidence | feat-021…022 |
-| **P2** | Server adapter (HTTP probes), second runner, monorepo tasks across members | Backend users, vendor independence | not yet itemized |
+| **M3b Servers (MVP)** | Shelf + Dart Frog detection, server lifecycle + HTTP probes in G9, `dart_frog build` codegen trigger, `shelf`/`dart-frog` skills | Backend devs get the same verified loop | feat-023 |
+| **P1 (post-MVP)** | G8 sweep hardening, live runtime gate via `dart mcp-server`; Serverpod (generate, migrations, Docker lifecycle, multi-package tasks); Jaspr (HTML probes) | Visual + live evidence; full-stack Dart | feat-021, 022, 024, 025 |
+| **P2** | Second runner, browser checks for Jaspr client hydration | Vendor independence | not yet itemized |
 
 MVP = M0–M4. Release criterion: PRD §7 metrics met on the eval suite.
 
@@ -24,7 +25,7 @@ MVP = M0–M4. Release criterion: PRD §7 metrics met on the eval suite.
 
 | Spike | Question | Exit criterion | Fallback |
 |---|---|---|---|
-| **S1 sweep** | Can a generated `flutter_test_config.dart` rerun existing widget tests across sizes/text scales and catch overflow, chaining to a project's own config? | Works on 2 fixtures, one with its own config | Implementer writes sweep loop from a snippet; G8 checks presence + pass |
+| **S1 sweep** | Can a generated `flutter_test_config.dart` rerun existing widget tests across sizes/text scales and catch overflow, chaining to a project's own config? | Works on 2 fixtures, one with its own config; also decide how sweep screenshots load real fonts (`flutter test` renders text in the Ahem block font, so images are unreadable as review evidence without it) | Implementer writes sweep loop from a snippet; G8 checks presence + pass |
 | **S2 worktree cost** | Cold `pub get` + `build_runner build` time in a fresh worktree for a mid-size app | < 90 s, or a cache-copy strategy (`.dart_tool/build`) that gets there | Reuse a persistent per-repo worktree, reset between tasks |
 | **S3 runner contract** | Can `claude -p` reliably return schema-valid JSON for plan/review, report token usage, and honor tool allowlists + MCP config? | 20/20 schema-valid plans on fixtures | Plan written to a file the agent must create; code parses it |
 | **S4 baseline diagnostics** | Can analyzer diagnostics be reliably mapped to "changed lines" across edits (to ignore pre-existing debt)? | No false attribution on 10 seeded diffs | Compare diagnostic sets by (file, code, message) instead of line |
@@ -34,7 +35,7 @@ MVP = M0–M4. Release criterion: PRD §7 metrics met on the eval suite.
 Each item lists its done criterion; `feature_list.json` mirrors these.
 
 1. **feat-001 Package skeleton**: `pubspec.yaml` (deps: args, analyzer, yaml, path, glob, dart_mcp, test), `bin/ritual.dart` with subcommand stubs, `analysis_options.yaml` (`lints/recommended` + strict casts). *Done:* `./init.sh` green, `ritual --help` lists commands.
-2. **feat-002 Fixtures**: `test/fixtures/` with 4 tiny real projects: `flutter_riverpod_app` (freezed, go_router, layers), `flutter_bloc_app` (own `flutter_test_config.dart`, goldens), `dart_pkg`, `dart_cli`. Each has `pub get`-able lockfiles and one passing test. *Done:* each fixture's own tests pass via a test helper.
+2. **feat-002 Fixtures**: `fixtures/` with 4 tiny real projects: `flutter_riverpod_app` (freezed, go_router, layers), `flutter_bloc_app` (own `flutter_test_config.dart`, goldens), `dart_pkg`, `dart_cli`, `shelf_server` (router + JSON endpoint). Each has `pub get`-able lockfiles and one passing test. *Done:* each fixture's own tests pass via a test helper.
 3. **feat-003 Toolchain + detector**: `ProjectProfile` from §3.1–3.2. *Done:* golden-file tests of the profile for all 4 fixtures; FVM path covered with a fake `.fvmrc`.
 4. **feat-004 Spikes S1–S4**: results written to `docs/spikes/*.md`; ARCHITECTURE updated where a fallback was chosen. *Done:* each spike has a verdict + evidence.
 5. **feat-005 Config**: schema, load/validate/write/diff for `ritual.yaml`. *Done:* round-trip tests; invalid configs give path-precise errors.
@@ -50,11 +51,14 @@ Each item lists its done criterion; `feature_list.json` mirrors these.
 15. **feat-015 Orchestrator**: state machine, worktree, plan validation, repair loop, breakers, resume, Ctrl-C. *Done:* FakeRunner scenarios: green first try; green after 2 repairs; same-fingerprint stop; budget stop; invalid plan twice; resume after kill.
 16. **feat-016 Review stage**: findings schema, one-round repair on blocking findings. *Done:* FakeRunner scenario + schema rejection test.
 17. **feat-017 Bundle**: writer per §3.9. *Done:* snapshot tests for green / blocked / aborted bundles.
-18. **feat-018 Skills pack + selector**: 8 skills, front-matter validation, version-range selection, project overrides. *Done:* selector tests on fixtures; each skill ≤ max_tokens; each names `prevents`.
+18. **feat-018 Skills pack + selector**: 10 MVP skills, front-matter validation, version-range selection, project overrides. *Done:* selector tests on fixtures; each skill ≤ max_tokens; each names `prevents`.
 19. **feat-019 Intake skill**: `ritual-intake` skill + MCP tools wired. *Done:* manual run on a fixture produces a valid contract in one question batch.
 20. **feat-020 Eval suite** (see §4). *Done:* baseline vs Ritual report generated; PRD §7 targets evaluated; keep/cut decisions recorded for reviewer stage, each skill, G10, G11.
 21. **feat-021 G8 ui-sweep** (hardened from S1) + a11y guidelines. *Done:* overflow seed caught at 360×640@2.0; passes after fix.
 22. **feat-022 Live runtime gate (P1)**: via `dart mcp-server` launch_app/get_runtime_errors/widget_inspector/screenshot on macOS desktop target. *Done:* runtime exception seed caught; screenshot lands in bundle.
+23. **feat-023 Probes gate G9 + server support (MVP)**: command probes for CLIs; Shelf + Dart Frog detection (ARCHITECTURE §3.11), `http_probes` in contract, server lifecycle in G9, `dart_frog build` codegen trigger, `.dart_frog/` excluded, `dart_frog_server` fixture added. *Done:* on `shelf_server` and `dart_frog_server` fixtures, a seeded wrong status and a seeded handler exception both fail G9 with the log in the digest; correct handlers pass; a `dart_cli` probe with the wrong exit code fails.
+24. **feat-024 Serverpod (P1)**: detection across server/client/flutter members, `serverpod generate` trigger, generated globs, Docker lifecycle, migration check, multi-member task scope. *Done:* fixture task adding a model field + endpoint passes all gates; same task without migration fails the migration check.
+25. **feat-025 Jaspr (P1)**: detection, `jaspr_builder` codegen, build + HTML probes. *Done:* seeded component rendering wrong text fails G9.
 
 Ordering note: feat-021 is MVP-critical for the PRD's P-5 problem. It is listed after M3 only because
 it depends on S1's verdict. If S1 passes, move it into M2.
@@ -69,11 +73,11 @@ it depends on S1's verdict. If S1 passes, move it into M2.
 - Slow tests (real `flutter test`, real build_runner) tagged `@Tags(['slow'])`, run in CI nightly and before release.
 
 ### 4.2 Product evaluation (`eval/`, not in `init.sh`; costs tokens)
-- **Repos**: 4 eval repos, larger than fixtures (realistic size: 50–200 files), one per fixture archetype.
+- **Repos**: 5 eval repos (Flutter Riverpod, Flutter Bloc, Dart package, Dart CLI, Dart Frog server), larger than fixtures (realistic size: 50–200 files).
   `[R]` Prefer pinned snapshots of real open-source Flutter apps if licenses allow.
 - **Tasks**: ~30 tasks with a written contract and **hidden acceptance tests** the agent never sees.
   The mix is deliberate, so each PRD problem is exercised:
-  features (12), bug fixes (8), plus traps: reuse-an-existing-widget (3), codegen-required (3),
+  features (12, of which 3 server endpoints), bug fixes (8, of which 2 server), plus traps: reuse-an-existing-widget (3), codegen-required (3),
   deprecated-API temptation (2), layout-overflow-prone UI (2).
 - **Arms**: (A) baseline: same agent CLI, single session, given the contract text and told to run
   tests; (B) Ritual full; (C) ablations: no reviewer, no skills, no reuse gate, single-session Ritual.
@@ -101,6 +105,7 @@ it depends on S1's verdict. If S1 passes, move it into M2.
 ### Assumptions (to confirm, mostly by the research agent)
 - A1 [R] Primary users are Flutter app engineers on existing codebases, not greenfield.
 - A2 [R] Riverpod, Bloc, go_router, freezed, json_serializable cover the majority of serious Flutter apps.
+- A2b [R] Among Dart backends, Dart Frog and Shelf cover most standalone servers and Serverpod most full-stack-Dart teams; research should confirm Serverpod's share before deciding whether to move it into MVP.
 - A3 [R] Users accept a worktree/branch flow and a few minutes per task in exchange for not babysitting.
 - A4 Claude Code is the right first runner (it's what this team uses); others follow demand.
 - A5 Widget tests at multiple surface sizes catch most real overflow bugs without a device.

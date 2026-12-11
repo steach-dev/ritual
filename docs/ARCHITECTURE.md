@@ -53,7 +53,7 @@ lib/src/runner/            AgentRunner interface + ClaudeCodeRunner
 lib/src/bundle/            bundle.md + artifacts writer
 lib/src/mcp/               `ritual mcp` stdio server (package:dart_mcp)
 skills/                    shipped skills (markdown)
-test/fixtures/             small real Dart/Flutter projects used by tests
+fixtures/                  small real Dart/Flutter projects used by tests
 eval/                      benchmark repos + tasks + scorer
 ```
 
@@ -65,7 +65,8 @@ duration and output path, which become bundle evidence.
 
 ### 3.2 Detector → `ProjectProfile` (pure function of files on disk)
 - Kind: `flutter` dep + `lib/main.dart` → flutter_app; `flutter` + no main → flutter_package;
-  `bin/` + `executables:` → dart_cli; `shelf`/`dart_frog`/`serverpod` deps → dart_server; else dart_package.
+  `bin/` + `executables:` → dart_cli; `shelf`/`dart_frog`/`serverpod` deps → dart_server; `jaspr` dep →
+  dart_web; else dart_package. Server/web framework detection is detailed in §3.11.
 - Frameworks: from `pubspec.lock` (resolved versions, not constraints).
 - Codegen: `build_runner` in dev deps + builders present (freezed, json_serializable,
   riverpod_generator, go_router_builder, mockito, drift, …) + `build.yaml`.
@@ -81,7 +82,7 @@ toolchain: { via: fvm, flutter: 3.50.2, dart: 3.14.2 }
 project: { kind: flutter_app, root: . }
 frameworks: { state: riverpod, routing: go_router, models: freezed }
 codegen: { enabled: true, command: "dart run build_runner build --delete-conflicting-outputs" }
-generated_globs: ["**/*.g.dart", "**/*.freezed.dart", "**/*.gr.dart", "**/*.mocks.dart"]
+generated_globs: ["**/*.g.dart", "**/*.freezed.dart", "**/*.gr.dart", "**/*.mocks.dart"]  # + per-framework globs, §3.11
 layers:
   - { name: presentation, paths: ["lib/features/*/presentation/**"], may_import: [domain, core] }
   - { name: domain,       paths: ["lib/features/*/domain/**"],       may_import: [core] }
@@ -116,7 +117,7 @@ goal: Users can change their avatar from the profile screen.
 acceptance:
   - id: A1
     text: Tapping the avatar opens the image picker; on pick, the new avatar shows without restart.
-    verify: widget_test   # widget_test | unit_test | probe | review
+    verify: widget_test   # widget_test | unit_test | probe | http_probe | review
   - id: A2
     text: Upload failure shows a SnackBar with a retry action.
     verify: widget_test
@@ -125,6 +126,7 @@ scope:
   deny_new_dependencies: true
 ui_targets: [ProfileScreen]           # widgets the sweep must cover
 probes: []                            # dart_cli: [{run: "bin/x.dart --help", exit: 0, stdout_contains: "Usage"}]
+http_probes: []                       # servers: [{criterion: A1, method: POST, path: /todos, json: {title: x}, expect: {status: 201, json_subset: {title: x}}}]
 gates: default                        # or an explicit subset/extra list
 budget: { repair_rounds: 4 }
 ```
@@ -169,7 +171,7 @@ and fake in tests. It is the one deliberate seam.
 | G6 | **tests** | always | yes | Affected tests first (`testsFor` changed files + new tests), then full suite once affected tests pass. `--reporter json`; failing test rerun once for flake detection |
 | G7 | **coverage-of-contract** | always | yes | Each `widget_test`/`unit_test` criterion maps to ≥ 1 test whose name contains the criterion id (`A1: …`) and that test passed |
 | G8 | **ui-sweep** (Flutter) | `ui_targets` non-empty | yes | Re-runs the criterion widget tests under every `sweep` size × text scale; fails on overflow/layout exceptions; runs `meetsGuideline` (tap target, labeled tap target, text contrast) |
-| G9 | **probes** | `probes` non-empty | yes | Run command, assert exit code / stdout |
+| G9 | **probes** | `probes` / `http_probes` non-empty | yes | CLI: run command, assert exit code / stdout. Server: start it (§3.11), wait for the port, send each request, assert status + JSON subset, fail on unhandled exceptions in server stderr, stop it. Each probe is criterion evidence for G7 |
 | G10 | **reuse** | new public declarations | no (warn → one repair round) | `similar()` against the pre-change index |
 | G11 | **style** (Flutter) | new code in non-theme files | no (warn) | AST checks: hard-coded `Color(0x…)`/`Colors.*`, literal `TextStyle(fontSize:)`, missing `const` constructors (if analyzer doesn't already lint it) |
 
@@ -202,6 +204,36 @@ Tools: `ritual_find`, `ritual_similar`, `ritual_context` (pack for a free-text g
 `ritual_verify` (run gates on current changes, return digests), `ritual_contract_check`,
 `ritual_conventions`. These serve both the stage agents and humans working interactively in any
 MCP client. Ritual's deterministic value is then available without the autonomous loop.
+
+### 3.11 Server and web frameworks
+
+Same pipeline, same gates; what differs per framework is detection, codegen, generated files,
+how the thing is started for G9, and which skill loads. All of it is data in one table in
+`lib/src/detect/`, not a plugin.
+
+| | **Shelf** (MVP) | **Dart Frog** (MVP) | **Serverpod** (P1) | **Jaspr** (P1) |
+|---|---|---|---|---|
+| Detect | `shelf` in lockfile + `bin/*.dart` calling `serve` | `dart_frog` dep + `routes/` dir | `serverpod` dep + `config/generator.yaml`; sibling `*_client` / `*_flutter` packages | `jaspr` dep (+ `jaspr` section in pubspec: mode static/server/client) |
+| Codegen (G1) | none, or build_runner if used | route graph is generated by `dart_frog build`/`dev`; run `dart_frog build` when files under `routes/` are added/removed/renamed | `serverpod generate` when `*.spy.yaml` models or endpoint signatures change; **not** build_runner | build_runner with `jaspr_builder` (`@client`, `@Import`) |
+| Generated globs (index/context excluded, G0 edit-blocked) | — | `.dart_frog/**`, `build/**` | `lib/src/generated/**` (server), `*_client/lib/src/protocol/**` | standard `*.g.dart` + `web/*.dart.js` |
+| Start for G9 | `dart run <entry>` with `PORT` env | `dart build/bin/server.dart` after `dart_frog build` (no hot-reload dev server in gates) | `docker compose up -d` → `dart bin/main.dart --apply-migrations` | `jaspr build` then serve output, or `jaspr serve` for server mode |
+| G9 evidence | HTTP status/JSON, server log | same | same + migration applied cleanly | rendered HTML contains / not contains, status |
+| Tests (G6) | `dart test`, `shelf` handler unit tests | `dart test` with mocked `RequestContext` (project's own pattern) | `serverpod_test` `withServerpod` (needs DB up) | `jaspr_test` component tests |
+| Extra gate | — | — | **migration check**: model with `table:` changed ⇒ a new migration exists (`serverpod create-migration` output in diff) | — |
+| Skill | `shelf` (Pipeline, middleware, Router, error handling) | `dart-frog` (file routes, `[id].dart` params, `_middleware.dart`, `context.read` DI) | `serverpod` (endpoints, models, sessions, migrations, auth module) | `jaspr` (components, SSR vs client, `@client` boundaries) |
+
+Why Serverpod and Jaspr are P1, not MVP:
+- **Serverpod** tasks change three packages at once (model + endpoint in server, generated client, Flutter
+  call site), require Docker-backed Postgres/Redis to run tests and probes, and add migrations. That needs
+  multi-member task scope (MVP is one member per task) and an infra lifecycle (start/health-check/teardown
+  of containers) in the gate runner. Both are P1 work items, not tweaks.
+- **Jaspr** needs page-level evidence; rendered-HTML probes cover SSR, but client hydration needs a
+  browser check. P1 starts with HTML probes only.
+
+Server lifecycle in G9 (shared by all frameworks): pick a free port → start the process with `PORT` set
+→ poll a health path or the first probe path until it answers (timeout 60 s) → run probes → SIGTERM,
+then SIGKILL after 5 s → server stdout/stderr saved as bundle artifacts. Uncaught exceptions in the
+log during probes fail the gate even if the HTTP status matched.
 
 ## 4. Workflows
 
@@ -283,13 +315,13 @@ max_tokens: 1500
 `prevents` is mandatory: a skill with no named failure doesn't ship. Each skill has ≥ 1 eval task
 that fails more often without it. Project overrides: `.ritual/skills/*.md` (same format) win over shipped ones.
 
-MVP skill set (8): `dart-idioms` (records, patterns, sealed classes, null safety, no needless
+MVP skill set: `dart-idioms` (records, patterns, sealed classes, null safety, no needless
 classes) · `flutter-widgets` (composition, const, keys, build purity, splitting widgets vs helper
 methods) · `flutter-ui-judgment` (use existing theme/tokens, spacing scale, responsive with
 LayoutBuilder/MediaQuery.sizeOf, adaptive components, empty/loading/error states) · `flutter-testing`
 (pumping, finders, fakes over mocks, criterion-named tests, sweep snippet) · `codegen` (freezed/
 json_serializable conventions, never edit generated, when build runs) · `riverpod-3` · `bloc-9` ·
-`go-router`. **[R]** Research should confirm the top state/routing libraries. Versions in
+`go-router` · `shelf` · `dart-frog` (10 in MVP; `serverpod`, `jaspr` in P1). **[R]** Research should confirm the top state/routing libraries. Versions in
 skill names are placeholders until the research confirms which versions dominate.
 
 Dependency API knowledge: not shipped as prose. Agents read the **resolved** source through
@@ -335,4 +367,4 @@ signature digest" is a later option, built only if evals show API-misuse failure
    entry runs any shell command as a gate (covers custom_lint, DCM, melos scripts) without plugins.
 3. Skills: project-level overrides directory.
 4. Framework adapters are **not** a plugin system; they are `ProjectProfile.kind` branches in
-   gate selection (sweep for Flutter, probes for CLI, HTTP probes for servers in P2).
+   gate selection (sweep for Flutter, probes for CLI, HTTP probes for servers, §3.11).
