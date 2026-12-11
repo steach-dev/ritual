@@ -11,12 +11,12 @@
     {
       "id": "feat-002",
       "name": "Test fixtures",
-      "description": "4 tiny real projects under test/fixtures (flutter_riverpod_app, flutter_bloc_app, dart_pkg, dart_cli) per PLAN §3.2. Done: each fixture's own tests pass via a test helper.",
+      "description": "5 tiny real projects under fixtures/ (flutter_riverpod_app, flutter_bloc_app, dart_pkg, dart_cli, shelf_server) per PLAN §3.2. Done: each fixture's own tests pass via a test helper.",
       "dependencies": [
         "feat-001"
       ],
-      "status": "not-started",
-      "evidence": ""
+      "status": "done",
+      "evidence": "2026-12-11: `dart test -t slow` → +6 all passed in ~12 s (fixture list matches disk; dart_cli, dart_pkg, flutter_bloc_app, flutter_riverpod_app, shelf_server own suites green). Each fixture `dart analyze` → No issues found. ./init.sh green (+8 tests)."
     },
     {
       "id": "feat-003",
@@ -183,7 +183,7 @@
     {
       "id": "feat-018",
       "name": "Skills pack + selector",
-      "description": "8 MVP skills with front matter, version-range selection, project overrides (ARCHITECTURE §6). Done: selector tests; size caps; every skill names `prevents`.",
+      "description": "10 MVP skills (incl. shelf, dart-frog) with front matter, version-range selection, project overrides (ARCHITECTURE §6). Done: selector tests; size caps; every skill names `prevents`.",
       "dependencies": [
         "feat-008"
       ],
@@ -210,7 +210,8 @@
         "feat-015",
         "feat-016",
         "feat-017",
-        "feat-018"
+        "feat-018",
+        "feat-023"
       ],
       "status": "not-started",
       "evidence": ""
@@ -233,6 +234,39 @@
       "dependencies": [
         "feat-021",
         "feat-017"
+      ],
+      "status": "not-started",
+      "evidence": ""
+    },
+    {
+      "id": "feat-023",
+      "name": "Probes gate (G9) + Shelf/Dart Frog server support (MVP)",
+      "description": "Command probes for CLIs; Shelf + Dart Frog detection, http_probes in contract, server lifecycle, dart_frog build trigger, .dart_frog/ excluded, dart_frog_server fixture (ARCHITECTURE §3.11). Done: on shelf_server and dart_frog_server fixtures a seeded wrong status and a seeded handler exception both fail G9 with the log in the digest; correct handlers pass; dart_cli probe seed fails on wrong exit code.",
+      "dependencies": [
+        "feat-009",
+        "feat-013"
+      ],
+      "status": "not-started",
+      "evidence": ""
+    },
+    {
+      "id": "feat-024",
+      "name": "Serverpod support (P1)",
+      "description": "Detection across server/client/flutter members, serverpod generate trigger, generated globs, Docker lifecycle, migration check, multi-member task scope (ARCHITECTURE §3.11). Done: fixture task adding a model field + endpoint passes all gates; same task without a migration fails the migration check.",
+      "dependencies": [
+        "feat-023",
+        "feat-015"
+      ],
+      "status": "not-started",
+      "evidence": ""
+    },
+    {
+      "id": "feat-025",
+      "name": "Jaspr support (P1)",
+      "description": "Detection, jaspr_builder codegen, build + rendered-HTML probes (ARCHITECTURE §3.11). Done: seeded component rendering wrong text fails G9.",
+      "dependencies": [
+        "feat-023",
+        "feat-010"
       ],
       "status": "not-started",
       "evidence": ""

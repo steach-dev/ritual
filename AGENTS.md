@@ -22,7 +22,7 @@ deterministic gates: human aligns at the start, agents execute, human reviews ev
   or `build_runner` already do. Ritual calls them and interprets their output.
 - If code can decide it, code decides it. LLM calls are only for planning, writing code, and review.
 - Never edit `*.g.dart`, `*.freezed.dart`, or other generated files by hand, in Ritual or in fixtures.
-- Every non-trivial component ships with tests against `test/fixtures/` projects.
+- Every non-trivial component ships with tests against `fixtures/` projects.
 - Leave the repo so `./init.sh` passes.
 
 ## Definition of done
