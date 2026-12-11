@@ -248,8 +248,8 @@
         "feat-004",
         "feat-011"
       ],
-      "status": "not-started",
-      "evidence": ""
+      "status": "done",
+      "evidence": "dart test test/sweep_gate_test.dart -> +6: overflow seed (bloc fixture, bottom Row) fails '[sweep 360x640@2.0] ... A RenderFlex overflowed by', 360x640@1.0 not reported (real fonts), Wrap fix passes, unlabeled GestureDetector fails 'accessibility', wrapper deleted, widget_test criterion tests selected. Wired into ritual verify as G8."
     },
     {
       "id": "feat-022",
@@ -270,8 +270,8 @@
         "feat-009",
         "feat-013"
       ],
-      "status": "not-started",
-      "evidence": ""
+      "status": "done",
+      "evidence": "Shelf: correct handler passes; seeded 404 fails 'status 404, expected 200' with '[404] /todos/1' from the server log; seeded throw fails server_error with 'Bad state: seeded' in the digest; JSON mismatch fails. dart_cli: 'dart run bin/greet.dart' fails 'exit 64, expected 0'; greeting probe passes. ritual verify --task with a failing probe -> 'G9  probes   fail'. Dart Frog (dart_frog_server fixture, dart_frog_cli 1.2.16): correct route passes after dart_frog build; seeded 404 fails 'status 404, expected 200'; seeded throw fails server_error with 'Bad state: seeded' in the digest. Mutation check: 18/18 planted bugs caught. ./init.sh green."
     },
     {
       "id": "feat-024",

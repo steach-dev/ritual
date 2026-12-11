@@ -19,6 +19,8 @@ enum GateId {
   layers('G5', blocking: true),
   tests('G6', blocking: true),
   contract('G7', blocking: true),
+  sweep('G8', blocking: true),
+  probes('G9', blocking: true),
   reuse('G10', blocking: false),
   style('G11', blocking: false);
 

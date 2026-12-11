@@ -1,0 +1,36 @@
+# Ritual harness config: decisions only. Detected facts (SDKs, frameworks,
+# codegen builders) are re-read from the project on every run.
+version: 1
+codegen:
+  command: null
+generated_globs:
+  - "**/*.g.dart"
+  - "**/*.freezed.dart"
+  - "**/*.gr.dart"
+  - "**/*.mocks.dart"
+  - ".dart_frog/**"
+  - "build/**"
+frameworks: {}
+layers: []
+ui:
+  theme_files: []
+  sweep:
+    surfaces:
+      - width: 360
+        height: 640
+        text_scale: 1.0
+      - width: 360
+        height: 640
+        text_scale: 2.0
+      - width: 1280
+        height: 800
+        text_scale: 1.0
+tests:
+  require_for_new_public_api: true
+budgets:
+  repair_rounds: 4
+  run_minutes: 45
+  run_usd: 5.0
+runner:
+  kind: "claude_code"
+  model: null

@@ -92,6 +92,7 @@ InitProposal propose(ProjectProfile profile, ProjectIndex index) {
         : UiConfig.defaultSurfaces,
     generatedGlobs: {
       ...RitualConfig.defaultGeneratedGlobs,
+      if (profile.usesDartFrog) ...['.dart_frog/**', 'build/**'],
       for (final trait in profile.traits) ...trait.protectedGlobs,
     }.toList(),
     designSystem: proposeDesignSystem(profile, index),

@@ -5,6 +5,7 @@ import 'package:ritual/src/commands/init.dart';
 import 'package:test/test.dart';
 
 import 'helpers/fixtures.dart';
+import 'helpers/git_project.dart';
 import 'helpers/golden.dart';
 import 'helpers/temp_dir.dart';
 
@@ -162,6 +163,19 @@ void main() {
 
       test('Then the Ritual section appears once', () {
         expect('## Ritual'.allMatches(_agentsMd(project)).length, 1);
+      });
+    });
+  });
+
+  group('Given a minimal Dart Frog project', () {
+    final project = tempDirPerTest('ritual_init_frog_');
+    setUp(() => writeDartFrogProject(project()));
+
+    group('When init runs with every default answer', () {
+      _whenInitRuns(project, const []);
+
+      test("Then Dart Frog's generated folder is protected", () {
+        expect(_config(project), contains('- ".dart_frog/**"'));
       });
     });
   });
