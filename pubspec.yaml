@@ -12,9 +12,11 @@ executables:
 dependencies:
   analyzer: ^14.7.0
   args: ^2.7.0
+  dart_mcp: ^0.5.2
   glob: ^2.2.0
   path: ^1.9.1
   pub_semver: ^2.2.1
+  stream_channel: ^2.1.4
   yaml: ^3.1.4
 
 dev_dependencies:

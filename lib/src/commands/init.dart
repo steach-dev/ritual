@@ -2,12 +2,12 @@ import 'dart:io';
 
 import 'package:args/command_runner.dart';
 
-import '../config/config.dart';
-import '../config/config_file.dart';
-import '../config/config_reader.dart';
-import '../detect/detect.dart';
-import '../init/proposal.dart';
-import 'index_commands.dart';
+import 'package:ritual/src/config/config.dart';
+import 'package:ritual/src/config/config_file.dart';
+import 'package:ritual/src/config/config_reader.dart';
+import 'package:ritual/src/detect/detect.dart';
+import 'package:ritual/src/init/proposal.dart';
+import 'package:ritual/src/project.dart';
 
 const _configExitCode = 78; // EX_CONFIG
 
@@ -40,10 +40,10 @@ class InitCommand extends Command<int> {
     final InitProposal proposal;
     final ProjectProfile profile;
     try {
-      final index = refreshIndex(root);
-      profile = detect(root);
-      proposal = propose(profile, index);
-    } on IndexUnavailable catch (error) {
+      final project = openProject(root);
+      profile = project.profile;
+      proposal = propose(profile, project.index);
+    } on ProjectUnavailable catch (error) {
       _err.writeln(error.message);
       return error.exitCode;
     }
@@ -52,6 +52,7 @@ class InitCommand extends Command<int> {
     final config = proposal.toConfig(_ask(proposal, prompter));
     final exitCode = _save(root, config, prompter);
     _ignoreRuntimePaths(root);
+    _offerAgentSection(root, prompter);
     return exitCode;
   }
 
@@ -135,6 +136,20 @@ class InitCommand extends Command<int> {
   }
 }
 
+const _agentSectionHeading = '## Ritual';
+
+/// Points the project's agents at Ritual's MCP tools (asked, default no; never added twice).
+const _agentSection =
+    """
+
+$_agentSectionHeading
+
+This project uses Ritual (`ritual.yaml`). With the `ritual` MCP server (`ritual mcp`):
+- Before creating a class or widget, call `ritual_similar` and reuse what exists.
+- Read `ritual_conventions` before changing code; never edit generated files.
+- `ritual_context` packs the context for a goal; `ritual_dependents` lists a file's importers and tests.
+""";
+
 String _list(List<String> items) => items.isEmpty ? 'none' : items.join(', ');
 
 /// Adds the runtime paths `.gitignore` doesn't already cover.
@@ -149,6 +164,23 @@ void _ignoreRuntimePaths(Directory root) {
   file.writeAsStringSync(
     '$content$separator# Ritual runtime files\n${missing.join('\n')}\n',
   );
+}
+
+void _offerAgentSection(Directory root, _Prompter prompter) {
+  final doc = agentDocs
+      .map((name) => File('${root.path}/$name'))
+      .where((file) => file.existsSync())
+      .firstOrNull;
+  if (doc == null || doc.readAsStringSync().contains(_agentSectionHeading)) {
+    return;
+  }
+  final name = doc.uri.pathSegments.last;
+  if (prompter.confirm(
+    'Add a short Ritual section to $name?',
+    byDefault: false,
+  )) {
+    doc.writeAsStringSync(_agentSection, mode: FileMode.append);
+  }
 }
 
 /// Line-based questions: an empty answer or end of input takes the default; anything

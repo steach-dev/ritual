@@ -1,7 +1,6 @@
+import 'package:ritual/src/config/config.dart';
+import 'package:ritual/src/detect/detect.dart';
 import 'package:yaml/yaml.dart';
-
-import '../detect/detect.dart';
-import 'config.dart';
 
 /// A problem in ritual.yaml at a [path] such as `layers[1].may_import[0]`.
 class ConfigError {

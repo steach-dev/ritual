@@ -3,7 +3,7 @@
 ## Current State
 - Last updated: 2026-12-11
 - Phase: implementation started (M0)
-- Active feature: none. feat-007 done; next is feat-008 (context packer + MCP server).
+- Active feature: none. feat-008 done; next is feat-009 (gate framework + guard/format/fix/analyze).
 
 ## Done
 - Harness: AGENTS.md, CLAUDE.md, init.sh, feature_list.json, progress.md
@@ -13,6 +13,7 @@
 - feat-003 detector + toolchain: `ProjectProfile` (kind, frameworks, SDK constraints from pubspec and lockfile, codegen, test setup, lints, workspace), FVM-aware `Toolchain`, `ritual doctor`
 - feat-005 config: typed RitualConfig model, validating reader (all errors, exact paths), YAML writer, refuse-overwrite write, path-level diff
 - feat-006 index: syntactic symbol index + import graph (`.ritual/index.json`), widget/provider kinds, generated-part attribution, hash-incremental, find/similar/importers/testsFor; `ritual index`, `ritual find`. 2k files: 0.24 s cold, 0.11 s incremental (FR-5: 60 s / 5 s)
+- feat-008 context + MCP: `ritual context` (deterministic budgeted pack: goal, rules + AGENTS.md/CLAUDE.md, related files, 1-hop signatures, reuse candidates; trimmed from the bottom) and `ritual mcp` (dart_mcp; tools find/similar/context/conventions/dependents); `openProject` shared by all commands; init offers the AGENTS.md Ritual section; lib uses package imports only (lint)
 - feat-007 `ritual init`: proposal from profile + index (feature-first layers with existing violations shown, platform-based sweep surfaces, trait-protected globs), one question batch with scripted-answer support, diff-and-confirm on rerun, .gitignore runtime paths
 - feat-026 project traits: `ProjectTrait` (8, each with `prevents`) + `AppPlatform` in the profile; Framework gains redux/stacked and more signal packages; doctor reports pre-null-safety projects as unsupported. Archetype research moved to docs/research/
 - feat-004 spikes: all four PASS (docs/spikes/); design updated: sweep = generated wrapper test + real fonts, persistent worktree, runner flags, (file, code, message) baseline
@@ -25,7 +26,7 @@
 ## Next
 1. Human review of the blueprint; answer PLAN §5 "Unresolved questions".
 2. Fold in research-agent findings (items marked [R]).
-3. feat-008: context packer + MCP server (also: the optional AGENTS.md/CLAUDE.md section moved here from init).
+3. feat-009: gate framework + G0/G2/G3/G4 with the (file, code, message) baseline.
 
 ## Blockers / Risks
 - Research findings not received yet; [R] assumptions are unconfirmed (incl. A2b: Serverpod share).

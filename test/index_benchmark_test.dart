@@ -4,7 +4,7 @@ library;
 import 'dart:io';
 
 import 'package:path/path.dart' as p;
-import 'package:ritual/src/commands/index_commands.dart';
+import 'package:ritual/src/project.dart';
 import 'package:test/test.dart';
 
 import 'helpers/temp_dir.dart';
@@ -19,7 +19,7 @@ void main() {
 
     group('When it is indexed cold', () {
       late Duration elapsed;
-      setUp(() => elapsed = _timed(() => refreshIndex(project())));
+      setUp(() => elapsed = _timed(() => openProject(project())));
 
       test('Then indexing takes under 60 s', () {
         expect(elapsed, lessThan(const Duration(seconds: 60)));
@@ -29,11 +29,11 @@ void main() {
     group('When one file changes after a full index and it is re-indexed', () {
       late Duration elapsed;
       setUp(() {
-        refreshIndex(project());
+        openProject(project());
         File(
           p.join(project().path, 'lib/feature_7/widget_7.dart'),
         ).writeAsStringSync('class Changed {}\n');
-        elapsed = _timed(() => refreshIndex(project()));
+        elapsed = _timed(() => openProject(project()));
       });
 
       test('Then the update takes under 5 s', () {

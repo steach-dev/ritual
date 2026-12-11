@@ -2,9 +2,10 @@ import 'dart:io';
 
 import 'package:args/command_runner.dart';
 
-import 'commands/doctor.dart';
-import 'commands/index_commands.dart';
-import 'commands/init.dart';
+import 'package:ritual/src/commands/agent_commands.dart';
+import 'package:ritual/src/commands/doctor.dart';
+import 'package:ritual/src/commands/index_commands.dart';
+import 'package:ritual/src/commands/init.dart';
 
 /// Exit code for commands whose implementation hasn't landed yet (EX_SOFTWARE).
 const notImplementedExitCode = 70;
@@ -18,18 +19,18 @@ CommandRunner<int> buildCli() {
           'AI development harness for Dart and Flutter.',
         )
         ..addCommand(DoctorCommand())
+        ..addCommand(ContextCommand())
+        ..addCommand(McpCommand())
         ..addCommand(InitCommand())
         ..addCommand(IndexCommand())
         ..addCommand(FindCommand());
   const stubs = {
-    'context': ('Print a context pack for a goal.', 'feat-008'),
     'verify': ('Run verification gates on current changes.', 'feat-012'),
     'task': ('Create, check or revise a task contract.', 'feat-013'),
     'run': (
       'Run a task autonomously and write a verification bundle.',
       'feat-015',
     ),
-    'mcp': ('Serve Ritual tools over MCP (stdio).', 'feat-008'),
   };
   for (final MapEntry(key: name, value: (description, feature))
       in stubs.entries) {

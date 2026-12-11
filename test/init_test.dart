@@ -145,6 +145,27 @@ void main() {
     });
   });
 
+  group('Given a project with an AGENTS.md', () {
+    final project = _givenProject('name: app\n', files: ['AGENTS.md']);
+
+    group('When init runs and the Ritual section is accepted', () {
+      _whenInitRuns(project, ['', 'y']);
+
+      test('Then AGENTS.md gains the Ritual section', () {
+        expect(_agentsMd(project), contains('## Ritual'));
+      });
+    });
+
+    group('When init runs twice, accepting every question', () {
+      setUp(() async => _init(project(), ['', 'y']));
+      _whenInitRuns(project, ['', 'y', 'y']);
+
+      test('Then the Ritual section appears once', () {
+        expect('## Ritual'.allMatches(_agentsMd(project)).length, 1);
+      });
+    });
+  });
+
   group('Given a FlutterFlow export', () {
     final project = _givenProject(
       'name: app\ndependencies:\n  flutter:\n    sdk: flutter\n',
@@ -210,6 +231,9 @@ Directory Function() _givenProject(
 
 String _config(Directory Function() project) =>
     File('${project().path}/ritual.yaml').readAsStringSync();
+
+String _agentsMd(Directory Function() project) =>
+    File('${project().path}/AGENTS.md').readAsStringSync();
 
 String _gitignore(Directory Function() project) =>
     File('${project().path}/.gitignore').readAsStringSync();

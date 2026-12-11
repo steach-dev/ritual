@@ -1,7 +1,7 @@
 import 'package:glob/glob.dart';
 
-import '../config/config.dart';
-import '../index/project_index.dart';
+import 'package:ritual/src/config/config.dart';
+import 'package:ritual/src/index/project_index.dart';
 
 /// An import from a file in one layer into a layer it may not depend on.
 class LayerViolation {

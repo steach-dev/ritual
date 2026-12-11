@@ -1,0 +1,141 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:dart_mcp/client.dart';
+import 'package:ritual/src/mcp/server.dart';
+import 'package:stream_channel/stream_channel.dart';
+import 'package:test/test.dart';
+
+import 'helpers/fixtures.dart';
+import 'helpers/temp_dir.dart';
+
+void main() {
+  group(
+    'Given an MCP client connected to ritual mcp on a riverpod fixture copy',
+    () {
+      final project = tempDirPerTest('ritual_mcp_');
+      final server = _givenConnectedClient(
+        project,
+        copy: 'flutter_riverpod_app',
+      );
+
+      group('When the tools are listed', () {
+        late List<String> names;
+        setUp(
+          () async => names = [
+            for (final tool in (await server().listTools(
+              ListToolsRequest(),
+            )).tools)
+              tool.name,
+          ],
+        );
+
+        test('Then every Ritual tool is offered', () {
+          expect(names, [for (final tool in RitualTool.values) tool.id]);
+        });
+      });
+
+      group('When ritual_find is called with "Profile"', () {
+        final result = _whenCalled(server, 'ritual_find', {'query': 'Profile'});
+
+        test('Then the profile screen widget is in the answer', () {
+          expect(
+            _text(result()),
+            contains(
+              'widget         lib/features/profile/presentation/profile_screen.dart:6',
+            ),
+          );
+        });
+      });
+
+      group('When ritual_dependents is called for the repository', () {
+        final result = _whenCalled(server, 'ritual_dependents', {
+          'path': 'lib/features/profile/data/profile_repository.dart',
+        });
+
+        test('Then the screen test that covers it is listed', () {
+          expect(
+            _text(result()),
+            contains(
+              'Tests:\n- test/features/profile/profile_screen_test.dart',
+            ),
+          );
+        });
+      });
+
+      group('When ritual_find is called with an empty query', () {
+        final result = _whenCalled(server, 'ritual_find', {'query': ''});
+
+        test('Then the call is reported as a tool error', () {
+          expect(result().isError, isTrue);
+        });
+      });
+    },
+  );
+
+  group(
+    'Given an MCP client connected to ritual mcp on a directory without a pubspec',
+    () {
+      final project = tempDirPerTest('ritual_mcp_');
+      final server = _givenConnectedClient(project);
+
+      group('When ritual_conventions is called', () {
+        final result = _whenCalled(server, 'ritual_conventions', {});
+
+        test('Then the call is a tool error naming the missing pubspec', () {
+          expect(_text(result()), contains('No pubspec.yaml'));
+        });
+      });
+    },
+  );
+}
+
+/// Given-step: a client initialised against a [RitualMcpServer] over in-memory channels.
+ServerConnection Function() _givenConnectedClient(
+  Directory Function() project, {
+  String? copy,
+}) {
+  late ServerConnection connection;
+  setUp(() async {
+    if (copy != null) copyFixture(copy, project());
+    final toServer = StreamController<String>();
+    final toClient = StreamController<String>();
+    RitualMcpServer(
+      StreamChannel<String>.withCloseGuarantee(toServer.stream, toClient.sink),
+      root: project(),
+    );
+    final client = MCPClient(Implementation(name: 'test', version: '0.0.0'));
+    connection = client.connectServer(
+      StreamChannel<String>.withCloseGuarantee(toClient.stream, toServer.sink),
+    );
+    await connection.initialize(
+      InitializeRequest(
+        protocolVersion: ProtocolVersion.latestSupported,
+        capabilities: client.capabilities,
+        clientInfo: client.implementation,
+      ),
+    );
+    connection.notifyInitialized();
+    addTearDown(client.shutdown);
+  });
+  return () => connection;
+}
+
+CallToolResult Function() _whenCalled(
+  ServerConnection Function() server,
+  String tool,
+  Map<String, Object?> arguments,
+) {
+  late CallToolResult result;
+  setUp(
+    () async => result = await server().callTool(
+      CallToolRequest(name: tool, arguments: arguments),
+    ),
+  );
+  return () => result;
+}
+
+String _text(CallToolResult result) => [
+  for (final content in result.content)
+    if (content case final TextContent text) text.text,
+].join('\n');

@@ -3,8 +3,8 @@ import 'dart:io';
 
 import 'package:args/command_runner.dart';
 
-import '../doctor/doctor.dart';
-import '../toolchain/toolchain.dart';
+import 'package:ritual/src/doctor/doctor.dart';
+import 'package:ritual/src/toolchain/toolchain.dart';
 
 /// `ritual doctor [dir]`: prints the detected profile and toolchain as JSON.
 /// Exits 1 when the toolchain doesn't satisfy the project's pubspec or lockfile SDK constraints.

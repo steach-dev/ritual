@@ -1,8 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'config.dart';
-import 'config_reader.dart';
+import 'package:ritual/src/config/config.dart';
+import 'package:ritual/src/config/config_reader.dart';
 
 /// Reads `<root>/ritual.yaml`: [ConfigMissing] when absent, else the parse result.
 ConfigResult loadConfig(Directory root) {

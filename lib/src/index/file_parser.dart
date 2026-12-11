@@ -7,7 +7,7 @@ import 'package:analyzer/source/line_info.dart';
 import 'package:glob/glob.dart';
 import 'package:path/path.dart' as p;
 
-import 'index_model.dart';
+import 'package:ritual/src/index/index_model.dart';
 
 /// Turns one Dart file into an [IndexedFile] from syntax alone (no resolution), so each file
 /// can be re-parsed on its own when its content changes.

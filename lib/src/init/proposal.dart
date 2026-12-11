@@ -1,9 +1,9 @@
 import 'package:glob/glob.dart';
 
-import '../config/config.dart';
-import '../detect/detect.dart';
-import '../index/project_index.dart';
-import '../layers/layer_check.dart';
+import 'package:ritual/src/config/config.dart';
+import 'package:ritual/src/detect/detect.dart';
+import 'package:ritual/src/index/project_index.dart';
+import 'package:ritual/src/layers/layer_check.dart';
 
 /// The feature-first clean-architecture layers init recognises, with the imports each may make.
 enum CleanLayer {

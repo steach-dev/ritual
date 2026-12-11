@@ -3,8 +3,8 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 
-import 'file_parser.dart';
-import 'index_model.dart';
+import 'package:ritual/src/index/file_parser.dart';
+import 'package:ritual/src/index/index_model.dart';
 
 /// Flutter and hooks/riverpod widget bases; project classes extending these (transitively)
 /// are widgets.
@@ -93,11 +93,11 @@ class ProjectIndex {
   /// Symbols whose name means the same as [name] once split into words and stripped of noise
   /// words (`PrimaryButton` ~ `AppPrimaryButton` ~ `ButtonPrimary`), most similar first.
   List<IndexedSymbol> similar(String name, {SymbolKind? kind}) {
-    final words = _words(name);
+    final words = nameWords(name);
     final scored =
         [
             for (final symbol in _ofKind(kind))
-              (symbol: symbol, score: _jaccard(words, _words(symbol.name))),
+              (symbol: symbol, score: _jaccard(words, nameWords(symbol.name))),
           ].where((match) => match.score >= _similarityThreshold).toList()
           ..sort((left, right) => right.score.compareTo(left.score));
     return [for (final match in scored) match.symbol];
@@ -202,7 +202,8 @@ List<IndexedSymbol> _classifyWidgets(List<IndexedSymbol> symbols) {
   ];
 }
 
-Set<String> _words(String name) => {
+/// Lowercased camelCase/snake_case words of [name], without noise words like `app` or `my`.
+Set<String> nameWords(String name) => {
   for (final word in name.split(_wordBoundary))
     if (word.isNotEmpty && !_noiseWords.contains(word.toLowerCase()))
       word.toLowerCase(),

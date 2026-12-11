@@ -50,6 +50,9 @@ class IndexedSymbol {
 
   String get location => line == null ? '$file (generated)' : '$file:$line';
 
+  /// One-line listing used by `ritual find` and the MCP tools.
+  String get summary => '${kind.id.padRight(14)} $location  $signature';
+
   IndexedSymbol withKind(SymbolKind newKind) => IndexedSymbol(
     name: name,
     kind: newKind,

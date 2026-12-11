@@ -1,7 +1,7 @@
 import 'dart:io';
 
-import '../detect/detect.dart';
-import '../toolchain/toolchain.dart';
+import 'package:ritual/src/detect/detect.dart';
+import 'package:ritual/src/toolchain/toolchain.dart';
 
 /// A project checked against the toolchain that would build it.
 class DoctorReport {

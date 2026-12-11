@@ -90,8 +90,8 @@
         "feat-005",
         "feat-006"
       ],
-      "status": "not-started",
-      "evidence": ""
+      "status": "done",
+      "evidence": "./init.sh green. test/context_test.dart (8): byte-identical pack across a fresh and a cached index; golden pack test/goldens/context_riverpod_profile.md; no generated file packed; budget one below full drops exactly the lowest-priority block and fits; budget 1 keeps only the goal; files beyond the 8 full-text slots become reuse candidates; AGENTS.md text in rules. test/mcp_test.dart (5): MCPClient over in-memory channels lists all tools, ritual_find finds ProfileScreen, ritual_dependents lists the screen test, empty query and missing pubspec are tool errors. Manual stdio smoke: `ritual mcp` initialize + tools/call ritual_similar ScreenProfile → ProfileScreen. 5 planted bugs, all caught after strengthening the MCP argument test."
     },
     {
       "id": "feat-009",

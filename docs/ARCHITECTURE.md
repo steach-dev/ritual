@@ -174,6 +174,14 @@ Builds a deterministic, budgeted markdown pack per stage. Priority order (trim f
 6. Reuse candidates: `similar()` hits for nouns in the goal/criteria, as signatures + file paths.
 7. For repair: the failure digest replaces 4–6 partially (failing files whole, rest as signatures).
 
+Implemented in `lib/src/context/context_pack.dart` (feat-008); `ritual context "<goal>"` prints it.
+Goal words (lowercased, ≥ 3 letters, stop words dropped, plural `s` stripped) rank non-generated
+files by shared words in their path and symbol names; the top 8 go in whole, symbols of the rest
+become reuse candidates (≤ 15). Signatures (item 5) come from the index's 1-hop dependencies, not
+analyzer resolution: the index already holds every public signature. Items 1 and 7 use the free-text
+goal until contracts (feat-013) and failure digests (feat-009+) exist; item 3 waits for skills
+(feat-018). Trimming drops whole blocks from the end; the goal is never dropped.
+
 Generated files never appear; their owner's declarations do. Token estimate = chars/4
 `shortcut: heuristic, replace with the runner's count endpoint if eval shows >15% budget error`.
 
@@ -237,8 +245,10 @@ cost (tokens/stage, wall-clock) · for blocked: last fingerprint, attempts, what
 
 ### 3.10 MCP server — `ritual mcp`
 Tools: `ritual_find`, `ritual_similar`, `ritual_context` (pack for a free-text goal),
-`ritual_verify` (run gates on current changes, return digests), `ritual_contract_check`,
-`ritual_conventions`. These serve both the stage agents and humans working interactively in any
+`ritual_conventions`, `ritual_dependents` (importers + covering tests of a file) — implemented in
+`lib/src/mcp/server.dart` on the Dart team's `dart_mcp` package (feat-008); each call refreshes the
+index incrementally first. `ritual_verify` (run gates on current changes, return digests) and
+`ritual_contract_check` join with feat-012 and feat-013. These serve both the stage agents and humans working interactively in any
 MCP client. Ritual's deterministic value is then available without the autonomous loop.
 
 ### 3.11 Server and web frameworks
@@ -289,7 +299,8 @@ existing imports that already break them → one batch of questions → write `r
 - Rerun: shows `diffConfigs` against the existing file and replaces it only on an explicit yes.
 - Not in init (moved): the baseline smoke run (the run's PREPARE step baselines diagnostics and
   tests per run, §4.3, so an init-time baseline would go stale); the AGENTS.md/CLAUDE.md section
-  (feat-008, once the MCP tools it would name exist); the review-style question (with the bundle,
+  now lands at the end of init (feat-008): offered only when one of those files exists, default
+  no, never added twice; the review-style question (with the bundle,
   feat-017, its only consumer).
 
 ### 4.2 Intake → locked contract (human present)
