@@ -91,7 +91,12 @@ needs the import graph); theme primitives with the style gate (feat-012).
 - Tests: `test/` present, goldens (`matchesGoldenFile` usage), `flutter_test_config.dart`, `integration_test/`.
 - Layers (candidates): top-level dirs under `lib/` and `lib/features/*/{data,domain,presentation}`
   patterns, plus the observed import directions between them.
-- Theme primitives: `ThemeData` construction sites, `ThemeExtension` subclasses, files named like tokens/colors/spacing.
+- Design system (feat-027, §3.12): a known package (`FrameworkCategory.designSystem`: mix, forui,
+  shadcn_ui, moon_design, fluent_ui, macos_ui) or in-house candidates (a workspace/path package or a
+  `lib/` folder such as `design_system/`, `ui_kit/`, `app_ui/` that exports widgets and tokens), plus
+  theme primitives: `ThemeData` construction sites, `ThemeExtension` subclasses, Mix token
+  declarations, files named like tokens/colors/spacing. Material/Cupertino, now also the standalone
+  `material_ui`/`cupertino_ui` packages, are the baseline, not a design system.
 
 ### 3.3 Config — `ritual.yaml` (committed)
 Implemented in `lib/src/config/` (feat-005). **Decisions only**: anything Ritual can detect (SDK
@@ -109,6 +114,7 @@ layers:
   - { name: core,         paths: ["lib/core/**"],                    may_import: [] }
 ui:
   theme_files: ["lib/core/theme/**"]
+  design_system: { package: app_ui, components: ["packages/app_ui/lib/src/widgets/**"], tokens: ["packages/app_ui/lib/src/tokens/**"] }  # §3.12; null = baseline Material
   sweep: { surfaces: [{width: 360, height: 640, text_scale: 1.0}, {width: 360, height: 640, text_scale: 2.0}, {width: 1280, height: 800, text_scale: 1.0}] }
 tests: { require_for_new_public_api: true }
 budgets: { repair_rounds: 4, run_minutes: 45, run_usd: 5.0 }   # USD, matching the runner's --max-budget-usd
@@ -215,7 +221,7 @@ and fake in tests. It is the one deliberate seam.
 | G8 | **ui-sweep** (Flutter) | `ui_targets` non-empty | yes | Re-runs the criterion widget tests under every `sweep` size × text scale; fails on overflow/layout exceptions; runs `meetsGuideline` (tap target, labeled tap target, text contrast) |
 | G9 | **probes** | `probes` / `http_probes` non-empty | yes | CLI: run command, assert exit code / stdout. Server: start it (§3.11), wait for the port, send each request, assert status + JSON subset, fail on unhandled exceptions in server stderr, stop it. Each probe is criterion evidence for G7 |
 | G10 | **reuse** | new public declarations | no (warn → one repair round) | `similar()` against the pre-change index |
-| G11 | **style** (Flutter) | new code in non-theme files | no (warn) | AST checks: hard-coded `Color(0x…)`/`Colors.*`, literal `TextStyle(fontSize:)`, missing `const` constructors (if analyzer doesn't already lint it) |
+| G11 | **style** (Flutter) | new code outside theme/design-system files | no (warn) | AST checks against the project's design system (§3.12): hard-coded `Color(0x…)`/`Colors.*`, literal `TextStyle(fontSize:)`/`EdgeInsets` values where tokens exist (Mix: literals inside stylers instead of `ColorToken`/`SpaceToken` refs); a raw widget the design system wraps (`FilledButton` when `AppButton` builds one); missing `const` constructors (if analyzer doesn't already lint it) |
 
 Runner rules (feat-009): after a blocking gate fails, every later gate is `skip`. G2/G3 detect what they rewrote by comparing file contents before and after (not by parsing the tool's summary) and `warn` with the file list. Generated files are never formatted or fixed.
 
@@ -283,6 +289,26 @@ Server lifecycle in G9 (shared by all frameworks): pick a free port → start th
 → poll a health path or the first probe path until it answers (timeout 60 s) → run probes → SIGTERM,
 then SIGKILL after 5 s → server stdout/stderr saved as bundle artifacts. Uncaught exceptions in the
 log during probes fail the gate even if the HTTP status matched.
+
+### 3.12 Design systems (feat-027)
+Teams rarely build UI from raw Material: they have an in-house component package, a token layer, or a
+third-party system (Mix, forui, shadcn_ui, …). An agent that ignores it produces code that compiles,
+passes tests and still gets rejected in review. Ritual treats the design system as a project fact:
+- **Detection** (§3.2): known packages from the lockfile; in-house candidates proposed by `ritual init`
+  and confirmed in its one question batch, then stored as `ui.design_system` (components and tokens
+  globs). `widgetbook` use-cases, when present, point at the component catalog.
+- **Index**: symbols under the design-system globs are marked as components or tokens. A component's
+  *wrap map* (which framework widget its `build` returns, e.g. `AppButton` → `FilledButton`) is read
+  syntactically, so code decides "use `AppButton` instead of `FilledButton`", not an LLM.
+- **Context pack**: the rules block names the design system, its components (signatures) and token
+  classes; reuse candidates from it rank first.
+- **Gates**: G10 ranks design-system components first; G11 checks literals against tokens and raw
+  widgets against the wrap map. Design-system files themselves are exempt (that is where literals live).
+- **Skills**: `flutter-ui-judgment` says "use the project's design system first". Systems whose API
+  agents routinely get wrong get their own version-ranged skill (`mix-2`: Mix 2.x replaced the 1.x
+  attribute API with stylers → specs and typed `MixToken`s), P1, shipped only with a named failure.
+- **Sweep (G8)**: unchanged; the rerun tests already wrap widgets in the system's scope
+  (`MixScope`, `FTheme`, the app theme).
 
 ## 4. Workflows
 
@@ -384,7 +410,7 @@ methods) · `flutter-ui-judgment` (use existing theme/tokens, spacing scale, res
 LayoutBuilder/MediaQuery.sizeOf, adaptive components, empty/loading/error states) · `flutter-testing`
 (pumping, finders, fakes over mocks, criterion-named tests, sweep snippet) · `codegen` (freezed/
 json_serializable conventions, never edit generated, when build runs) · `riverpod-3` · `bloc-9` ·
-`go-router` · `shelf` · `dart-frog` (10 in MVP; `serverpod`, `jaspr` in P1). **[R]** Research should confirm the top state/routing libraries. Versions in
+`go-router` · `shelf` · `dart-frog` (10 in MVP; `serverpod`, `jaspr` and design-system skills such as `mix-2` in P1, §3.12). **[R]** Research should confirm the top state/routing libraries. Versions in
 skill names are placeholders until the research confirms which versions dominate.
 
 Dependency API knowledge: not shipped as prose. Agents read the **resolved** source through

@@ -42,6 +42,7 @@ Not targeted: people who don't write Dart; beginners who want an app generated f
 | P-5 | **Blind runtime**: RenderFlex overflow, broken layouts, misconfigured routes | Flutter: widget tests + overflow/a11y sweep at multiple sizes and text scales; servers: HTTP probes against the started server (status, JSON body, no unhandled exceptions in logs); CLIs: command probes; live-app checks via `dart mcp-server` (P1 feature) | Overflow/a11y failures escaping to review |
 | P-6 | **Context rot** in long sessions | Plan / implement / repair / review each run in a fresh agent session fed a packed context | Pass rate vs. single-session baseline |
 | P-7 | **Architecture drift** | Layer rules in `ritual.yaml` enforced by an import-graph gate | Layer violations in final diff (target 0) |
+| P-8 | **Design-system drift**: the agent builds UI from raw Material widgets and literal colors/sizes when the project has its own design system (in-house component package, Mix tokens, forui, shadcn_ui) | Design system detected (pub package or in-house package/folder) and recorded in `ritual.yaml`; its components rank first as reuse candidates and are named in the pack's rules; the style gate checks against that system's tokens and flags raw widgets the system already wraps | Raw-widget and literal-value uses in final UI diffs where the design system has an equivalent (target 0) |
 
 ## 4. Core capabilities (MVP unless marked)
 
@@ -110,6 +111,7 @@ plus pub workspaces where the task targets one member.
 - Our own agent loop or model hosting (we drive existing agents).
 - Rebuilding what `dart mcp-server` / Dart CLI already provide.
 - Greenfield app/architecture scaffolding (`flutter create` + the user's choices cover it).
+- Creating a design system or syncing it with design tools (Figma, tokens export). Ritual makes agents use the one the project already has.
 - Auto-merge or pushing to remotes. Ritual stops at a local branch + bundle.
 - Languages other than Dart; platform-native code (Kotlin/Swift) beyond what `flutter test` covers.
 - Mid-run human chat. Humans can only abort a run, not steer it.

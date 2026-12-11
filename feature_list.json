@@ -127,12 +127,25 @@
       "evidence": ""
     },
     {
+      "id": "feat-027",
+      "name": "Design-system awareness",
+      "description": "Detect the project's design system (known packages: mix, forui, shadcn_ui, moon_design, fluent_ui, macos_ui; in-house package/folder confirmed by init) into ui.design_system; mark components/tokens in the index with a syntactic wrap map (AppButton -> FilledButton); name the design system, its components and tokens in the context pack (ARCHITECTURE \u00a73.12). Fixtures: flutter_design_system_app (workspace + in-house app_ui), flutter_mix_app (Mix 2). Done: profile/init goldens for both fixtures; wrap map in the index; pack lists the design system.",
+      "dependencies": [
+        "feat-006",
+        "feat-007",
+        "feat-008"
+      ],
+      "status": "not-started",
+      "evidence": ""
+    },
+    {
       "id": "feat-012",
       "name": "Reuse + style gates (G10-G11) + `ritual verify`",
-      "description": "Done: duplicate-widget and hard-coded-color seeds flagged; `ritual verify` prints gate table, non-zero exit on blocking failure.",
+      "description": "G11 checks against the design system (\u00a73.12). Done: duplicate-widget and hard-coded-color seeds flagged; raw FilledButton in flutter_design_system_app flagged with 'use AppButton'; literal color in a Mix styler flagged; `ritual verify` prints gate table, non-zero exit on blocking failure.",
       "dependencies": [
         "feat-009",
-        "feat-006"
+        "feat-006",
+        "feat-027"
       ],
       "status": "not-started",
       "evidence": ""
