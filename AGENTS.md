@@ -25,6 +25,14 @@ deterministic gates: human aligns at the start, agents execute, human reviews ev
 - Every non-trivial component ships with tests against `fixtures/` projects.
 - Leave the repo so `./init.sh` passes.
 
+## Code rules (enforced by `./init.sh`)
+- Follow the `/dart-review` rules strictly: the lint set and metric limits in `analysis_options.yaml`
+  (cyclomatic ≤ 20, params ≤ 5, nesting ≤ 5, ≤ 50 SLOC per function), no 1–2 char local or
+  parameter names, no copy-pasted bodies, format-clean, no `print` (write to `stdout`/`stderr`).
+- No stringly-typed data: closed sets of values are enums, lookup tables are enums or classes that
+  carry their data, fixed-key maps are records or classes. Strings only at external boundaries
+  (pubspec/yaml keys, JSON output, CLI text).
+
 ## Definition of done
 Behavior implemented to the feature's done criterion; `./init.sh` ran green; evidence (command +
 relevant output) recorded in the feature's `evidence` field and `progress.md`; docs updated if

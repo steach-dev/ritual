@@ -1,3 +1,4 @@
+# Lint set and metric limits mirror the /dart-review rules (~/.claude/commands/dart-review.md).
 include: package:lints/recommended.yaml
 
 analyzer:
@@ -7,3 +8,27 @@ analyzer:
     strict-raw-types: true
   exclude:
     - fixtures/**
+
+linter:
+  rules:
+    - prefer_final_locals
+    - avoid_dynamic_calls
+    - avoid_catches_without_on_clauses
+    - avoid_catching_errors
+    - only_throw_errors
+    - cascade_invocations
+    - unnecessary_lambdas
+    - prefer_const_declarations
+    - use_string_buffers
+    - discarded_futures
+    - avoid_print
+    - prefer_expression_function_bodies
+    - directives_ordering
+    - use_null_aware_elements
+
+dart_code_linter:
+  metrics:
+    cyclomatic-complexity: 20
+    number-of-parameters: 5
+    maximum-nesting-level: 5
+    source-lines-of-code: 50

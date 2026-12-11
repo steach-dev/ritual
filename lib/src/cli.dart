@@ -1,4 +1,8 @@
+import 'dart:io';
+
 import 'package:args/command_runner.dart';
+
+import 'commands/doctor.dart';
 
 /// Exit code for commands whose implementation hasn't landed yet (EX_SOFTWARE).
 const notImplementedExitCode = 70;
@@ -9,9 +13,8 @@ CommandRunner<int> buildCli() {
   final runner = CommandRunner<int>(
     'ritual',
     'AI development harness for Dart and Flutter.',
-  );
+  )..addCommand(DoctorCommand());
   const stubs = {
-    'doctor': ('Print the detected project profile and toolchain.', 'feat-003'),
     'init': ('Detect the project and write ritual.yaml.', 'feat-007'),
     'index': ('Build or update the project symbol index.', 'feat-006'),
     'find': ('Search the symbol index.', 'feat-006'),
@@ -42,7 +45,7 @@ class _StubCommand extends Command<int> {
 
   @override
   int run() {
-    print('`ritual $name` is not implemented yet ($feature).');
+    stdout.writeln('`ritual $name` is not implemented yet ($feature).');
     return notImplementedExitCode;
   }
 }

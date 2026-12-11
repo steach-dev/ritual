@@ -1,0 +1,35 @@
+{
+  "name": "flutter_bloc_app",
+  "kind": "flutter_app",
+  "sdk": {
+    "dart": "^3.9.0",
+    "flutter": null,
+    "lock": {
+      "dart": ">=3.14.0 <4.0.0",
+      "flutter": ">=3.47.0"
+    }
+  },
+  "frameworks": {
+    "state": "bloc"
+  },
+  "codegen": {
+    "enabled": false,
+    "builders": [],
+    "build_yaml": false
+  },
+  "tests": {
+    "present": true,
+    "goldens": true,
+    "flutter_test_config": true,
+    "integration_test": false
+  },
+  "lints": [
+    "package:flutter_lints/flutter.yaml"
+  ],
+  "workspace": [],
+  "packages": {
+    "flutter_bloc": "9.1.3",
+    "flutter_lints": "6.0.0",
+    "material_ui": "1.13.0"
+  }
+}

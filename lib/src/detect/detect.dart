@@ -1,0 +1,292 @@
+import 'dart:io';
+
+import 'package:yaml/yaml.dart';
+
+enum ProjectKind {
+  flutterApp('flutter_app'),
+  flutterPackage('flutter_package'),
+  dartServer('dart_server'),
+  dartWeb('dart_web'),
+  dartCli('dart_cli'),
+  dartPackage('dart_package');
+
+  const ProjectKind(this.id);
+  final String id;
+}
+
+/// What a detected framework is for; [Enum.name] is the JSON key.
+enum FrameworkCategory { state, routing, models, di, server, web }
+
+/// Frameworks Ritual recognizes, each with the direct dependencies that signal it.
+/// Declaration order is precedence within a category: the first match wins, so
+/// `serverpod` beats `dartFrog` beats `shelf` (both depend on shelf anyway).
+enum Framework {
+  riverpod(FrameworkCategory.state, [
+    'flutter_riverpod',
+    'hooks_riverpod',
+    'riverpod',
+  ]),
+  bloc(FrameworkCategory.state, ['flutter_bloc', 'bloc']),
+  provider(FrameworkCategory.state, ['provider']),
+  getx(FrameworkCategory.state, ['get']),
+  mobx(FrameworkCategory.state, ['mobx']),
+  signals(FrameworkCategory.state, ['signals']),
+  goRouter(FrameworkCategory.routing, ['go_router'], id: 'go_router'),
+  autoRoute(FrameworkCategory.routing, ['auto_route'], id: 'auto_route'),
+  beamer(FrameworkCategory.routing, ['beamer']),
+  freezed(FrameworkCategory.models, ['freezed_annotation']),
+  jsonSerializable(FrameworkCategory.models, [
+    'json_annotation',
+  ], id: 'json_serializable'),
+  builtValue(FrameworkCategory.models, ['built_value'], id: 'built_value'),
+  dartMappable(FrameworkCategory.models, [
+    'dart_mappable',
+  ], id: 'dart_mappable'),
+  getIt(FrameworkCategory.di, ['get_it'], id: 'get_it'),
+  injectable(FrameworkCategory.di, ['injectable']),
+  serverpod(FrameworkCategory.server, ['serverpod']),
+  dartFrog(FrameworkCategory.server, ['dart_frog'], id: 'dart_frog'),
+  shelf(FrameworkCategory.server, ['shelf']),
+  jaspr(FrameworkCategory.web, ['jaspr']);
+
+  const Framework(this.category, this.packages, {String? id}) : _id = id;
+
+  final FrameworkCategory category;
+
+  /// Direct dependencies whose presence means the project uses this framework.
+  final List<String> packages;
+  final String? _id;
+
+  /// Stable snake_case identifier used in JSON and ritual.yaml.
+  String get id => _id ?? name;
+}
+
+/// build_runner builders Ritual recognizes; codegen needs build_runner plus one of these.
+enum CodegenBuilder {
+  autoRouteGenerator('auto_route_generator'),
+  builtValueGenerator('built_value_generator'),
+  dartMappableBuilder('dart_mappable_builder'),
+  driftDev('drift_dev'),
+  freezed('freezed'),
+  goRouterBuilder('go_router_builder'),
+  injectableGenerator('injectable_generator'),
+  jasprBuilder('jaspr_builder'),
+  jsonSerializable('json_serializable'),
+  mockito('mockito'),
+  retrofitGenerator('retrofit_generator'),
+  riverpodGenerator('riverpod_generator');
+
+  const CodegenBuilder(this.package);
+
+  /// The pub package that provides the builder.
+  final String package;
+}
+
+/// SDK constraints from one source: pubspec `environment:` or pubspec.lock `sdks:`.
+typedef SdkConstraints = ({String? dart, String? flutter});
+
+typedef TestSetup = ({
+  bool present,
+  bool goldens,
+  bool flutterTestConfig,
+  bool integrationTest,
+});
+
+/// What Ritual knows about a project from its own files alone: no analysis, no network,
+/// nothing from the machine (toolchain facts such as an FVM pin live in [Toolchain]).
+class ProjectProfile {
+  ProjectProfile({
+    required this.name,
+    required this.kind,
+    required this.environment,
+    required this.lockSdks,
+    required this.packages,
+    required this.frameworks,
+    required this.builders,
+    required this.hasBuildYaml,
+    required this.tests,
+    required this.lints,
+    required this.workspace,
+  });
+
+  final String name;
+  final ProjectKind kind;
+
+  /// SDK constraints the project declares in pubspec `environment:`.
+  final SdkConstraints environment;
+
+  /// SDK constraints from pubspec.lock `sdks:` (what the resolved packages require).
+  final SdkConstraints lockSdks;
+
+  /// Direct dependencies → resolved version from pubspec.lock (null when not locked).
+  final Map<String, String?> packages;
+  final Map<FrameworkCategory, Framework> frameworks;
+  final List<CodegenBuilder> builders;
+  final bool hasBuildYaml;
+  final TestSetup tests;
+  final List<String> lints;
+  final List<String> workspace;
+
+  bool get usesFlutter =>
+      kind == ProjectKind.flutterApp || kind == ProjectKind.flutterPackage;
+
+  bool get usesCodegen =>
+      packages.containsKey('build_runner') && builders.isNotEmpty;
+
+  Map<String, Object?> toJson() => {
+    'name': name,
+    'kind': kind.id,
+    'sdk': {
+      'dart': environment.dart,
+      'flutter': environment.flutter,
+      'lock': {'dart': lockSdks.dart, 'flutter': lockSdks.flutter},
+    },
+    'frameworks': {
+      for (final MapEntry(:key, :value) in frameworks.entries)
+        key.name: value.id,
+    },
+    'codegen': {
+      'enabled': usesCodegen,
+      'builders': [for (final builder in builders) builder.package],
+      'build_yaml': hasBuildYaml,
+    },
+    'tests': {
+      'present': tests.present,
+      'goldens': tests.goldens,
+      'flutter_test_config': tests.flutterTestConfig,
+      'integration_test': tests.integrationTest,
+    },
+    'lints': lints,
+    'workspace': workspace,
+    'packages': packages,
+  };
+}
+
+/// Builds a [ProjectProfile] for the pub package at [root].
+/// Throws [FileSystemException] if there is no pubspec.yaml.
+ProjectProfile detect(Directory root) {
+  final pubspec =
+      _readYaml(root, 'pubspec.yaml') ??
+      (throw FileSystemException('No pubspec.yaml', root.path));
+  final lock = _readYaml(root, 'pubspec.lock');
+  final packages = _directPackages(pubspec, lock);
+  final frameworks = _frameworks(
+    _mapOf(pubspec['dependencies']).keys.cast<String>().toSet(),
+  );
+  return ProjectProfile(
+    name: pubspec['name'] as String,
+    kind: _kind(root, pubspec, frameworks),
+    environment: _sdkConstraints(pubspec['environment'], dartKey: 'sdk'),
+    lockSdks: _sdkConstraints(lock?['sdks'], dartKey: 'dart'),
+    packages: packages,
+    frameworks: frameworks,
+    builders: [
+      for (final builder in CodegenBuilder.values)
+        if (packages.containsKey(builder.package)) builder,
+    ],
+    hasBuildYaml: File('${root.path}/build.yaml').existsSync(),
+    tests: _testSetup(root),
+    lints: _lintIncludes(root),
+    workspace: _listOf(pubspec['workspace']).cast<String>(),
+  );
+}
+
+// SDK deps (`flutter: {sdk: flutter}`) aren't pub packages.
+bool _isSdkDep(Object? spec) => spec is Map && spec.containsKey('sdk');
+
+Map<String, String?> _directPackages(
+  Map<Object?, Object?> pubspec,
+  Map<Object?, Object?>? lock,
+) {
+  final locked = _mapOf(lock?['packages']);
+  final direct = {
+    ..._mapOf(pubspec['dependencies']),
+    ..._mapOf(pubspec['dev_dependencies']),
+  }..removeWhere((_, spec) => _isSdkDep(spec));
+  final names = direct.keys.cast<String>().toList()..sort();
+  return {
+    for (final name in names) name: _mapOf(locked[name])['version'] as String?,
+  };
+}
+
+Map<FrameworkCategory, Framework> _frameworks(Set<String> runtimeDeps) {
+  final found = <FrameworkCategory, Framework>{};
+  for (final framework in Framework.values) {
+    if (framework.packages.any(runtimeDeps.contains)) {
+      found.putIfAbsent(framework.category, () => framework);
+    }
+  }
+  return found;
+}
+
+SdkConstraints _sdkConstraints(Object? section, {required String dartKey}) {
+  final constraints = _mapOf(section);
+  return (
+    dart: constraints[dartKey] as String?,
+    flutter: constraints['flutter'] as String?,
+  );
+}
+
+ProjectKind _kind(
+  Directory root,
+  Map<Object?, Object?> pubspec,
+  Map<FrameworkCategory, Framework> frameworks,
+) {
+  if (_isSdkDep(_mapOf(pubspec['dependencies'])['flutter'])) {
+    return File('${root.path}/lib/main.dart').existsSync()
+        ? ProjectKind.flutterApp
+        : ProjectKind.flutterPackage;
+  }
+  if (frameworks.containsKey(FrameworkCategory.server)) {
+    return ProjectKind.dartServer;
+  }
+  if (frameworks.containsKey(FrameworkCategory.web)) return ProjectKind.dartWeb;
+  final bin = Directory('${root.path}/bin');
+  final hasBinScript =
+      bin.existsSync() &&
+      bin.listSync().any((entity) => entity.path.endsWith('.dart'));
+  return pubspec['executables'] != null || hasBinScript
+      ? ProjectKind.dartCli
+      : ProjectKind.dartPackage;
+}
+
+TestSetup _testSetup(Directory root) {
+  final testDir = Directory('${root.path}/test');
+  final files = testDir.existsSync()
+      ? testDir
+            .listSync(recursive: true)
+            .whereType<File>()
+            .where((file) => file.path.endsWith('.dart'))
+            .toList()
+      : <File>[];
+  return (
+    present: files.isNotEmpty,
+    goldens: files.any(
+      (file) => file.readAsStringSync().contains('matchesGoldenFile('),
+    ),
+    flutterTestConfig: files.any(
+      (file) => file.uri.pathSegments.last == 'flutter_test_config.dart',
+    ),
+    integrationTest: Directory('${root.path}/integration_test').existsSync(),
+  );
+}
+
+List<String> _lintIncludes(Directory root) =>
+    switch (_readYaml(root, 'analysis_options.yaml')?['include']) {
+      final String single => [single],
+      final List<Object?> several => several.cast<String>(),
+      _ => const [],
+    };
+
+Map<Object?, Object?>? _readYaml(Directory root, String fileName) {
+  final file = File('${root.path}/$fileName');
+  return file.existsSync()
+      ? loadYaml(file.readAsStringSync()) as Map<Object?, Object?>?
+      : null;
+}
+
+Map<Object?, Object?> _mapOf(Object? value) =>
+    value is Map<Object?, Object?> ? value : const {};
+
+List<Object?> _listOf(Object? value) =>
+    value is List<Object?> ? value : const [];

@@ -64,6 +64,12 @@ mismatch. Every subprocess call goes through one `run()` that records the comman
 duration and output path, which become bundle evidence.
 
 ### 3.2 Detector → `ProjectProfile` (pure function of files on disk)
+Implemented in `lib/src/detect/detect.dart` (feat-003). Frameworks and codegen builders are the
+`Framework` / `CodegenBuilder` enums (each value carries the packages that signal it; declaration order
+is precedence). The FVM pin is a toolchain fact, not a profile fact (`Toolchain.resolve`, which searches
+parent folders like FVM does). `ritual doctor` checks the toolchain against **both** pubspec
+`environment:` and pubspec.lock `sdks:`. Layer candidates arrive with `ritual init` (feat-007,
+needs the import graph); theme primitives with the style gate (feat-012).
 - Kind: `flutter` dep + `lib/main.dart` → flutter_app; `flutter` + no main → flutter_package;
   `bin/` + `executables:` → dart_cli; `shelf`/`dart_frog`/`serverpod` deps → dart_server; `jaspr` dep →
   dart_web; else dart_package. Server/web framework detection is detailed in §3.11.

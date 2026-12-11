@@ -26,8 +26,8 @@
         "feat-001",
         "feat-002"
       ],
-      "status": "not-started",
-      "evidence": ""
+      "status": "done",
+      "evidence": "2026-12-11: ./init.sh green: analyze 'No issues found!', dart_code_linter metrics 0 violations, +26 tests (5 golden profiles for all fixtures; kind/precedence/codegen/workspace rules; FVM .fvmrc in parent + legacy config; sdkProblems). ~/.claude/scripts/dart-review.sh: sections 1,4,6-19 clean; section 5 fails only because the review copy omits fixtures/. `ritual doctor fixtures/flutter_riverpod_app` reports via fvm 3.44.0 (from ~/.fvmrc): Dart 3.12.0 fails lock >=3.13.0, Flutter 3.44.0 fails lock >=3.47.0, exit 1."
     },
     {
       "id": "feat-004",

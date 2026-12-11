@@ -12,6 +12,9 @@ if [ -f pubspec.yaml ]; then
   dart pub get
   dart format --output=none --set-exit-if-changed .
   dart analyze --fatal-infos
+  # /dart-review metric limits (complexity, params, nesting, function length) from analysis_options.yaml.
+  dart run dart_code_linter:metrics analyze lib --set-exit-on-violation-level=warning >/dev/null \
+    || { dart run dart_code_linter:metrics analyze lib; exit 1; }
   if [ -d test ]; then dart test; fi
 else
   echo "No pubspec.yaml yet: planning phase. feat-001 creates the Dart package."
