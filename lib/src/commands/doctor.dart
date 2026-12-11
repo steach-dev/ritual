@@ -3,7 +3,7 @@ import 'dart:io';
 
 import 'package:args/command_runner.dart';
 
-import '../detect/detect.dart';
+import '../doctor/doctor.dart';
 import '../toolchain/toolchain.dart';
 
 /// `ritual doctor [dir]`: prints the detected profile and toolchain as JSON.
@@ -33,41 +33,14 @@ class DoctorCommand extends Command<int> {
   @override
   Future<int> run() async {
     final root = Directory(argResults!.rest.firstOrNull ?? '.');
-    final ProjectProfile profile;
+    final DoctorReport report;
     try {
-      profile = detect(root);
+      report = await diagnose(root, _resolveToolchain(root));
     } on FileSystemException catch (error) {
       _err.writeln('${error.message}: ${error.path}');
       return 66; // EX_NOINPUT
     }
-    final toolchain = _resolveToolchain(root);
-    final dartVersion = await toolchain.dartVersion(root);
-    final flutterVersion = profile.usesFlutter
-        ? await toolchain.flutterVersion(root)
-        : null;
-    final problems = [
-      ...sdkProblems('Dart', dartVersion, [
-        profile.environment.dart,
-        profile.lockSdks.dart,
-      ]),
-      if (profile.usesFlutter)
-        ...sdkProblems('Flutter', flutterVersion, [
-          profile.environment.flutter,
-          profile.lockSdks.flutter,
-        ]),
-    ];
-    _out.writeln(
-      const JsonEncoder.withIndent('  ').convert({
-        'profile': profile.toJson(),
-        'toolchain': {
-          'via': toolchain.viaFvm ? 'fvm' : 'path',
-          'fvm': toolchain.fvmVersion,
-          'dart': dartVersion,
-          'flutter': flutterVersion,
-          'problems': problems,
-        },
-      }),
-    );
-    return problems.isEmpty ? 0 : 1;
+    _out.writeln(const JsonEncoder.withIndent('  ').convert(report.toJson()));
+    return report.healthy ? 0 : 1;
   }
 }

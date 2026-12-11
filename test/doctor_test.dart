@@ -1,8 +1,8 @@
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:args/command_runner.dart';
 import 'package:ritual/src/commands/doctor.dart';
+import 'package:ritual/src/doctor/doctor.dart';
 import 'package:ritual/src/toolchain/toolchain.dart';
 import 'package:test/test.dart';
 
@@ -13,44 +13,58 @@ void main() {
   group(
     'Given flutter_riverpod_app and a toolchain on Dart 3.12.0 / Flutter 3.44.0',
     () {
-      group('When doctor runs', () {
+      final toolchain = _ReportingToolchain(dart: '3.12.0', flutter: '3.44.0');
+
+      group('When it is diagnosed', () {
+        final report = _whenDiagnosed('flutter_riverpod_app', toolchain);
+
+        test('Then both lockfile SDK violations are reported', () {
+          expect(report().problems, [
+            'Dart 3.12.0 does not satisfy >=3.13.0 <4.0.0',
+            'Flutter 3.44.0 does not satisfy >=3.47.0',
+          ]);
+        });
+      });
+
+      group('When the doctor command runs', () {
         final run = _whenDoctorRuns(
           () => fixtureDir('flutter_riverpod_app').path,
-          _ReportingToolchain(dart: '3.12.0', flutter: '3.44.0'),
+          toolchain,
         );
 
         test('Then it exits 1', () {
           expect(run().exitCode, 1);
-        });
-        test('Then both lockfile SDK violations are reported', () {
-          expect(_toolchainReport(run())['problems'], [
-            'Dart 3.12.0 does not satisfy >=3.13.0 <4.0.0',
-            'Flutter 3.44.0 does not satisfy >=3.47.0',
-          ]);
         });
       });
     },
   );
 
   group('Given dart_pkg and a toolchain on Dart 3.14.2', () {
-    group('When doctor runs', () {
-      final run = _whenDoctorRuns(
-        () => fixtureDir('dart_pkg').path,
-        _ReportingToolchain(dart: '3.14.2', flutter: '0.0.1'),
-      );
+    final toolchain = _ReportingToolchain(dart: '3.14.2', flutter: '0.0.1');
 
-      test('Then it exits 0', () {
-        expect(run().exitCode, 0, reason: '${_toolchainReport(run())}');
+    group('When it is diagnosed', () {
+      final report = _whenDiagnosed('dart_pkg', toolchain);
+
+      test('Then no problems are reported', () {
+        expect(report().problems, isEmpty);
       });
       test('Then Flutter is not queried for a pure Dart project', () {
-        expect(_toolchainReport(run())['flutter'], isNull);
+        expect(report().flutterVersion, isNull);
+      });
+    });
+
+    group('When the doctor command runs', () {
+      final run = _whenDoctorRuns(() => fixtureDir('dart_pkg').path, toolchain);
+
+      test('Then it exits 0', () {
+        expect(run().exitCode, 0, reason: run().output);
       });
     });
   });
 
   group('Given a directory without pubspec.yaml', () {
     final project = tempDirPerTest('ritual_doctor_');
-    group('When doctor runs', () {
+    group('When the doctor command runs', () {
       final run = _whenDoctorRuns(
         () => project().path,
         _ReportingToolchain(dart: '3.14.2'),
@@ -82,6 +96,13 @@ class _ReportingToolchain extends Toolchain {
   Future<String?> flutterVersion(Directory root) async => _flutter;
 }
 
+/// When-step: diagnoses the [fixture] with [toolchain] before every test of the group.
+DoctorReport Function() _whenDiagnosed(String fixture, Toolchain toolchain) {
+  late DoctorReport report;
+  setUp(() async => report = await diagnose(fixtureDir(fixture), toolchain));
+  return () => report;
+}
+
 typedef _DoctorRun = ({int exitCode, String output, String errors});
 
 /// When-step: runs `ritual doctor <project>` with [toolchain] before every test of the group.
@@ -106,7 +127,3 @@ _DoctorRun Function() _whenDoctorRuns(
   });
   return () => run;
 }
-
-Map<String, Object?> _toolchainReport(_DoctorRun run) =>
-    (jsonDecode(run.output) as Map<String, Object?>)['toolchain']!
-        as Map<String, Object?>;

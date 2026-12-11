@@ -3,6 +3,17 @@ import 'dart:io';
 
 import 'package:pub_semver/pub_semver.dart';
 
+/// Where a project's `dart` / `flutter` commands come from; [Enum.name] is the JSON value.
+enum ToolchainSource {
+  fvm(['fvm']),
+  path([]);
+
+  const ToolchainSource(this.commandPrefix);
+
+  /// Words placed before `dart` / `flutter` when running a command.
+  final List<String> commandPrefix;
+}
+
 /// Which `dart` / `flutter` commands a project uses: FVM-pinned or whatever is on PATH.
 class Toolchain {
   Toolchain({this.fvmVersion});
@@ -10,9 +21,10 @@ class Toolchain {
   /// Flutter version pinned by FVM, or null when the project doesn't use FVM.
   final String? fvmVersion;
 
-  bool get viaFvm => fvmVersion != null;
-  List<String> get dart => viaFvm ? ['fvm', 'dart'] : ['dart'];
-  List<String> get flutter => viaFvm ? ['fvm', 'flutter'] : ['flutter'];
+  ToolchainSource get source =>
+      fvmVersion == null ? ToolchainSource.path : ToolchainSource.fvm;
+  List<String> get dart => [...source.commandPrefix, 'dart'];
+  List<String> get flutter => [...source.commandPrefix, 'flutter'];
 
   /// Looks for `.fvmrc` (FVM 3) or `.fvm/fvm_config.json` (FVM 2) in [root] and its parents,
   /// the same way FVM itself does, so workspace members inherit the repo-level pin.
@@ -43,7 +55,7 @@ class Toolchain {
   /// The FVM pin when there is one (running `fvm flutter` can trigger an SDK download),
   /// else the framework version reported by `flutter --version --machine`.
   Future<String?> flutterVersion(Directory root) async {
-    if (viaFvm) return fvmVersion;
+    if (fvmVersion != null) return fvmVersion;
     final output = await _stdout(flutter, ['--version', '--machine'], root);
     final start = output?.indexOf('{') ?? -1;
     if (start < 0) return null;
