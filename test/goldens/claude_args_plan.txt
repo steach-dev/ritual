@@ -1,0 +1,19 @@
+-p
+--output-format
+json
+--append-system-prompt
+You are the planner.
+--setting-sources
+project
+--strict-mcp-config
+--no-session-persistence
+--max-budget-usd
+0.5
+--allowedTools
+Read,Glob,Grep,mcp__ritual,mcp__dart
+--disallowedTools
+Task,WebFetch,WebSearch,Bash(git:*),Edit,Write,NotebookEdit,Bash
+--json-schema
+{"type":"object"}
+--mcp-config
+{"mcpServers":{"ritual":{"command":"ritual","args":["mcp"]}}}

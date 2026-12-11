@@ -3,7 +3,7 @@
 ## Current State
 - Last updated: 2026-12-11
 - Phase: implementation started (M0)
-- Active feature: none. feat-021 and feat-023 done together (user asked for two at once).
+- Active feature: none. feat-014 and feat-018 done together (user asked for two at once).
 
 ## Done
 - Harness: AGENTS.md, CLAUDE.md, init.sh, feature_list.json, progress.md
@@ -15,6 +15,8 @@
 - feat-006 index: syntactic symbol index + import graph (`.ritual/index.json`), widget/provider kinds, generated-part attribution, hash-incremental, find/similar/importers/testsFor; `ritual index`, `ritual find`. 2k files: 0.24 s cold, 0.11 s incremental (FR-5: 60 s / 5 s)
 - feat-008 context + MCP: `ritual context` (deterministic budgeted pack: goal, rules + AGENTS.md/CLAUDE.md, related files, 1-hop signatures, reuse candidates; trimmed from the bottom) and `ritual mcp` (dart_mcp; tools find/similar/context/conventions/dependents); `openProject` shared by all commands; init offers the AGENTS.md Ritual section; lib uses package imports only (lint)
 - feat-013 task contract: `Contract` model + `parseContract` (shape, every error at its path) + `checkContract` (untestable criteria, probe links, scope folders, UI targets); `ritual task new|check|revise`; MCP `ritual_contract_check`; `TaskScope` shared with G0; YAML node/writer moved to lib/src/yaml/yaml_doc.dart (config and contract share it)
+- feat-014 runner: `AgentRunner`, `ClaudeCodeRunner` (S3 flags, prompt on stdin, per-stage tool boundaries, subtype → outcome, usage summed from modelUsage), `FakeRunner` (scripted edits), plan schema + structural `parsePlan`; paid acceptance `eval/runner_plans.dart`: 20/20 valid, $0.816
+- feat-018 skills: 10 MVP skills in lib/skills (front matter validated: stages, `prevents` required, body ≤ max_tokens, applies_when dependency/version/flutter), `selectSkills` by stage + profile with `.ritual/skills` overrides
 - feat-021 G8 sweep: generated wrapper (imports the swept test files, reruns each `main()` per surface, Roboto/MaterialIcons + pubspec fonts, golden comparator replaced), a11y guidelines through a binding subclass, overflow/accessibility/test_failed codes; test prints now part of each failing test's error (G6 digests too)
 - feat-023 G9 probes + server support (dart_frog_server fixture: file routes, mocked RequestContext tests, `file_names` lint off for `[id].dart`): command probes, Shelf/Dart Frog server lifecycle (free port, `PORT`, 60 s start, SIGTERM→SIGKILL), status + JSON subset, uncaught-error log scan, log tail in the digest; Dart Frog codegen trigger + generated globs; G1 reports a codegen tool that can't start
 - feat-012 G10 reuse (new declarations vs base, `similar()` matches, design-system components first) + G11 style (literal colors/font sizes and wrapped widgets on added lines, theme/design-system files exempt, Mix-aware advice); `ritual verify` (gate table, exit 1 when blocked, base-worktree analyzer baseline, `--task` contract scope/criteria/gates); MCP `ritual_verify`; ChangeSet leaves out `.ritual/`

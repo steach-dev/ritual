@@ -33,6 +33,14 @@ tokens per run (runs 2–3 benefited from prompt caching).
 - Every stage passes `--max-budget-usd` derived from the contract budget.
 - Every stage passes `--setting-sources project --strict-mcp-config`.
 
-## Open for feat-014
-20/20 schema validity; behavior when the budget cap trips mid-stage; implement-stage permissions
-(`Edit`/`Write` scoped to the worktree).
+## Closed in feat-014
+- **20/20 schema-valid plans** (`dart run eval/runner_plans.dart 20 0.30`, Claude Code 2.1.319,
+  2026-12-11): 4 runs each on riverpod, bloc, shelf, dart_cli and dart_pkg copies; every run
+  `completed`, plan valid, no files changed, no permission denials; 2–6 turns, $0.032–0.048 a
+  run, $0.816 total.
+- **Budget cap mid-stage**: `subtype: error_max_budget_usd`, `is_error: true`,
+  `terminal_reason: budget_exhausted`, `errors: ["Reached maximum budget ($X)"]`, exit code 0;
+  top-level `usage` is all zeros, the tokens spent are only in `modelUsage`. The runner maps it to
+  `budget_exceeded` and sums `modelUsage`.
+- Implement-stage permissions are `Edit`, `Write`, `Bash(dart:*)`, `Bash(flutter:*)`; the
+  worktree boundary itself is the orchestrator's (cwd = worktree, G0 scope), feat-015.
