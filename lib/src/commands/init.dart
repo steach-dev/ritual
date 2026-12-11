@@ -71,6 +71,12 @@ class InitCommand extends Command<int> {
       ..writeln(
         'Sweep surfaces: ${_list([for (final surface in proposal.surfaces) '${surface.width}x${surface.height}@${surface.textScale}'])}',
       );
+    if (proposal.designSystem case final design?) {
+      _out.writeln(
+        'Design system: ${design.package ?? 'in-house'} '
+        '(components: ${_list(design.components)}; tokens: ${_list(design.tokens)})',
+      );
+    }
     if (proposal.layers.isEmpty) {
       _out.writeln(
         'Layers: no known layout found (edit ritual.yaml to add rules)',
@@ -103,6 +109,9 @@ class InitCommand extends Command<int> {
             (framework) => framework.id,
           )
         : null,
+    useDesignSystem:
+        proposal.designSystem != null &&
+        prompter.confirm('Make agents build UI with this design system?'),
   );
 
   int _save(Directory root, RitualConfig config, _Prompter prompter) {

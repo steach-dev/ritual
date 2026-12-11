@@ -1,0 +1,38 @@
+{
+  "name": "flutter_design_system_app",
+  "kind": "flutter_app",
+  "sdk": {
+    "dart": "^3.9.0",
+    "flutter": null,
+    "lock": {
+      "dart": ">=3.13.0 <4.0.0",
+      "flutter": ">=3.47.0"
+    }
+  },
+  "frameworks": {},
+  "codegen": {
+    "enabled": false,
+    "builders": [],
+    "build_yaml": false
+  },
+  "tests": {
+    "present": true,
+    "goldens": false,
+    "flutter_test_config": false,
+    "integration_test": false
+  },
+  "lints": [
+    "package:flutter_lints/flutter.yaml"
+  ],
+  "workspace": [],
+  "local_packages": {
+    "app_ui": "packages/app_ui"
+  },
+  "platforms": [],
+  "traits": [],
+  "packages": {
+    "app_ui": "0.0.0",
+    "flutter_lints": "6.0.0",
+    "material_ui": "1.13.0"
+  }
+}

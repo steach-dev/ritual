@@ -70,6 +70,7 @@ is precedence). The FVM pin is a toolchain fact, not a profile fact (`Toolchain.
 parent folders like FVM does). `ritual doctor` checks the toolchain against **both** pubspec
 `environment:` and pubspec.lock `sdks:`. Layer candidates arrive with `ritual init` (feat-007,
 needs the import graph); theme primitives with the style gate (feat-012).
+- Local packages: path dependencies and workspace members inside the project (name → folder).
 - Kind: `flutter` dep + `lib/main.dart` → flutter_app; `flutter` + no main → flutter_package;
   `bin/` + `executables:` → dart_cli; `shelf`/`dart_frog`/`serverpod` deps → dart_server; `jaspr` dep →
   dart_web; else dart_package. Server/web framework detection is detailed in §3.11.
@@ -297,11 +298,20 @@ passes tests and still gets rejected in review. Ritual treats the design system 
 - **Detection** (§3.2): known packages from the lockfile; in-house candidates proposed by `ritual init`
   and confirmed in its one question batch, then stored as `ui.design_system` (components and tokens
   globs). `widgetbook` use-cases, when present, point at the component catalog.
-- **Index**: symbols under the design-system globs are marked as components or tokens. A component's
-  *wrap map* (which framework widget its `build` returns, e.g. `AppButton` → `FilledButton`) is read
-  syntactically, so code decides "use `AppButton` instead of `FilledButton`", not an LLM.
-- **Context pack**: the rules block names the design system, its components (signatures) and token
-  classes; reuse candidates from it rank first.
+- **Index**: packages inside the project (path dependencies and workspace members, profile
+  `local_packages`) are indexed as project code, and their `package:` imports resolve to project files,
+  so `testsFor`/`importers` cross into them. Each class records the widget its `build` returns
+  (`builds`), and top-level `XxxToken(...)` constants are `token` symbols (index format 2).
+  `DesignCatalog` (`lib/src/design/design_system.dart`) reads components (widgets under the component
+  globs), tokens (`token` symbols and `ThemeExtension` classes under the token globs) and the *wrap map*
+  (`FilledButton` → `AppButton`) from the index at query time, so code decides "use `AppButton`
+  instead of `FilledButton`", not an LLM.
+- **Init proposal**: an in-house candidate (a local package or `lib/` folder named like `app_ui`,
+  `ui_kit`, `design_system`, `*_ui` that holds widgets) wins over a known package, since it usually
+  wraps one; a known package alone gives `package` + the project's token files. One yes/no question.
+- **Context pack and MCP**: the rules block (and `ritual_conventions`) names the design system, its
+  components with what they wrap, "use X, not Y" lines, and its tokens. Ranking reuse candidates from
+  the design system first arrives with G10 (feat-012).
 - **Gates**: G10 ranks design-system components first; G11 checks literals against tokens and raw
   widgets against the wrap map. Design-system files themselves are exempt (that is where literals live).
 - **Skills**: `flutter-ui-judgment` says "use the project's design system first". Systems whose API

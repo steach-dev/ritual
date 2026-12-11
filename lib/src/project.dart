@@ -58,6 +58,7 @@ OpenProject openProject(Directory root) {
   final parser = FileParser(
     packageName: profile.name,
     generatedGlobs: config.generatedGlobs,
+    localPackages: profile.localPackages,
   );
   final index = ProjectIndex.build(
     root,

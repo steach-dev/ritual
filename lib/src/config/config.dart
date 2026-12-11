@@ -48,8 +48,37 @@ class Surface {
   };
 }
 
+/// The design system agents must build UI with (ARCHITECTURE §3.12).
+class DesignSystem {
+  const DesignSystem({
+    this.package,
+    this.components = const [],
+    this.tokens = const [],
+  });
+
+  /// The pub package that provides it (`mix`, `forui`, or an in-house package); null for an
+  /// in-house folder inside the app.
+  final String? package;
+
+  /// Globs of the project's own component files (in-house widgets, wrappers around [package]).
+  final List<String> components;
+
+  /// Globs of the files that hold its tokens (colors, spacing, text styles).
+  final List<String> tokens;
+
+  Map<String, Object?> toJson() => {
+    'package': package,
+    'components': components,
+    'tokens': tokens,
+  };
+}
+
 class UiConfig {
-  const UiConfig({this.themeFiles = const [], this.surfaces = defaultSurfaces});
+  const UiConfig({
+    this.themeFiles = const [],
+    this.surfaces = defaultSurfaces,
+    this.designSystem,
+  });
 
   /// Narrow phone, and the same with large text.
   static const phoneSurfaces = [
@@ -67,8 +96,12 @@ class UiConfig {
   final List<String> themeFiles;
   final List<Surface> surfaces;
 
+  /// Null: plain Material/Cupertino, no project design system.
+  final DesignSystem? designSystem;
+
   Map<String, Object?> toJson() => {
     'theme_files': themeFiles,
+    'design_system': ?designSystem?.toJson(),
     'sweep': {
       'surfaces': [for (final surface in surfaces) surface.toJson()],
     },

@@ -1,6 +1,7 @@
 import 'package:glob/glob.dart';
 
 import 'package:ritual/src/config/config.dart';
+import 'package:ritual/src/design/design_system.dart';
 import 'package:ritual/src/detect/detect.dart';
 import 'package:ritual/src/index/project_index.dart';
 import 'package:ritual/src/layers/layer_check.dart';
@@ -31,6 +32,7 @@ typedef InitAnswers = ({
   bool enforceLayers,
   bool requireTests,
   Framework? stateFramework,
+  bool useDesignSystem,
 });
 
 /// Everything `ritual init` derives from the project before asking anything.
@@ -41,6 +43,7 @@ class InitProposal {
     required this.stateCandidates,
     required this.surfaces,
     required this.generatedGlobs,
+    required this.designSystem,
   });
 
   /// Layer rules inferred from the folder layout; empty when no known layout is found.
@@ -54,11 +57,17 @@ class InitProposal {
   final List<Surface> surfaces;
   final List<String> generatedGlobs;
 
+  /// The design system found in the project, if any (ARCHITECTURE §3.12).
+  final DesignSystem? designSystem;
+
   RitualConfig toConfig(InitAnswers answers) => RitualConfig(
     generatedGlobs: generatedGlobs,
     frameworkOverrides: {FrameworkCategory.state: ?answers.stateFramework},
     layers: answers.enforceLayers ? layers : const [],
-    ui: UiConfig(surfaces: surfaces),
+    ui: UiConfig(
+      surfaces: surfaces,
+      designSystem: answers.useDesignSystem ? designSystem : null,
+    ),
     requireTestsForNewPublicApi: answers.requireTests,
   );
 }
@@ -85,6 +94,7 @@ InitProposal propose(ProjectProfile profile, ProjectIndex index) {
       ...RitualConfig.defaultGeneratedGlobs,
       for (final trait in profile.traits) ...trait.protectedGlobs,
     }.toList(),
+    designSystem: proposeDesignSystem(profile, index),
   );
 }
 

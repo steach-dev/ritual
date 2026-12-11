@@ -1,0 +1,18 @@
+name: flutter_design_system_app
+description: Ritual fixture - Flutter app built on an in-house design system package (packages/app_ui).
+publish_to: none
+
+environment:
+  sdk: ^3.9.0
+
+dependencies:
+  app_ui:
+    path: packages/app_ui
+  flutter:
+    sdk: flutter
+  material_ui: ^1.13.0
+
+dev_dependencies:
+  flutter_lints: ^6.0.0
+  flutter_test:
+    sdk: flutter

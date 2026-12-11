@@ -1,0 +1,38 @@
+{
+  "name": "flutter_mix_app",
+  "kind": "flutter_app",
+  "sdk": {
+    "dart": "^3.12.0",
+    "flutter": null,
+    "lock": {
+      "dart": ">=3.13.0 <4.0.0",
+      "flutter": ">=3.47.0"
+    }
+  },
+  "frameworks": {
+    "design": "mix"
+  },
+  "codegen": {
+    "enabled": false,
+    "builders": [],
+    "build_yaml": false
+  },
+  "tests": {
+    "present": true,
+    "goldens": false,
+    "flutter_test_config": false,
+    "integration_test": false
+  },
+  "lints": [
+    "package:flutter_lints/flutter.yaml"
+  ],
+  "workspace": [],
+  "local_packages": {},
+  "platforms": [],
+  "traits": [],
+  "packages": {
+    "flutter_lints": "6.0.0",
+    "material_ui": "1.13.0",
+    "mix": "2.5.0"
+  }
+}

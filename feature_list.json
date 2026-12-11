@@ -135,8 +135,8 @@
         "feat-007",
         "feat-008"
       ],
-      "status": "not-started",
-      "evidence": ""
+      "status": "done",
+      "evidence": "New fixtures flutter_design_system_app (path package packages/app_ui: AppButton->FilledButton, AppCard->Card, AppColors ThemeExtension) and flutter_mix_app (Mix 2.5 ColorToken/SpaceToken, MixScope, BoxStyler); both analyze clean and pass their own tests offline. Goldens: profile_* gain local_packages (+ design: mix); init_flutter_design_system_app.yaml proposes app_ui with its components/tokens, init_flutter_mix_app.yaml proposes mix with lib/theme/tokens.dart; other fixtures unchanged. test/design_system_test.dart (5): wrap map {Card: AppCard, FilledButton: AppButton}; testsFor(app_button.dart) reaches test/home_screen_test.dart via package:app_ui; pack contains 'Use AppButton, not FilledButton directly.'; Mix tokens brandPrimary, spaceMd; lib/ui_kit folder proposed. 10/10 planted bugs caught. ./init.sh green."
     },
     {
       "id": "feat-012",
