@@ -87,7 +87,7 @@ version: 1
 toolchain: { via: fvm, flutter: 3.50.2, dart: 3.14.2 }
 project: { kind: flutter_app, root: . }
 frameworks: { state: riverpod, routing: go_router, models: freezed }
-codegen: { enabled: true, command: "dart run build_runner build --delete-conflicting-outputs" }
+codegen: { enabled: true, command: "dart run build_runner build" }  # conflicting-outputs flag removed in build_runner 2.17 (S2)
 generated_globs: ["**/*.g.dart", "**/*.freezed.dart", "**/*.gr.dart", "**/*.mocks.dart"]  # + per-framework globs, §3.11
 layers:
   - { name: presentation, paths: ["lib/features/*/presentation/**"], may_import: [domain, core] }
@@ -158,9 +158,12 @@ abstract interface class AgentRunner {
   Future<StageResult> run(StageRequest req); // prompt, contextPack, cwd, allowedTools, mcpServers, outputSchema?, budget
 }
 ```
-MVP implementation `ClaudeCodeRunner`: `claude -p` with `--output-format stream-json`,
-`--append-system-prompt` (stage role), `--mcp-config` (ritual + dart servers), `--allowedTools`
-(per stage, below), cwd = worktree. It records token usage per stage from the stream.
+MVP implementation `ClaudeCodeRunner` (flags verified in spike S3): `claude -p --output-format json`
+with `--json-schema` for plan/review (result in `structured_output`), `--append-system-prompt` (stage
+role), `--mcp-config` + `--strict-mcp-config` (ritual + dart servers only), `--setting-sources project`
+(keeps the user's own hooks out of stages), `--allowedTools`/`--disallowedTools` (per stage, below),
+`--max-budget-usd` (per-stage cap from the contract budget), `--no-session-persistence`, cwd = worktree.
+It records `usage` and `total_cost_usd` per stage.
 The interface exists because the runner is an external process we must swap (PRD P2 runners)
 and fake in tests. It is the one deliberate seam.
 
@@ -172,7 +175,7 @@ and fake in tests. It is the one deliberate seam.
 | G1 | **codegen** | diff touches a file with a codegen annotation, a `part '*.g.dart'` directive, or `build.yaml` | yes | `codegen.command`; digest = first error block |
 | G2 | **format** | always | no (auto-fixed) | `dart format` on changed files |
 | G3 | **fix** | always | no (auto-fixed) | `dart fix --apply` scoped to changed files |
-| G4 | **analyze** | always | yes | `dart analyze --format=machine`; errors + warnings fail; `deprecated_member_use*` on **changed lines** fail; pre-existing diagnostics are baselined at worktree creation and ignored |
+| G4 | **analyze** | always | yes | `dart analyze --format=machine`; errors + warnings fail; `deprecated_member_use*` on **changed lines** fail; pre-existing diagnostics are baselined at worktree creation as a multiset of `(file, code, message)` and cancelled out (S4: 10/10 vs 6/10 for line matching) |
 | G5 | **layers** | `layers` configured | yes | Import graph of changed files vs `may_import` |
 | G6 | **tests** | always | yes | Affected tests first (`testsFor` changed files + new tests), then full suite once affected tests pass. `--reporter json`; failing test rerun once for flake detection |
 | G7 | **coverage-of-contract** | always | yes | Each `widget_test`/`unit_test` criterion maps to ≥ 1 test whose name contains the criterion id (`A1: …`) and that test passed |
@@ -182,10 +185,12 @@ and fake in tests. It is the one deliberate seam.
 | G11 | **style** (Flutter) | new code in non-theme files | no (warn) | AST checks: hard-coded `Color(0x…)`/`Colors.*`, literal `TextStyle(fontSize:)`, missing `const` constructors (if analyzer doesn't already lint it) |
 
 The G7 naming convention is how Ritual links criteria to evidence without an LLM.
-G8 mechanism: Ritual writes a temporary `flutter_test_config.dart` in the worktree that wraps
-`testMain` and re-runs it per surface configuration. **Spike S1 must prove this works** with
-projects that already have their own config (then chain to it). Fallback: the implementer is told to
-write the sweep loop with a provided snippet, and G8 only checks that it exists and passed.
+G8 mechanism (proven in spike S1): Ritual generates `test/ritual_sweep_test.dart` in the worktree. It
+imports the selected test files and reruns each `main()` in one group per surface (view size,
+devicePixelRatio 1, text scale), loads real fonts (Roboto + MaterialIcons from `$FLUTTER_ROOT`, plus the
+project's pubspec fonts) and swaps the golden comparator for a capturing one. The project's own
+`flutter_test_config.dart` still applies, since Flutter uses the nearest config. Real fonts matter:
+Ahem over-reports overflow.
 
 Digest format (what repair sees), capped at ~2k tokens:
 ```
@@ -260,7 +265,8 @@ Locking = contract file written + `ritual task check` green. After that the huma
 
 ### 4.3 `ritual run <task>` (no human)
 ```
-PREPARE   clean-state check on base ref → git worktree add .ritual/wt/<task> -b ritual/<task>
+PREPARE   clean-state check on base ref → persistent worktree .ritual/wt (S2): check out
+          ritual/<task> from base, drop untracked files except .dart_tool (fallback: fresh worktree)
           → pub get (offline first) → baseline analyze diagnostics + index snapshot
 PLAN      fresh session, read-only tools. Output plan.json:
           {steps[], files_to_change[], files_to_create[], reuse[{symbol,file}], tests[{criterion,file,name}], risks[]}
@@ -350,7 +356,7 @@ signature digest" is a later option, built only if evals show API-misuse failure
 | Gate fails | Digest → repair (bounded) |
 | Same failure twice | Stop: `blocked`, bundle explains |
 | Flaky test (fails then passes on rerun) | Pass with warning in bundle |
-| build_runner conflict / crash | Retry once with `--delete-conflicting-outputs` (already default) → else blocked |
+| build_runner conflict / crash | Retry once after deleting the conflicting generated outputs (the flag is gone in build_runner 2.17) → else blocked |
 | Runner crash / timeout | Retry stage once, then blocked |
 | Plan invalid twice | blocked (usually contract too vague; bundle says which criterion) |
 | Ctrl-C | `aborted`, worktree kept, bundle written |

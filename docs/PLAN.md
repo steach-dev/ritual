@@ -23,6 +23,9 @@ MVP = M0–M4. Release criterion: PRD §7 metrics met on the eval suite.
 
 ## 2. Spikes first (de-risk before building on assumptions)
 
+Results (2026-12-11): S1 PASS (wrapper test file, real fonts), S2 PASS (persistent worktree), S3 PASS
+(mechanism; 20/20 deferred to feat-014), S4 PASS (count matching). Details in `docs/spikes/`.
+
 | Spike | Question | Exit criterion | Fallback |
 |---|---|---|---|
 | **S1 sweep** | Can a generated `flutter_test_config.dart` rerun existing widget tests across sizes/text scales and catch overflow, chaining to a project's own config? | Works on 2 fixtures, one with its own config; also decide how sweep screenshots load real fonts (`flutter test` renders text in the Ahem block font, so images are unreadable as review evidence without it) | Implementer writes sweep loop from a snippet; G8 checks presence + pass |

@@ -3,7 +3,7 @@
 ## Current State
 - Last updated: 2026-12-11
 - Phase: implementation started (M0)
-- Active feature: none. feat-003 done; next is feat-004 (spikes S1–S4).
+- Active feature: none. feat-004 done; next is feat-005 (ritual.yaml config).
 
 ## Done
 - Harness: AGENTS.md, CLAUDE.md, init.sh, feature_list.json, progress.md
@@ -11,6 +11,7 @@
 - feat-001 package skeleton: `ritual` CLI with 9 stub commands (exit 70 = not implemented)
 - feat-002 fixtures: 5 real projects in fixtures/ with locked deps; run by test/fixtures_test.dart (tag `slow`, ~12 s, part of init.sh)
 - feat-003 detector + toolchain: `ProjectProfile` (kind, frameworks, SDK constraints from pubspec and lockfile, codegen, test setup, lints, workspace), FVM-aware `Toolchain`, `ritual doctor`
+- feat-004 spikes: all four PASS (docs/spikes/); design updated: sweep = generated wrapper test + real fonts, persistent worktree, runner flags, (file, code, message) baseline
 - Code rules: /dart-review lint set + metric limits enforced by analysis_options.yaml and init.sh (dart_code_linter)
 - Docs: Shelf + Dart Frog server support added to MVP (feat-023), Serverpod + Jaspr in P1 (feat-024/025); ARCHITECTURE §3.11
 
@@ -20,7 +21,7 @@
 ## Next
 1. Human review of the blueprint; answer PLAN §5 "Unresolved questions".
 2. Fold in research-agent findings (items marked [R]).
-3. feat-004: spikes S1–S4.
+3. feat-005: ritual.yaml config.
 
 ## Blockers / Risks
 - Research findings not received yet; [R] assumptions are unconfirmed (incl. A2b: Serverpod share).
@@ -38,6 +39,7 @@
 - Backends: Shelf + Dart Frog in MVP (single process, HTTP probes reuse the probe gate); Serverpod P1 (Docker DB, `serverpod generate`, migrations, 3-package tasks); Jaspr P1 (needs browser for hydration).
 - Flutter fixtures use `package:material_ui/material_ui.dart`: `package:flutter/material.dart` is deprecated since Flutter 3.47. Found by the analyzer when the fixtures were first written from memory: a live example of PRD problem P-3.
 - Lookup data is typed (`Framework`, `CodegenBuilder` enums; `SdkConstraints` record), never string tables: user rule, see AGENTS.md Code rules.
+- Commits carry no Co-Authored-By trailer (user request); history rewritten to remove existing ones. Backup refs under refs/original/ until the user confirms.
 - Tests follow strict Given-When-Then (group/group/test with setUp for Given and When) and the usefulness rules in AGENTS.md; naming is enforced by test/test_style_test.dart. Sources: Google TotT "What Makes a Good Test?", Khorikov's four pillars, Fowler's GivenWhenThen.
 - FVM pin is reported by the toolchain, not the profile: it comes from the machine (e.g. `~/.fvmrc`), and keeping it out makes profile goldens machine-independent.
 - Version check covers pubspec.lock `sdks:` too: on this machine pubspec `^3.9.0` passed while the lockfile needed Dart >=3.13.
@@ -54,4 +56,4 @@ feat-001: pubspec.yaml, analysis_options.yaml, bin/ritual.dart, lib/src/cli.dart
 - feat-001: `./init.sh` → analyze 'No issues found!', `+2: All tests passed!`; `ritual --help` lists all 9 commands.
 
 ## Notes for Next Session
-- Next is feat-004; spikes (feat-004) come before building gates on S1–S4 assumptions.
+- Next is feat-005; spike results (feat-004) come before building gates on S1–S4 assumptions.
