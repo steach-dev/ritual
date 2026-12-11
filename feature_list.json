@@ -123,8 +123,8 @@
         "feat-009",
         "feat-006"
       ],
-      "status": "not-started",
-      "evidence": ""
+      "status": "done",
+      "evidence": "test/test_gates_test.dart (10 tests, slow) on a committed dart_pkg copy: core importing the api layer -> layers|lib/src/slugify.dart|imports_api; api importing core passes; broken slugify -> G6 fail + digest golden test/goldens/digest_tests.txt (affected tests); new failing test file fails among affected tests; unaffected failing test caught by the full-suite pass; first-run-only test -> G6 warn (flaky) and G7 contract|A1|test_failed; criterion test 'A1: ...' passing -> G6+G7 pass; no test for A1 -> contract|A1|no_test. 9/9 planted bugs caught (one survivor fixed with the new-test-file case). ./init.sh: +153 All tests passed."
     },
     {
       "id": "feat-027",

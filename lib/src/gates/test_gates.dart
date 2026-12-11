@@ -1,0 +1,286 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:path/path.dart' as p;
+import 'package:ritual/src/contract/criterion.dart';
+import 'package:ritual/src/detect/detect.dart';
+import 'package:ritual/src/gates/gate.dart';
+import 'package:ritual/src/toolchain/toolchain.dart';
+
+/// Which test command a project uses.
+enum TestRunner {
+  dart,
+  flutter;
+
+  static TestRunner of(ProjectProfile profile) =>
+      profile.usesFlutter ? flutter : dart;
+
+  List<String> command(Toolchain toolchain) => [
+    ...(this == flutter ? toolchain.flutter : toolchain.dart),
+    'test',
+  ];
+}
+
+/// One finished test from the `--reporter json` event stream; [file] is project-relative.
+class TestOutcome {
+  const TestOutcome({
+    required this.name,
+    required this.file,
+    required this.passed,
+    this.error = '',
+  });
+
+  final String name;
+  final String file;
+  final bool passed;
+  final String error;
+}
+
+/// Parses `dart test`/`flutter test --reporter json` output. Skipped tests and passing hidden
+/// ones (suite loading) are dropped; a suite that fails to load is a failed outcome.
+List<TestOutcome> parseTestEvents(String output, Directory root) {
+  final suites = <int, String>{};
+  final names = <int, ({String name, int suite})>{};
+  final errors = <int, StringBuffer>{};
+  final outcomes = <TestOutcome>[];
+  for (final line in output.split('\n')) {
+    if (!line.startsWith('{')) continue;
+    switch (jsonDecode(line)) {
+      case {
+        'type': 'suite',
+        'suite': {'id': final int id, 'path': final String path},
+      }:
+        suites[id] = _relative(path, root);
+      case {
+        'type': 'testStart',
+        'test': {
+          'id': final int id,
+          'name': final String name,
+          'suiteID': final int suite,
+        },
+      }:
+        names[id] = (name: name, suite: suite);
+      case {
+        'type': 'error',
+        'testID': final int id,
+        'error': final String error,
+      }:
+        (errors[id] ??= StringBuffer()).writeln(error);
+      case {
+            'type': 'testDone',
+            'testID': final int id,
+            'result': final String result,
+            'hidden': final bool hidden,
+            'skipped': final bool skipped,
+          }
+          when !skipped && !(hidden && result == 'success'):
+        final test = names[id];
+        if (test == null) continue;
+        outcomes.add(
+          TestOutcome(
+            name: test.name,
+            file: suites[test.suite] ?? '',
+            passed: result == 'success',
+            error: errors[id]?.toString().trim() ?? '',
+          ),
+        );
+    }
+  }
+  return outcomes;
+}
+
+String _relative(String path, Directory root) {
+  final absolute = p.isAbsolute(path) ? path : p.join(root.path, path);
+  return p.relative(absolute, from: root.path);
+}
+
+/// What G6 ran, for G7 to map criteria onto; null until G6 has run.
+class TestReport {
+  List<TestOutcome>? outcomes;
+}
+
+/// Failing tests are rerun one by one for flake detection, at most this many.
+const _maxReruns = 5;
+
+typedef _Run = ({
+  List<TestOutcome> outcomes,
+  List<TestOutcome> failed,
+  List<TestOutcome> flaky,
+});
+
+/// G6: the tests affected by the change first, then the full suite once they pass. A test that
+/// fails and then passes on its rerun is flaky: reported, not failed.
+class TestsGate implements Gate {
+  TestsGate(this.runner, this.report);
+
+  final TestRunner runner;
+  final TestReport report;
+
+  @override
+  GateId get id => GateId.tests;
+
+  @override
+  Future<GateResult> run(GateContext context) async {
+    if (!Directory(p.join(context.root.path, 'test')).existsSync()) {
+      return GateResult(id, Verdict.skip, detail: 'no test/ folder');
+    }
+    final affected = _affectedTests(context);
+    final earlierFlaky = <TestOutcome>[];
+    if (affected.isNotEmpty) {
+      final first = await _runWithRerun(context, affected);
+      if (first.failed.isNotEmpty) return _result(first, 'affected tests');
+      earlierFlaky.addAll(first.flaky);
+    }
+    final full = await _runWithRerun(context, const []);
+    // A flake seen in the affected run stays reported (and stays a failed outcome for G7).
+    return _result((
+      outcomes: [...full.outcomes, ...earlierFlaky],
+      failed: full.failed,
+      flaky: [...earlierFlaky, ...full.flaky],
+    ), 'full suite');
+  }
+
+  GateResult _result(_Run run, String scope) {
+    report.outcomes = run.outcomes;
+    if (run.failed.isNotEmpty) {
+      return GateResult(
+        id,
+        Verdict.fail,
+        detail: [
+          'GATE tests FAILED (${run.failed.length} of ${run.outcomes.length} '
+              'tests, $scope)',
+          for (final test in run.failed) ...[
+            '- ${test.file}: ${test.name}',
+            for (final line in test.error.split('\n').take(12)) '    $line',
+          ],
+        ].join('\n'),
+        failures: [
+          for (final test in run.failed)
+            (gate: id, file: test.file, code: test.name),
+        ],
+      );
+    }
+    if (run.flaky.isEmpty) return GateResult(id, Verdict.pass);
+    return GateResult(
+      id,
+      Verdict.warn,
+      detail:
+          'flaky (failed, then passed on rerun): '
+          '${run.flaky.map((test) => '${test.file}: ${test.name}').join('; ')}',
+    );
+  }
+
+  Future<_Run> _runWithRerun(GateContext context, List<String> files) async {
+    final outcomes = await _test(context, files);
+    final failed = <TestOutcome>[];
+    final flaky = <TestOutcome>[];
+    final failing = outcomes.where((test) => !test.passed).toList();
+    for (final (index, test) in failing.indexed) {
+      final passedOnRerun =
+          index < _maxReruns &&
+          (await _test(context, [
+            test.file,
+            '--plain-name',
+            test.name,
+          ])).every((rerun) => rerun.passed);
+      (passedOnRerun ? flaky : failed).add(test);
+    }
+    return (outcomes: outcomes, failed: failed, flaky: flaky);
+  }
+
+  Future<List<TestOutcome>> _test(
+    GateContext context,
+    List<String> arguments,
+  ) async {
+    final command = [
+      ...runner.command(context.toolchain),
+      '--reporter',
+      'json',
+      ...arguments,
+    ];
+    final result = await Process.run(
+      command.first,
+      command.skip(1).toList(),
+      workingDirectory: context.root.path,
+    );
+    return parseTestEvents('${result.stdout}', context.root);
+  }
+}
+
+/// Changed test files plus the tests that (transitively) import a changed file.
+List<String> _affectedTests(GateContext context) {
+  bool isTest(String path) =>
+      path.startsWith('test/') && path.endsWith('_test.dart');
+  final changed = context.changes.dartFiles;
+  final index = context.currentIndex();
+  return {
+    ...changed.where(isTest),
+    for (final path in changed) ...index.testsFor(path).where(isTest),
+  }.toList()..sort();
+}
+
+/// Why a test-verified criterion has no evidence, with its fingerprint code.
+enum ContractGap {
+  noTest('no_test'),
+  testFailed('test_failed');
+
+  const ContractGap(this.code);
+  final String code;
+}
+
+/// G7: each `widget_test`/`unit_test` criterion needs at least one test named `<id>: …`, and
+/// every such test passed in G6.
+class ContractGate implements Gate {
+  ContractGate(this.criteria, this.report);
+
+  final List<Criterion> criteria;
+  final TestReport report;
+
+  @override
+  GateId get id => GateId.contract;
+
+  @override
+  Future<GateResult> run(GateContext context) async {
+    final outcomes = report.outcomes;
+    final checked = criteria.where((criterion) => criterion.verify.byTest);
+    if (checked.isEmpty) {
+      return GateResult(id, Verdict.skip, detail: 'no test-verified criteria');
+    }
+    if (outcomes == null) {
+      return GateResult(id, Verdict.skip, detail: 'tests did not run');
+    }
+    final gaps = [
+      for (final criterion in checked)
+        if (_gap(criterion, outcomes) case final gap?)
+          (criterion: criterion, gap: gap),
+    ];
+    if (gaps.isEmpty) return GateResult(id, Verdict.pass);
+    return GateResult(
+      id,
+      Verdict.fail,
+      detail: [
+        'GATE contract FAILED (${gaps.length} of ${checked.length} criteria)',
+        for (final (:criterion, :gap) in gaps)
+          switch (gap) {
+            ContractGap.noTest =>
+              "- ${criterion.id}: no test named '${criterion.id}: …' "
+                  '(${criterion.text})',
+            ContractGap.testFailed =>
+              '- ${criterion.id}: its test failed (${criterion.text})',
+          },
+      ].join('\n'),
+      failures: [
+        for (final (:criterion, :gap) in gaps)
+          (gate: id, file: criterion.id, code: gap.code),
+      ],
+    );
+  }
+}
+
+ContractGap? _gap(Criterion criterion, List<TestOutcome> outcomes) {
+  // The id starts the test's own name, which follows its group names in the full name.
+  final named = RegExp('(^| )${RegExp.escape(criterion.id)}:');
+  final tests = outcomes.where((test) => named.hasMatch(test.name));
+  if (tests.isEmpty) return ContractGap.noTest;
+  return tests.every((test) => test.passed) ? null : ContractGap.testFailed;
+}

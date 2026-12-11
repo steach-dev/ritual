@@ -1,0 +1,9 @@
+GATE tests FAILED (1 of 1 tests, affected tests)
+- test/slugify_test.dart: slugify joins alphanumeric runs with hyphens
+    Expected: 'hello-dart-world-3'
+      Actual: '  Hello, Dart World! 3 '
+       Which: is different.
+              Expected: hello-dart ...
+                Actual:   Hello, D ...
+                        ^
+               Differ at offset 0

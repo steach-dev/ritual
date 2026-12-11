@@ -215,9 +215,9 @@ and fake in tests. It is the one deliberate seam.
 | G2 | **format** | always | no (auto-fixed) | `dart format` on changed files |
 | G3 | **fix** | always | no (auto-fixed) | `dart fix --apply <file>` once per changed file (the tool takes one path) |
 | G4 | **analyze** | always | yes | `dart analyze --format=machine`; errors + warnings fail; `deprecated_member_use*` on **changed lines** fail; pre-existing diagnostics are baselined at worktree creation as a multiset of `(file, code, message)` and cancelled out (S4: 10/10 vs 6/10 for line matching) |
-| G5 | **layers** | `layers` configured | yes | Import graph of changed files vs `may_import` |
-| G6 | **tests** | always | yes | Affected tests first (`testsFor` changed files + new tests), then full suite once affected tests pass. `--reporter json`; failing test rerun once for flake detection |
-| G7 | **coverage-of-contract** | always | yes | Each `widget_test`/`unit_test` criterion maps to ≥ 1 test whose name contains the criterion id (`A1: …`) and that test passed |
+| G5 | **layers** | `layers` configured | yes | Import graph of changed files vs `may_import` (every import of a changed file is judged, so a pre-existing violation in a touched file fails too); code `imports_<layer>` |
+| G6 | **tests** | always | yes | Affected tests first (`testsFor` changed files + new tests), then full suite once affected tests pass. `--reporter json`; each failing test (≤ 5) rerun once by `--plain-name`: passing on rerun = flaky → `warn`, not fail, and a flake seen in the affected run stays reported after the full suite |
+| G7 | **coverage-of-contract** | always | yes | Each `widget_test`/`unit_test` criterion maps to ≥ 1 test whose own name starts with the criterion id (`A1: …`, after any group names) and every such test passed in G6 (a flaky one doesn't count); reads G6's outcomes through a shared `TestReport` |
 | G8 | **ui-sweep** (Flutter) | `ui_targets` non-empty | yes | Re-runs the criterion widget tests under every `sweep` size × text scale; fails on overflow/layout exceptions; runs `meetsGuideline` (tap target, labeled tap target, text contrast) |
 | G9 | **probes** | `probes` / `http_probes` non-empty | yes | CLI: run command, assert exit code / stdout. Server: start it (§3.11), wait for the port, send each request, assert status + JSON subset, fail on unhandled exceptions in server stderr, stop it. Each probe is criterion evidence for G7 |
 | G10 | **reuse** | new public declarations | no (warn → one repair round) | `similar()` against the pre-change index |

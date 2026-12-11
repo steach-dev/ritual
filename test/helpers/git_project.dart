@@ -1,9 +1,11 @@
 import 'dart:io';
 
 import 'package:ritual/src/config/config.dart';
+import 'package:ritual/src/detect/detect.dart';
 import 'package:ritual/src/gates/analyze_gate.dart';
 import 'package:ritual/src/gates/changes.dart';
 import 'package:ritual/src/gates/gate.dart';
+import 'package:ritual/src/index/file_parser.dart';
 import 'package:ritual/src/toolchain/toolchain.dart';
 
 /// Writes [content] to [path] under [root], creating folders.
@@ -55,13 +57,18 @@ Future<List<GateResult>> runGatesAt(
   List<Gate> gates, {
   required AnalyzerBaseline baseline,
   GuardScope? scope,
+  RitualConfig config = const RitualConfig(),
 }) async => runGates(
   GateContext(
     root: root,
-    config: const RitualConfig(),
+    config: config,
     toolchain: Toolchain(),
     changes: await ChangeSet.fromGit(root, 'HEAD'),
     baseline: baseline,
+    parser: FileParser(
+      packageName: detect(root).name,
+      generatedGlobs: config.generatedGlobs,
+    ),
     scope: scope,
   ),
   gates,

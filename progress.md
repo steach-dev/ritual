@@ -3,7 +3,7 @@
 ## Current State
 - Last updated: 2026-12-11
 - Phase: implementation started (M0)
-- Active feature: none. feat-010 done; next: first not-started feature in feature_list.json whose deps are done.
+- Active feature: none. feat-011 done; next is feat-027 (design-system awareness), then feat-012.
 
 ## Done
 - Harness: AGENTS.md, CLAUDE.md, init.sh, feature_list.json, progress.md
@@ -14,6 +14,7 @@
 - feat-005 config: typed RitualConfig model, validating reader (all errors, exact paths), YAML writer, refuse-overwrite write, path-level diff
 - feat-006 index: syntactic symbol index + import graph (`.ritual/index.json`), widget/provider kinds, generated-part attribution, hash-incremental, find/similar/importers/testsFor; `ritual index`, `ritual find`. 2k files: 0.24 s cold, 0.11 s incremental (FR-5: 60 s / 5 s)
 - feat-008 context + MCP: `ritual context` (deterministic budgeted pack: goal, rules + AGENTS.md/CLAUDE.md, related files, 1-hop signatures, reuse candidates; trimmed from the bottom) and `ritual mcp` (dart_mcp; tools find/similar/context/conventions/dependents); `openProject` shared by all commands; init offers the AGENTS.md Ritual section; lib uses package imports only (lint)
+- feat-011 G5 layers (LayerMap over the current index, changed files only), G6 tests (`--reporter json` parser, affected tests then full suite, ≤ 5 failing tests rerun by name: pass on rerun = flaky warn), G7 contract coverage (criterion id at the start of a test name, flaky evidence rejected; shared `TestReport`); `Criterion`/`CriterionCheck` in lib/src/contract (feat-013 builds on them); GateContext gains the parser + `currentIndex()`
 - feat-010 G1 codegen: `codegenCommand` (config override, else `dart run build_runner build` when the profile uses codegen); runs when a changed file has a part/import directive to a generated file, or build.yaml changed; digest = build_runner `E <builder> on <file>:` blocks. A fresh project copy pays ~30 s to compile the builder
 - feat-009 gates: `runGates` (blocking failure skips the rest), failure fingerprint, `ChangeSet.fromGit` (diff + untracked + added lines), G0 guard (generated file only with its source or build.yaml, scope globs, denied deps + lockfile), G2 format / G3 fix (per-file `dart fix`, content-diff detection, warn), G4 analyze (machine format, (file, code, message) multiset baseline, deprecations on added lines at any severity, digest with context capped at 8000 chars)
 - feat-007 `ritual init`: proposal from profile + index (feature-first layers with existing violations shown, platform-based sweep surfaces, trait-protected globs), one question batch with scripted-answer support, diff-and-confirm on rerun, .gitignore runtime paths

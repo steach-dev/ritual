@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:ritual/src/config/config.dart';
 import 'package:ritual/src/gates/analyze_gate.dart';
 import 'package:ritual/src/gates/changes.dart';
+import 'package:ritual/src/index/file_parser.dart';
+import 'package:ritual/src/index/project_index.dart';
 import 'package:ritual/src/toolchain/toolchain.dart';
 
 /// The gates implemented so far, in run order (ARCHITECTURE §3.8). A blocking failure
@@ -12,7 +14,10 @@ enum GateId {
   codegen('G1', blocking: true),
   format('G2', blocking: false),
   fix('G3', blocking: false),
-  analyze('G4', blocking: true);
+  analyze('G4', blocking: true),
+  layers('G5', blocking: true),
+  tests('G6', blocking: true),
+  contract('G7', blocking: true);
 
   const GateId(this.number, {required this.blocking});
 
@@ -51,6 +56,7 @@ class GateContext {
     required this.toolchain,
     required this.changes,
     required this.baseline,
+    required this.parser,
     this.scope,
   });
 
@@ -62,6 +68,13 @@ class GateContext {
   /// Analyzer diagnostics present before the change.
   final AnalyzerBaseline baseline;
   final GuardScope? scope;
+
+  /// Parses project files for [currentIndex].
+  final FileParser parser;
+
+  /// The index of the working tree as it is now (incremental over the saved one).
+  ProjectIndex currentIndex() =>
+      ProjectIndex.build(root, parser, previous: ProjectIndex.load(root));
 
   /// Runs the project's own `dart` (FVM-aware) in [root].
   Future<ProcessResult> dart(List<String> arguments) {
