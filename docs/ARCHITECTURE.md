@@ -274,11 +274,23 @@ log during probes fail the gate even if the HTTP status matched.
 ## 4. Workflows
 
 ### 4.1 `ritual init` (human present)
-detect → build index → infer layers → print profile → one batch of questions (layers confirm,
-test expectations, anything ambiguous: e.g. two state libs present) → write `ritual.yaml`,
-add `.ritual/` runtime paths to `.gitignore`, optionally append a short Ritual section to the
-project's AGENTS.md/CLAUDE.md (asks first). Exit with a smoke run of G4+G6 on the clean tree to
-establish the baseline. If the baseline is red, say so and record it: gates compare against baseline.
+Implemented in `lib/src/commands/init.dart` + `lib/src/init/proposal.dart` (feat-007).
+detect → build index → propose (pure, `propose(profile, index)`) → print profile, layers and any
+existing imports that already break them → one batch of questions → write `ritual.yaml` → add
+`.ritual/` runtime paths (`index.json`, `runs/`, `wt/`) to `.gitignore` unless already covered.
+- Layers: proposed only for the feature-first layout (`lib/features/*/{presentation,domain,data}`
+  + `lib/core`), with clean-architecture `may_import` rules (`CleanLayer` enum) limited to layers
+  present. Other layouts get no layers; the user adds rules by hand.
+- Questions: enforce the layers? require tests for new public API? and, when several state
+  libraries are present, which one new code uses (→ `frameworks.state`). Empty answer or end of
+  input = default, so `ritual init < /dev/null` is non-interactive.
+- Defaults from detection: sweep surfaces drop the desktop size when only `android/`/`ios/` exist;
+  trait `protectedGlobs` (FlutterFlow's `lib/flutter_flow/**`) join `generated_globs`.
+- Rerun: shows `diffConfigs` against the existing file and replaces it only on an explicit yes.
+- Not in init (moved): the baseline smoke run (the run's PREPARE step baselines diagnostics and
+  tests per run, §4.3, so an init-time baseline would go stale); the AGENTS.md/CLAUDE.md section
+  (feat-008, once the MCP tools it would name exist); the review-style question (with the bundle,
+  feat-017, its only consumer).
 
 ### 4.2 Intake → locked contract (human present)
 Two entry points, same output:

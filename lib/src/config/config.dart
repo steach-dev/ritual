@@ -51,10 +51,15 @@ class Surface {
 class UiConfig {
   const UiConfig({this.themeFiles = const [], this.surfaces = defaultSurfaces});
 
-  /// Narrow phone, narrow phone with large text, desktop (spike S1).
-  static const defaultSurfaces = [
+  /// Narrow phone, and the same with large text.
+  static const phoneSurfaces = [
     Surface(width: 360, height: 640),
     Surface(width: 360, height: 640, textScale: 2),
+  ];
+
+  /// Phone surfaces plus desktop (spike S1); used unless the project only targets phones.
+  static const defaultSurfaces = [
+    ...phoneSurfaces,
     Surface(width: 1280, height: 800),
   ];
 

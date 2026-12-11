@@ -27,3 +27,18 @@ Future<ProcessResult> runFixtureTests(String name) async {
   if (get.exitCode != 0) return get;
   return Process.run(tool, ['test'], workingDirectory: dir.path);
 }
+
+/// Copies fixture [name] into [destination] (without build outputs) so a test can modify it.
+void copyFixture(String name, Directory destination) {
+  final source = fixtureDir(name);
+  for (final entity in source.listSync(recursive: true)) {
+    final relative = entity.path.substring(source.path.length + 1);
+    final isBuildOutput =
+        relative.startsWith('build') || relative.startsWith('.dart_tool');
+    if (entity is File && !isBuildOutput) {
+      final target = File('${destination.path}/$relative');
+      target.parent.createSync(recursive: true);
+      entity.copySync(target.path);
+    }
+  }
+}

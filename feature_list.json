@@ -79,8 +79,8 @@
         "feat-006",
         "feat-026"
       ],
-      "status": "not-started",
-      "evidence": ""
+      "status": "done",
+      "evidence": "./init.sh green. test/init_test.dart (15): ritual.yaml golden per fixture with scripted default answers (test/goldens/init_*.yaml); riverpod fixture's presentation → data import reported; declining layers → no layers; rerun after a hand edit shows `budgets.repair_rounds: 9 → 4` and keeps the file unless confirmed, replaces on 'y'; .gitignore idempotent and untouched when .ritual/ already ignored; two state libs + unknown answer re-asked → frameworks.state bloc; android/ios-only app drops the desktop surface; FlutterFlow export protects lib/flutter_flow/**. 3 planted bugs caught. Baseline smoke run moved to the run's PREPARE (ARCHITECTURE §4.1)."
     },
     {
       "id": "feat-008",

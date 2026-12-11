@@ -4,6 +4,7 @@ import 'package:args/command_runner.dart';
 
 import 'commands/doctor.dart';
 import 'commands/index_commands.dart';
+import 'commands/init.dart';
 
 /// Exit code for commands whose implementation hasn't landed yet (EX_SOFTWARE).
 const notImplementedExitCode = 70;
@@ -17,10 +18,10 @@ CommandRunner<int> buildCli() {
           'AI development harness for Dart and Flutter.',
         )
         ..addCommand(DoctorCommand())
+        ..addCommand(InitCommand())
         ..addCommand(IndexCommand())
         ..addCommand(FindCommand());
   const stubs = {
-    'init': ('Detect the project and write ritual.yaml.', 'feat-007'),
     'context': ('Print a context pack for a goal.', 'feat-008'),
     'verify': ('Run verification gates on current changes.', 'feat-012'),
     'task': ('Create, check or revise a task contract.', 'feat-013'),
