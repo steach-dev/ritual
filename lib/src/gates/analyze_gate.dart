@@ -1,0 +1,184 @@
+import 'dart:io';
+
+import 'package:ritual/src/gates/gate.dart';
+import 'package:ritual/src/toolchain/toolchain.dart';
+
+enum DiagnosticSeverity { error, warning, info }
+
+/// What S4 matches diagnostics on: stable under line shifts and reformatting.
+typedef DiagnosticKey = ({String file, String code, String message});
+
+/// One `dart analyze --format=machine` diagnostic, with a project-relative [file].
+class Diagnostic {
+  const Diagnostic({
+    required this.severity,
+    required this.code,
+    required this.file,
+    required this.line,
+    required this.column,
+    required this.message,
+  });
+
+  final DiagnosticSeverity severity;
+  final String code;
+  final String file;
+  final int line;
+  final int column;
+  final String message;
+
+  DiagnosticKey get key => (file: file, code: code, message: message);
+
+  bool get isDeprecation => code.startsWith('deprecated_member_use');
+}
+
+/// Parses machine-format lines (`SEVERITY|TYPE|CODE|FILE|LINE|COL|LENGTH|MESSAGE`); other
+/// lines are ignored. Paths are made relative to [root].
+List<Diagnostic> parseMachineDiagnostics(String output, Directory root) {
+  final prefix = '${root.absolute.path}/';
+  final canonicalPrefix = '${root.absolute.resolveSymbolicLinksSync()}/';
+  String relative(String path) => path.startsWith(canonicalPrefix)
+      ? path.substring(canonicalPrefix.length)
+      : path.startsWith(prefix)
+      ? path.substring(prefix.length)
+      : path;
+  return [
+    for (final line in output.split('\n'))
+      if (line.split('|') case [
+        final severity,
+        _,
+        final code,
+        final file,
+        final row,
+        final column,
+        _,
+        ...final message,
+      ])
+        if (DiagnosticSeverity.values.asNameMap()[severity.toLowerCase()]
+            case final known?)
+          Diagnostic(
+            severity: known,
+            code: code.toLowerCase(),
+            file: relative(file),
+            line: int.parse(row),
+            column: int.parse(column),
+            message: message.join('|'),
+          ),
+  ];
+}
+
+/// Runs `dart analyze --format=machine` on [root] with [toolchain].
+Future<List<Diagnostic>> analyzeProject(
+  Directory root,
+  Toolchain toolchain,
+) async {
+  final command = [...toolchain.dart, 'analyze', '--format=machine', '.'];
+  final result = await Process.run(
+    command.first,
+    command.skip(1).toList(),
+    workingDirectory: root.path,
+  );
+  return parseMachineDiagnostics('${result.stdout}\n${result.stderr}', root);
+}
+
+/// Diagnostics present before a change, as a multiset of [DiagnosticKey] (spike S4).
+class AnalyzerBaseline {
+  AnalyzerBaseline(Iterable<Diagnostic> diagnostics) {
+    for (final diagnostic in diagnostics) {
+      _counts.update(diagnostic.key, (count) => count + 1, ifAbsent: () => 1);
+    }
+  }
+
+  static final empty = AnalyzerBaseline(const []);
+
+  final _counts = <DiagnosticKey, int>{};
+
+  /// The diagnostics in [current] the baseline doesn't account for; each baseline occurrence
+  /// cancels one current occurrence with the same key.
+  List<Diagnostic> newIn(List<Diagnostic> current) {
+    final remaining = {..._counts};
+    final fresh = <Diagnostic>[];
+    for (final diagnostic in current) {
+      final left = remaining[diagnostic.key] ?? 0;
+      if (left > 0) {
+        remaining[diagnostic.key] = left - 1;
+      } else {
+        fresh.add(diagnostic);
+      }
+    }
+    return fresh;
+  }
+}
+
+const _digestCharLimit = 8000;
+const _contextLines = 2;
+
+/// G4: new errors and warnings fail; deprecated API use on changed lines fails at any severity.
+class AnalyzeGate implements Gate {
+  const AnalyzeGate();
+
+  @override
+  GateId get id => GateId.analyze;
+
+  @override
+  Future<GateResult> run(GateContext context) async {
+    final current = await analyzeProject(context.root, context.toolchain);
+    final fresh = context.baseline.newIn(current).toSet();
+    final failing = [
+      for (final diagnostic in current)
+        if ((fresh.contains(diagnostic) &&
+                diagnostic.severity != DiagnosticSeverity.info) ||
+            (diagnostic.isDeprecation &&
+                context.changes
+                    .addedLines(diagnostic.file)
+                    .contains(diagnostic.line)))
+          diagnostic,
+    ];
+    if (failing.isEmpty) return GateResult(id, Verdict.pass);
+    return GateResult(
+      id,
+      Verdict.fail,
+      detail: _digest(context.root, failing),
+      failures: [
+        for (final diagnostic in failing)
+          (gate: id, file: diagnostic.file, code: diagnostic.code),
+      ],
+    );
+  }
+}
+
+/// The digest repair sees: each diagnostic with the lines before it, capped at about 2k tokens.
+String _digest(Directory root, List<Diagnostic> diagnostics) {
+  final files = {for (final diagnostic in diagnostics) diagnostic.file};
+  final out = StringBuffer(
+    'GATE analyze FAILED (${diagnostics.length} diagnostics, ${files.length} files)\n',
+  );
+  for (final (index, diagnostic) in diagnostics.indexed) {
+    final entry = _entry(root, diagnostic);
+    if (out.length + entry.length > _digestCharLimit) {
+      out.writeln('… ${diagnostics.length - index} more');
+      break;
+    }
+    out.write(entry);
+  }
+  return out.toString();
+}
+
+String _entry(Directory root, Diagnostic diagnostic) {
+  final out = StringBuffer(
+    '${diagnostic.file}:${diagnostic.line}:${diagnostic.column} '
+    '${diagnostic.severity.name} ${diagnostic.code} ${diagnostic.message}\n',
+  );
+  final file = File('${root.path}/${diagnostic.file}');
+  if (!file.existsSync()) return out.toString();
+  final lines = file.readAsLinesSync();
+  final first = (diagnostic.line - _contextLines).clamp(1, lines.length);
+  for (
+    var number = first;
+    number <= diagnostic.line && number <= lines.length;
+    number++
+  ) {
+    final marker = number == diagnostic.line ? '>' : ' ';
+    out.writeln('$marker ${'$number'.padLeft(4)} | ${lines[number - 1]}');
+  }
+  return out.toString();
+}

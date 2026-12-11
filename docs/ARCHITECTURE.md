@@ -204,10 +204,10 @@ and fake in tests. It is the one deliberate seam.
 
 | # | Gate | Runs when | Blocking | Mechanism |
 |---|---|---|---|---|
-| G0 | **guard** | always | yes | No changes to generated files, `pubspec.lock`, or files outside `scope.allow`; no new deps if denied. `git diff --name-only` vs globs |
+| G0 | **guard** | always | yes | No hand edits to generated files (a generated file may change only with its source `a.dart` ← `a.g.dart`, or with `build.yaml`), nothing outside `scope.allow`; when deps are denied, no new pubspec dependency and no `pubspec.lock` change. `git diff --name-status` + untracked files vs globs |
 | G1 | **codegen** | diff touches a file with a codegen annotation, a `part '*.g.dart'` directive, or `build.yaml` | yes | `codegen.command`; digest = first error block |
 | G2 | **format** | always | no (auto-fixed) | `dart format` on changed files |
-| G3 | **fix** | always | no (auto-fixed) | `dart fix --apply` scoped to changed files |
+| G3 | **fix** | always | no (auto-fixed) | `dart fix --apply <file>` once per changed file (the tool takes one path) |
 | G4 | **analyze** | always | yes | `dart analyze --format=machine`; errors + warnings fail; `deprecated_member_use*` on **changed lines** fail; pre-existing diagnostics are baselined at worktree creation as a multiset of `(file, code, message)` and cancelled out (S4: 10/10 vs 6/10 for line matching) |
 | G5 | **layers** | `layers` configured | yes | Import graph of changed files vs `may_import` |
 | G6 | **tests** | always | yes | Affected tests first (`testsFor` changed files + new tests), then full suite once affected tests pass. `--reporter json`; failing test rerun once for flake detection |
@@ -216,6 +216,8 @@ and fake in tests. It is the one deliberate seam.
 | G9 | **probes** | `probes` / `http_probes` non-empty | yes | CLI: run command, assert exit code / stdout. Server: start it (§3.11), wait for the port, send each request, assert status + JSON subset, fail on unhandled exceptions in server stderr, stop it. Each probe is criterion evidence for G7 |
 | G10 | **reuse** | new public declarations | no (warn → one repair round) | `similar()` against the pre-change index |
 | G11 | **style** (Flutter) | new code in non-theme files | no (warn) | AST checks: hard-coded `Color(0x…)`/`Colors.*`, literal `TextStyle(fontSize:)`, missing `const` constructors (if analyzer doesn't already lint it) |
+
+Runner rules (feat-009): after a blocking gate fails, every later gate is `skip`. G2/G3 detect what they rewrote by comparing file contents before and after (not by parsing the tool's summary) and `warn` with the file list. Generated files are never formatted or fixed.
 
 The G7 naming convention is how Ritual links criteria to evidence without an LLM.
 G8 mechanism (proven in spike S1): Ritual generates `test/ritual_sweep_test.dart` in the worktree. It
@@ -234,6 +236,7 @@ lib/features/profile/presentation/avatar.dart:42:7 error undefined_method 'pickI
 > 42 |       picker.pickImage(source: ImageSource.gallery);
 hint: package image_picker 1.1.2 (pubspec.lock). API source: read_package_uris package:image_picker/image_picker.dart
 ```
+(The `hint:` line for package APIs is not built yet; it comes with the repair loop.)
 Failure **fingerprint** = sorted set of `(gate, file, code|test-name)`. Used for no-progress detection.
 
 ### 3.9 Bundle — `.ritual/runs/<task>/<run-n>/`
