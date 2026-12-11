@@ -47,8 +47,8 @@
       "dependencies": [
         "feat-003"
       ],
-      "status": "not-started",
-      "evidence": ""
+      "status": "done",
+      "evidence": "2026-12-11: ./init.sh green (analyze clean, metrics 0, +61 tests). test/config_test.dart: 20 GWT tests (round trip of default and fully customized configs, golden YAML, 9 path-precise rejections, all-errors-reported, missing file, refuse-overwrite, diff). Planted bugs caught: reader ignoring run_usd (2 tests fail), list paths without [index] (3 tests fail). dart-review.sh: sections 1,4,6,7,10,14-16,19 clean; remaining hits reviewed as false positives/idiom."
     },
     {
       "id": "feat-006",

@@ -1,0 +1,150 @@
+import '../detect/detect.dart';
+
+/// Agent runners Ritual can drive; [id] is the ritual.yaml value.
+enum RunnerKind {
+  claudeCode('claude_code');
+
+  const RunnerKind(this.id);
+  final String id;
+}
+
+/// An architectural layer: files matching [paths] may import only the layers in [mayImport].
+class Layer {
+  const Layer({
+    required this.name,
+    required this.paths,
+    this.mayImport = const [],
+  });
+
+  final String name;
+
+  /// Path globs relative to the project root, e.g. `lib/features/*/domain/**`.
+  final List<String> paths;
+  final List<String> mayImport;
+
+  Map<String, Object?> toJson() => {
+    'name': name,
+    'paths': paths,
+    'may_import': mayImport,
+  };
+}
+
+/// One screen configuration the UI sweep (G8) reruns widget tests on, in logical pixels.
+class Surface {
+  const Surface({
+    required this.width,
+    required this.height,
+    this.textScale = 1.0,
+  });
+
+  final int width;
+  final int height;
+  final double textScale;
+
+  Map<String, Object?> toJson() => {
+    'width': width,
+    'height': height,
+    'text_scale': textScale,
+  };
+}
+
+class UiConfig {
+  const UiConfig({this.themeFiles = const [], this.surfaces = defaultSurfaces});
+
+  /// Narrow phone, narrow phone with large text, desktop (spike S1).
+  static const defaultSurfaces = [
+    Surface(width: 360, height: 640),
+    Surface(width: 360, height: 640, textScale: 2),
+    Surface(width: 1280, height: 800),
+  ];
+
+  /// Globs of files allowed to hold raw colors and text styles (style gate G11).
+  final List<String> themeFiles;
+  final List<Surface> surfaces;
+
+  Map<String, Object?> toJson() => {
+    'theme_files': themeFiles,
+    'sweep': {
+      'surfaces': [for (final surface in surfaces) surface.toJson()],
+    },
+  };
+}
+
+/// Limits for one `ritual run`; breaching any of them stops the run as `blocked`.
+class Budgets {
+  const Budgets({this.repairRounds = 4, this.runMinutes = 45, this.runUsd = 5});
+
+  final int repairRounds;
+  final int runMinutes;
+
+  /// Spend cap across all stages; each stage gets a share via `--max-budget-usd` (spike S3).
+  final double runUsd;
+
+  Map<String, Object?> toJson() => {
+    'repair_rounds': repairRounds,
+    'run_minutes': runMinutes,
+    'run_usd': runUsd,
+  };
+}
+
+class RunnerConfig {
+  const RunnerConfig({this.kind = RunnerKind.claudeCode, this.model});
+
+  final RunnerKind kind;
+
+  /// Model passed to the runner; null uses the runner's default.
+  final String? model;
+
+  Map<String, Object?> toJson() => {'kind': kind.id, 'model': model};
+}
+
+/// The project's `ritual.yaml`: human decisions only. Facts Ritual can detect (SDKs, frameworks,
+/// codegen builders, project kind) come from [detect] on every run and are never stored here.
+class RitualConfig {
+  const RitualConfig({
+    this.codegenCommand,
+    this.generatedGlobs = defaultGeneratedGlobs,
+    this.frameworkOverrides = const {},
+    this.layers = const [],
+    this.ui = const UiConfig(),
+    this.requireTestsForNewPublicApi = true,
+    this.budgets = const Budgets(),
+    this.runner = const RunnerConfig(),
+  });
+
+  static const version = 1;
+  static const fileName = 'ritual.yaml';
+  static const defaultGeneratedGlobs = [
+    '**/*.g.dart',
+    '**/*.freezed.dart',
+    '**/*.gr.dart',
+    '**/*.mocks.dart',
+  ];
+
+  /// Overrides the codegen command; null derives it from the profile (build_runner when detected).
+  final String? codegenCommand;
+  final List<String> generatedGlobs;
+
+  /// Settles ambiguous detection, e.g. a project depending on both riverpod and bloc.
+  final Map<FrameworkCategory, Framework> frameworkOverrides;
+  final List<Layer> layers;
+  final UiConfig ui;
+  final bool requireTestsForNewPublicApi;
+  final Budgets budgets;
+  final RunnerConfig runner;
+
+  Map<String, Object?> toJson() => {
+    'version': version,
+    'codegen': {'command': codegenCommand},
+    'generated_globs': generatedGlobs,
+    'frameworks': {
+      for (final MapEntry(:key, :value) in frameworkOverrides.entries)
+        key.name: value.id,
+    },
+    'layers': [for (final layer in layers) layer.toJson()],
+    'ui': ui.toJson(),
+    'tests': {'require_for_new_public_api': requireTestsForNewPublicApi},
+    'budgets': budgets.toJson(),
+    'runner': runner.toJson(),
+  };
+}

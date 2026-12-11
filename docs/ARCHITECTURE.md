@@ -82,13 +82,14 @@ needs the import graph); theme primitives with the style gate (feat-012).
 - Theme primitives: `ThemeData` construction sites, `ThemeExtension` subclasses, files named like tokens/colors/spacing.
 
 ### 3.3 Config — `ritual.yaml` (committed)
+Implemented in `lib/src/config/` (feat-005). **Decisions only**: anything Ritual can detect (SDK
+versions, FVM pin, project kind, frameworks, codegen builders, goldens) is re-read by `detect()` on
+every run, so a stored copy can never go stale. Every section is optional except `version`.
 ```yaml
 version: 1
-toolchain: { via: fvm, flutter: 3.50.2, dart: 3.14.2 }
-project: { kind: flutter_app, root: . }
-frameworks: { state: riverpod, routing: go_router, models: freezed }
-codegen: { enabled: true, command: "dart run build_runner build" }  # conflicting-outputs flag removed in build_runner 2.17 (S2)
+codegen: { command: null }        # override; null = derive from profile (build_runner build)
 generated_globs: ["**/*.g.dart", "**/*.freezed.dart", "**/*.gr.dart", "**/*.mocks.dart"]  # + per-framework globs, §3.11
+frameworks: { state: riverpod }   # overrides only, when detection is ambiguous
 layers:
   - { name: presentation, paths: ["lib/features/*/presentation/**"], may_import: [domain, core] }
   - { name: domain,       paths: ["lib/features/*/domain/**"],       may_import: [core] }
@@ -96,12 +97,16 @@ layers:
   - { name: core,         paths: ["lib/core/**"],                    may_import: [] }
 ui:
   theme_files: ["lib/core/theme/**"]
-  sweep: { sizes: [[360, 640], [768, 1024], [1280, 800]], text_scales: [1.0, 2.0] }
-tests: { require_for_new_public_api: true, goldens: false }
-budgets: { repair_rounds: 4, run_minutes: 45, run_tokens: 2_000_000 }
-runner: { kind: claude_code, model: default }
+  sweep: { surfaces: [{width: 360, height: 640, text_scale: 1.0}, {width: 360, height: 640, text_scale: 2.0}, {width: 1280, height: 800, text_scale: 1.0}] }
+tests: { require_for_new_public_api: true }
+budgets: { repair_rounds: 4, run_minutes: 45, run_usd: 5.0 }   # USD, matching the runner's --max-budget-usd
+runner: { kind: claude_code, model: null }                     # null = runner default
 ```
-Everything above is inferred except `layers` (confirmed by the user) and budgets (defaults).
+Validation reports **every** problem with its exact path (`layers[1].may_import[0]: unknown layer
+"domian"`): unknown keys (typos), wrong types, dangling `may_import`, duplicate layers, a framework
+in the wrong category, unsupported versions. `writeConfig` refuses to replace an existing file;
+`ritual init` shows `diffConfigs` (path-level changes) and asks first. Ritual writes the file with
+every string double-quoted and stable key order.
 
 ### 3.4 Index — `.ritual/index.json` (gitignored)
 - Built with `AnalysisContextCollection` over non-generated `.dart` files. Per file: content
