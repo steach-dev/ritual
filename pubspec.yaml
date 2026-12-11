@@ -1,0 +1,17 @@
+name: ritual
+description: AI development harness for Dart and Flutter with deterministic verification gates.
+version: 0.0.1
+publish_to: none
+
+environment:
+  sdk: ^3.9.0
+
+executables:
+  ritual:
+
+dependencies:
+  args: ^2.7.0
+
+dev_dependencies:
+  lints: ^6.0.0
+  test: ^1.26.0

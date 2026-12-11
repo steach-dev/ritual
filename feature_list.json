@@ -1,26 +1,241 @@
 {
   "features": [
-    {"id": "feat-001", "name": "Package skeleton", "description": "Dart package, bin/ritual.dart with subcommand stubs, analysis_options. Done: ./init.sh green and `dart run bin/ritual.dart --help` lists commands.", "dependencies": [], "status": "not-started", "evidence": ""},
-    {"id": "feat-002", "name": "Test fixtures", "description": "4 tiny real projects under test/fixtures (flutter_riverpod_app, flutter_bloc_app, dart_pkg, dart_cli) per PLAN §3.2. Done: each fixture's own tests pass via a test helper.", "dependencies": ["feat-001"], "status": "not-started", "evidence": ""},
-    {"id": "feat-003", "name": "Toolchain resolver + detector", "description": "FVM-aware SDK resolution and ProjectProfile detection (ARCHITECTURE §3.1-3.2). Done: profile golden tests pass for all 4 fixtures.", "dependencies": ["feat-001", "feat-002"], "status": "not-started", "evidence": ""},
-    {"id": "feat-004", "name": "Spikes S1-S4", "description": "Sweep feasibility, worktree cost, runner contract, baseline diagnostics (PLAN §2). Done: docs/spikes/*.md each with verdict + evidence; ARCHITECTURE updated for any fallback.", "dependencies": ["feat-002", "feat-003"], "status": "not-started", "evidence": ""},
-    {"id": "feat-005", "name": "ritual.yaml config", "description": "Schema, load/validate/write/diff (ARCHITECTURE §3.3). Done: round-trip tests; path-precise validation errors.", "dependencies": ["feat-003"], "status": "not-started", "evidence": ""},
-    {"id": "feat-006", "name": "Symbol index + import graph", "description": "Analyzer-based index with generated-file attribution, incremental updates, find/similar/importers/testsFor (ARCHITECTURE §3.4). Done: fixture tests; 2k-file perf meets PRD FR-5.", "dependencies": ["feat-003"], "status": "not-started", "evidence": ""},
-    {"id": "feat-007", "name": "ritual init", "description": "Detect, index, infer layers, one question batch, write config/.gitignore/baseline (ARCHITECTURE §4.1). Done: scripted-answer tests produce expected ritual.yaml per fixture; rerun shows diff without overwrite.", "dependencies": ["feat-005", "feat-006"], "status": "not-started", "evidence": ""},
-    {"id": "feat-008", "name": "Context packer + MCP server", "description": "Budgeted deterministic packs and `ritual mcp` tools (ARCHITECTURE §3.6, §3.10). Done: byte-identical determinism test, trimming test, zero generated files in packs, tools callable from an MCP test client.", "dependencies": ["feat-005", "feat-006"], "status": "not-started", "evidence": ""},
-    {"id": "feat-009", "name": "Gate framework + guard/format/fix/analyze", "description": "Gate runner, digests, baseline diagnostics; G0, G2, G3, G4. Done: seeded-defect fixtures produce expected verdict + digest snapshots.", "dependencies": ["feat-003", "feat-005", "feat-004"], "status": "not-started", "evidence": ""},
-    {"id": "feat-010", "name": "Codegen gate (G1)", "description": "Trigger detection and build_runner run. Done: freezed-field seed fails before G1, passes after; no-annotation change skips.", "dependencies": ["feat-009"], "status": "not-started", "evidence": ""},
-    {"id": "feat-011", "name": "Layers, tests, contract-coverage gates (G5-G7)", "description": "Import-graph layer check, affected-test selection, JSON reporter parsing, flake rerun, criterion-id mapping. Done: seeds for layer violation, failing test, flaky test, missing criterion test.", "dependencies": ["feat-009", "feat-006"], "status": "not-started", "evidence": ""},
-    {"id": "feat-012", "name": "Reuse + style gates (G10-G11) + `ritual verify`", "description": "Done: duplicate-widget and hard-coded-color seeds flagged; `ritual verify` prints gate table, non-zero exit on blocking failure.", "dependencies": ["feat-009", "feat-006"], "status": "not-started", "evidence": ""},
-    {"id": "feat-013", "name": "Task contract", "description": "Schema, validation, `ritual task new|check|revise` (ARCHITECTURE §3.5). Done: rejects untestable criteria and empty scope in tests.", "dependencies": ["feat-005", "feat-006"], "status": "not-started", "evidence": ""},
-    {"id": "feat-014", "name": "Agent runner", "description": "AgentRunner interface, ClaudeCodeRunner, FakeRunner. Done: S3 criteria hold; per-stage token usage recorded.", "dependencies": ["feat-004"], "status": "not-started", "evidence": ""},
-    {"id": "feat-015", "name": "Orchestrator", "description": "State machine, worktree, plan validation, repair loop, breakers, resume, abort (ARCHITECTURE §4.3). Done: all FakeRunner scenarios in PLAN §3.15 pass.", "dependencies": ["feat-008", "feat-011", "feat-013", "feat-014"], "status": "not-started", "evidence": ""},
-    {"id": "feat-016", "name": "Review stage", "description": "Findings schema, single repair round on blocking findings. Done: FakeRunner scenario + schema rejection test.", "dependencies": ["feat-015"], "status": "not-started", "evidence": ""},
-    {"id": "feat-017", "name": "Verification bundle", "description": "bundle.md + artifacts (ARCHITECTURE §3.9). Done: snapshot tests for green/blocked/aborted.", "dependencies": ["feat-015"], "status": "not-started", "evidence": ""},
-    {"id": "feat-018", "name": "Skills pack + selector", "description": "8 MVP skills with front matter, version-range selection, project overrides (ARCHITECTURE §6). Done: selector tests; size caps; every skill names `prevents`.", "dependencies": ["feat-008"], "status": "not-started", "evidence": ""},
-    {"id": "feat-019", "name": "Intake skill", "description": "ritual-intake skill wired to MCP tools (ARCHITECTURE §4.2). Done: manual fixture run yields a valid contract after one question batch.", "dependencies": ["feat-008", "feat-013", "feat-018"], "status": "not-started", "evidence": ""},
-    {"id": "feat-020", "name": "Eval suite", "description": "Repos, ~30 tasks with hidden tests, arms A/B/C, scorer, report (PLAN §4.2). Done: report shows PRD §7 metrics; keep/cut decisions recorded.", "dependencies": ["feat-015", "feat-016", "feat-017", "feat-018"], "status": "not-started", "evidence": ""},
-    {"id": "feat-021", "name": "UI sweep gate (G8) + a11y guidelines", "description": "Hardened from spike S1. Done: overflow seed caught at 360x640 @ text scale 2.0 and passes after fix.", "dependencies": ["feat-004", "feat-011"], "status": "not-started", "evidence": ""},
-    {"id": "feat-022", "name": "Live runtime gate (P1)", "description": "Via dart mcp-server launch_app/get_runtime_errors/widget_inspector/screenshots. Done: runtime-exception seed caught; screenshot in bundle.", "dependencies": ["feat-021", "feat-017"], "status": "not-started", "evidence": ""}
+    {
+      "id": "feat-001",
+      "name": "Package skeleton",
+      "description": "Dart package, bin/ritual.dart with subcommand stubs, analysis_options. Done: ./init.sh green and `dart run bin/ritual.dart --help` lists commands.",
+      "dependencies": [],
+      "status": "done",
+      "evidence": "2026-12-11: ./init.sh green (format 0 changed, analyze 'No issues found!', 2/2 tests pass). `dart run bin/ritual.dart --help` lists context, doctor, find, index, init, mcp, run, task, verify; stub `verify` exits 70."
+    },
+    {
+      "id": "feat-002",
+      "name": "Test fixtures",
+      "description": "4 tiny real projects under test/fixtures (flutter_riverpod_app, flutter_bloc_app, dart_pkg, dart_cli) per PLAN §3.2. Done: each fixture's own tests pass via a test helper.",
+      "dependencies": [
+        "feat-001"
+      ],
+      "status": "not-started",
+      "evidence": ""
+    },
+    {
+      "id": "feat-003",
+      "name": "Toolchain resolver + detector",
+      "description": "FVM-aware SDK resolution and ProjectProfile detection (ARCHITECTURE §3.1-3.2). Done: profile golden tests pass for all 4 fixtures.",
+      "dependencies": [
+        "feat-001",
+        "feat-002"
+      ],
+      "status": "not-started",
+      "evidence": ""
+    },
+    {
+      "id": "feat-004",
+      "name": "Spikes S1-S4",
+      "description": "Sweep feasibility, worktree cost, runner contract, baseline diagnostics (PLAN §2). Done: docs/spikes/*.md each with verdict + evidence; ARCHITECTURE updated for any fallback.",
+      "dependencies": [
+        "feat-002",
+        "feat-003"
+      ],
+      "status": "not-started",
+      "evidence": ""
+    },
+    {
+      "id": "feat-005",
+      "name": "ritual.yaml config",
+      "description": "Schema, load/validate/write/diff (ARCHITECTURE §3.3). Done: round-trip tests; path-precise validation errors.",
+      "dependencies": [
+        "feat-003"
+      ],
+      "status": "not-started",
+      "evidence": ""
+    },
+    {
+      "id": "feat-006",
+      "name": "Symbol index + import graph",
+      "description": "Analyzer-based index with generated-file attribution, incremental updates, find/similar/importers/testsFor (ARCHITECTURE §3.4). Done: fixture tests; 2k-file perf meets PRD FR-5.",
+      "dependencies": [
+        "feat-003"
+      ],
+      "status": "not-started",
+      "evidence": ""
+    },
+    {
+      "id": "feat-007",
+      "name": "ritual init",
+      "description": "Detect, index, infer layers, one question batch, write config/.gitignore/baseline (ARCHITECTURE §4.1). Done: scripted-answer tests produce expected ritual.yaml per fixture; rerun shows diff without overwrite.",
+      "dependencies": [
+        "feat-005",
+        "feat-006"
+      ],
+      "status": "not-started",
+      "evidence": ""
+    },
+    {
+      "id": "feat-008",
+      "name": "Context packer + MCP server",
+      "description": "Budgeted deterministic packs and `ritual mcp` tools (ARCHITECTURE §3.6, §3.10). Done: byte-identical determinism test, trimming test, zero generated files in packs, tools callable from an MCP test client.",
+      "dependencies": [
+        "feat-005",
+        "feat-006"
+      ],
+      "status": "not-started",
+      "evidence": ""
+    },
+    {
+      "id": "feat-009",
+      "name": "Gate framework + guard/format/fix/analyze",
+      "description": "Gate runner, digests, baseline diagnostics; G0, G2, G3, G4. Done: seeded-defect fixtures produce expected verdict + digest snapshots.",
+      "dependencies": [
+        "feat-003",
+        "feat-005",
+        "feat-004"
+      ],
+      "status": "not-started",
+      "evidence": ""
+    },
+    {
+      "id": "feat-010",
+      "name": "Codegen gate (G1)",
+      "description": "Trigger detection and build_runner run. Done: freezed-field seed fails before G1, passes after; no-annotation change skips.",
+      "dependencies": [
+        "feat-009"
+      ],
+      "status": "not-started",
+      "evidence": ""
+    },
+    {
+      "id": "feat-011",
+      "name": "Layers, tests, contract-coverage gates (G5-G7)",
+      "description": "Import-graph layer check, affected-test selection, JSON reporter parsing, flake rerun, criterion-id mapping. Done: seeds for layer violation, failing test, flaky test, missing criterion test.",
+      "dependencies": [
+        "feat-009",
+        "feat-006"
+      ],
+      "status": "not-started",
+      "evidence": ""
+    },
+    {
+      "id": "feat-012",
+      "name": "Reuse + style gates (G10-G11) + `ritual verify`",
+      "description": "Done: duplicate-widget and hard-coded-color seeds flagged; `ritual verify` prints gate table, non-zero exit on blocking failure.",
+      "dependencies": [
+        "feat-009",
+        "feat-006"
+      ],
+      "status": "not-started",
+      "evidence": ""
+    },
+    {
+      "id": "feat-013",
+      "name": "Task contract",
+      "description": "Schema, validation, `ritual task new|check|revise` (ARCHITECTURE §3.5). Done: rejects untestable criteria and empty scope in tests.",
+      "dependencies": [
+        "feat-005",
+        "feat-006"
+      ],
+      "status": "not-started",
+      "evidence": ""
+    },
+    {
+      "id": "feat-014",
+      "name": "Agent runner",
+      "description": "AgentRunner interface, ClaudeCodeRunner, FakeRunner. Done: S3 criteria hold; per-stage token usage recorded.",
+      "dependencies": [
+        "feat-004"
+      ],
+      "status": "not-started",
+      "evidence": ""
+    },
+    {
+      "id": "feat-015",
+      "name": "Orchestrator",
+      "description": "State machine, worktree, plan validation, repair loop, breakers, resume, abort (ARCHITECTURE §4.3). Done: all FakeRunner scenarios in PLAN §3.15 pass.",
+      "dependencies": [
+        "feat-008",
+        "feat-011",
+        "feat-013",
+        "feat-014"
+      ],
+      "status": "not-started",
+      "evidence": ""
+    },
+    {
+      "id": "feat-016",
+      "name": "Review stage",
+      "description": "Findings schema, single repair round on blocking findings. Done: FakeRunner scenario + schema rejection test.",
+      "dependencies": [
+        "feat-015"
+      ],
+      "status": "not-started",
+      "evidence": ""
+    },
+    {
+      "id": "feat-017",
+      "name": "Verification bundle",
+      "description": "bundle.md + artifacts (ARCHITECTURE §3.9). Done: snapshot tests for green/blocked/aborted.",
+      "dependencies": [
+        "feat-015"
+      ],
+      "status": "not-started",
+      "evidence": ""
+    },
+    {
+      "id": "feat-018",
+      "name": "Skills pack + selector",
+      "description": "8 MVP skills with front matter, version-range selection, project overrides (ARCHITECTURE §6). Done: selector tests; size caps; every skill names `prevents`.",
+      "dependencies": [
+        "feat-008"
+      ],
+      "status": "not-started",
+      "evidence": ""
+    },
+    {
+      "id": "feat-019",
+      "name": "Intake skill",
+      "description": "ritual-intake skill wired to MCP tools (ARCHITECTURE §4.2). Done: manual fixture run yields a valid contract after one question batch.",
+      "dependencies": [
+        "feat-008",
+        "feat-013",
+        "feat-018"
+      ],
+      "status": "not-started",
+      "evidence": ""
+    },
+    {
+      "id": "feat-020",
+      "name": "Eval suite",
+      "description": "Repos, ~30 tasks with hidden tests, arms A/B/C, scorer, report (PLAN §4.2). Done: report shows PRD §7 metrics; keep/cut decisions recorded.",
+      "dependencies": [
+        "feat-015",
+        "feat-016",
+        "feat-017",
+        "feat-018"
+      ],
+      "status": "not-started",
+      "evidence": ""
+    },
+    {
+      "id": "feat-021",
+      "name": "UI sweep gate (G8) + a11y guidelines",
+      "description": "Hardened from spike S1. Done: overflow seed caught at 360x640 @ text scale 2.0 and passes after fix.",
+      "dependencies": [
+        "feat-004",
+        "feat-011"
+      ],
+      "status": "not-started",
+      "evidence": ""
+    },
+    {
+      "id": "feat-022",
+      "name": "Live runtime gate (P1)",
+      "description": "Via dart mcp-server launch_app/get_runtime_errors/widget_inspector/screenshots. Done: runtime-exception seed caught; screenshot in bundle.",
+      "dependencies": [
+        "feat-021",
+        "feat-017"
+      ],
+      "status": "not-started",
+      "evidence": ""
+    }
   ]
 }
