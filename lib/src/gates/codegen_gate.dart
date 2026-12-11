@@ -4,11 +4,12 @@ import 'package:glob/glob.dart';
 import 'package:path/path.dart' as p;
 import 'package:ritual/src/config/config.dart';
 import 'package:ritual/src/detect/detect.dart';
+import 'package:ritual/src/gates/changes.dart';
 import 'package:ritual/src/gates/gate.dart';
 import 'package:ritual/src/toolchain/toolchain.dart';
 
-/// The project's codegen command: the configured override, else build_runner when the profile
-/// uses it, else null (no codegen).
+/// The project's codegen command: the configured override, else `dart_frog build` for Dart Frog
+/// (its route graph is generated), else build_runner when the profile uses it, else null.
 List<String>? codegenCommand(
   ProjectProfile profile,
   RitualConfig config,
@@ -18,6 +19,7 @@ List<String>? codegenCommand(
   if (override != null && override.isNotEmpty) {
     return override.split(RegExp(r'\s+'));
   }
+  if (profile.usesDartFrog) return ['dart_frog', 'build'];
   if (!profile.usesCodegen) return null;
   return [...toolchain.dart, 'run', 'build_runner', 'build'];
 }
@@ -42,11 +44,22 @@ class CodegenGate implements Gate {
     if (!_touchesCodegen(context)) {
       return GateResult(id, Verdict.skip, detail: 'no change touches codegen');
     }
-    final result = await Process.run(
-      command.first,
-      command.skip(1).toList(),
-      workingDirectory: context.root.path,
-    );
+    final ProcessResult result;
+    try {
+      result = await Process.run(
+        command.first,
+        command.skip(1).toList(),
+        workingDirectory: context.root.path,
+      );
+    } on ProcessException catch (error) {
+      return GateResult(
+        id,
+        Verdict.fail,
+        detail:
+            'GATE codegen FAILED: could not start ${command.first} (${error.message.trim()})',
+        failures: [(gate: id, file: command.first, code: _failureCode)],
+      );
+    }
     if (result.exitCode == 0) return GateResult(id, Verdict.pass);
     final errors = _errorBlocks('${result.stdout}\n${result.stderr}');
     return GateResult(
@@ -77,6 +90,13 @@ final _directive = RegExp(
 /// file); add an annotation scan when a fixture needs it.
 bool _touchesCodegen(GateContext context) {
   if (context.changes.paths.contains('build.yaml')) return true;
+  // Dart Frog regenerates its route graph when a route file appears or disappears.
+  if (context.changes.files.any(
+    (file) =>
+        file.path.startsWith('routes/') && file.kind != ChangeKind.modified,
+  )) {
+    return true;
+  }
   final generated = [
     for (final glob in context.config.generatedGlobs) Glob(glob),
   ];

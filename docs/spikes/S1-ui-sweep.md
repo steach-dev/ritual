@@ -45,5 +45,9 @@ void main() {
 
 ## Open for feat-021
 - Images exist only for tests that call `matchesGoldenFile`. Capturing every swept test needs a
-  capture hook (e.g. `addTearDown` + `tester.runAsync` on the root render object) — not yet proven.
-- a11y guidelines (`meetsGuideline`) inside the sweep — not yet tried.
+  capture hook (e.g. `addTearDown` + `tester.runAsync` on the root render object) — not yet proven
+  (moves to the bundle, feat-017).
+- a11y guidelines inside the sweep — **done in feat-021**: a `AutomatedTestWidgetsFlutterBinding`
+  subclass wraps each widget test's body in `runTest` and evaluates the tap-target, label and
+  contrast guidelines while the tree is mounted; they only read `tester.binding`, so a stand-in
+  tester is enough. An unlabeled `GestureDetector` fails at every surface.

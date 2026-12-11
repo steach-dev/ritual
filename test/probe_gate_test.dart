@@ -1,0 +1,179 @@
+@Tags(['slow'])
+library;
+
+import 'dart:io';
+
+import 'package:ritual/src/contract/contract.dart';
+import 'package:ritual/src/detect/detect.dart';
+import 'package:ritual/src/gates/analyze_gate.dart';
+import 'package:ritual/src/gates/gate.dart';
+import 'package:ritual/src/gates/probe_gate.dart';
+import 'package:test/test.dart';
+
+import 'helpers/fixtures.dart';
+import 'helpers/git_project.dart';
+import 'helpers/temp_dir.dart';
+
+const _app = 'lib/app.dart';
+const _todoResponse = """      return Response.ok(
+        jsonEncode({'id': int.parse(id), 'title': 'Todo \$id', 'done': false}),""";
+
+const _getTodo = HttpProbe(
+  method: HttpMethod.get,
+  path: '/todos/1',
+  status: 200,
+  criterion: 'A1',
+  jsonSubset: {'id': 1, 'done': false},
+);
+
+Future<GateResult> _probe(
+  Directory root, {
+  List<CommandProbe> probes = const [],
+  List<HttpProbe> httpProbes = const [],
+}) async {
+  final results = await runGatesAt(root, [
+    ProbesGate(detect(root), probes, httpProbes),
+  ], baseline: AnalyzerBaseline.empty);
+  return results.single;
+}
+
+/// Replaces the todo handler's response in the Shelf fixture with [replacement].
+void _seedHandler(Directory root, String replacement) => writeFile(
+  root,
+  _app,
+  readFile(root, _app).replaceFirst(_todoResponse, replacement),
+);
+
+void main() {
+  group('Given a resolved, committed copy of the Shelf fixture', () {
+    final project = tempDirPerTest('ritual_probe_shelf_');
+    setUp(() async {
+      copyFixture('shelf_server', project());
+      await resolveAndCommit(project());
+    });
+
+    group('When a probe asks for a todo the handler serves', () {
+      late GateResult result;
+      setUp(
+        () async => result = await _probe(project(), httpProbes: [_getTodo]),
+      );
+
+      test('Then G9 passes', () {
+        expect(result.verdict, Verdict.pass, reason: result.detail);
+      });
+    });
+
+    group('When the handler is seeded to answer 404', () {
+      late GateResult result;
+      setUp(() async {
+        _seedHandler(
+          project(),
+          '      return Response.notFound(\n        null,',
+        );
+        result = await _probe(project(), httpProbes: [_getTodo]);
+      });
+
+      test('Then G9 fails on the status', () {
+        expect(
+          result.detail,
+          contains('- A1 (GET /todos/1): status 404, expected 200'),
+        );
+      });
+
+      test('Then the server log is in the digest', () {
+        expect(result.detail, contains('[404] /todos/1'));
+      });
+    });
+
+    group('When the handler is seeded to throw', () {
+      late GateResult result;
+      setUp(() async {
+        _seedHandler(
+          project(),
+          "      throw StateError('seeded');\n      return Response.ok(\n        '',",
+        );
+        result = await _probe(project(), httpProbes: [_getTodo]);
+      });
+
+      test('Then G9 reports the uncaught server error', () {
+        expect(
+          result.failures.map((failure) => failure.code),
+          contains(ProbeIssue.serverError.code),
+        );
+      });
+
+      test("Then the handler's exception is in the digest", () {
+        expect(result.detail, contains('Bad state: seeded'));
+      });
+    });
+
+    group('When a probe expects a different JSON body', () {
+      late GateResult result;
+      setUp(
+        () async => result = await _probe(
+          project(),
+          httpProbes: const [
+            HttpProbe(
+              method: HttpMethod.get,
+              path: '/todos/1',
+              status: 200,
+              jsonSubset: {'done': true},
+            ),
+          ],
+        ),
+      );
+
+      test('Then G9 fails on the JSON', () {
+        expect(result.failures.single.code, ProbeIssue.jsonMismatch.code);
+      });
+    });
+  });
+
+  group('Given a resolved, committed copy of the CLI fixture', () {
+    final project = tempDirPerTest('ritual_probe_cli_');
+    setUp(() async {
+      copyFixture('dart_cli', project());
+      await resolveAndCommit(project());
+    });
+
+    group('When a probe expects success from the CLI run without a name', () {
+      late GateResult result;
+      setUp(
+        () async => result = await _probe(
+          project(),
+          probes: const [
+            CommandProbe(run: 'dart run bin/greet.dart', exitCode: 0),
+          ],
+        ),
+      );
+
+      test('Then G9 fails on the exit code', () {
+        expect(
+          result.detail,
+          contains('- dart run bin/greet.dart: exit 64, expected 0'),
+        );
+      });
+    });
+
+    group('When a probe greets a name', () {
+      late GateResult result;
+      setUp(
+        () async => result = await _probe(
+          project(),
+          probes: const [
+            CommandProbe(
+              run: 'dart run bin/greet.dart Ada',
+              criterion: 'A1',
+              exitCode: 0,
+              stdoutContains: 'Hello, Ada!',
+            ),
+          ],
+        ),
+      );
+
+      test('Then G9 passes', () {
+        expect(result.verdict, Verdict.pass, reason: result.detail);
+      });
+    });
+  });
+}

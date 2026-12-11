@@ -161,6 +161,9 @@ class ProjectProfile {
   bool get usesFlutter =>
       kind == ProjectKind.flutterApp || kind == ProjectKind.flutterPackage;
 
+  bool get usesDartFrog =>
+      frameworks[FrameworkCategory.server] == Framework.dartFrog;
+
   bool get usesCodegen =>
       packages.containsKey('build_runner') && builders.isNotEmpty;
 

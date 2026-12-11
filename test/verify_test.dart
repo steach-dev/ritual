@@ -22,6 +22,21 @@ scope:
 gates: [guard, format]
 ''';
 
+const _probeContract = '''
+id: smoke
+kind: fix
+goal: The smoke command succeeds.
+acceptance:
+  - id: A1
+    text: The smoke command exits 0.
+    verify: probe
+scope:
+  allow: ["lib/**"]
+probes:
+  - {run: "exit 3", criterion: A1, exit: 0}
+gates: [probes]
+''';
+
 typedef _Run = ({int exitCode, String out});
 
 Future<_Run> _verify(String root, [List<String> extra = const []]) async {
@@ -98,5 +113,21 @@ void main() {
         });
       },
     );
+
+    group('When verify runs for a task whose probe exits non-zero', () {
+      late _Run run;
+      setUp(() async {
+        writeFile(
+          project(),
+          '.ritual/tasks/smoke/contract.yaml',
+          _probeContract,
+        );
+        run = await _verify(project().path, ['--task', 'smoke']);
+      });
+
+      test('Then the probes gate fails in the table', () {
+        expect(run.out, contains('G9  probes   fail'));
+      });
+    });
   });
 }

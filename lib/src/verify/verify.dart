@@ -10,8 +10,10 @@ import 'package:ritual/src/gates/codegen_gate.dart';
 import 'package:ritual/src/gates/gate.dart';
 import 'package:ritual/src/gates/guard_gate.dart';
 import 'package:ritual/src/gates/layers_gate.dart';
+import 'package:ritual/src/gates/probe_gate.dart';
 import 'package:ritual/src/gates/review_gates.dart';
 import 'package:ritual/src/gates/rewrite_gates.dart';
+import 'package:ritual/src/gates/sweep_gate.dart';
 import 'package:ritual/src/gates/test_gates.dart';
 import 'package:ritual/src/project.dart';
 import 'package:ritual/src/toolchain/toolchain.dart';
@@ -116,6 +118,17 @@ List<Gate> _gates(
     const LayersGate(),
     TestsGate(TestRunner.of(project.profile), report),
     ContractGate(contract?.acceptance ?? const [], report),
+    SweepGate(
+      project.profile,
+      contract?.uiTargets ?? const [],
+      contract?.acceptance ?? const [],
+      report,
+    ),
+    ProbesGate(
+      project.profile,
+      contract?.probes ?? const [],
+      contract?.httpProbes ?? const [],
+    ),
     ReuseGate(catalog),
     StyleGate(project.profile, catalog),
   ];

@@ -132,4 +132,77 @@ void main() {
       });
     });
   });
+
+  group('Given a committed minimal Dart Frog project', () {
+    final project = tempDirPerTest('ritual_codegen_frog_');
+    setUp(() async {
+      writeDartFrogProject(project());
+      await commitAll(project());
+    });
+
+    group('When its codegen command is resolved', () {
+      late List<String>? command;
+      setUp(
+        () => command = codegenCommand(
+          detect(project()),
+          const RitualConfig(),
+          Toolchain(),
+        ),
+      );
+
+      test('Then it is dart_frog build, which regenerates the route graph', () {
+        expect(command, ['dart_frog', 'build']);
+      });
+    });
+
+    group('When a route file is added', () {
+      late GateResult result;
+      setUp(() async {
+        writeFile(project(), 'routes/todos.dart', _route);
+        result = (await runGatesAt(project(), [
+          const CodegenGate(['dart', '--version']),
+        ], baseline: AnalyzerBaseline.empty)).single;
+      });
+
+      test('Then codegen runs', () {
+        expect(result.verdict, Verdict.pass, reason: result.detail);
+      });
+    });
+
+    group('When a route is added but the codegen tool is not installed', () {
+      late GateResult result;
+      setUp(() async {
+        writeFile(project(), 'routes/todos.dart', _route);
+        result = (await runGatesAt(project(), [
+          const CodegenGate(['ritual-missing-tool', 'build']),
+        ], baseline: AnalyzerBaseline.empty)).single;
+      });
+
+      test('Then G1 fails naming the command it could not start', () {
+        expect(
+          result.detail,
+          startsWith(
+            'GATE codegen FAILED: could not start ritual-missing-tool',
+          ),
+        );
+      });
+    });
+
+    group('When an existing route file is only edited', () {
+      late GateResult result;
+      setUp(() async {
+        writeFile(project(), 'routes/index.dart', '$_route// edited\n');
+        result = (await runGatesAt(project(), [
+          const CodegenGate(['dart', '--version']),
+        ], baseline: AnalyzerBaseline.empty)).single;
+      });
+
+      test('Then codegen is skipped: the route graph is unchanged', () {
+        expect(result.verdict, Verdict.skip);
+      });
+    });
+  });
 }
+
+const _route =
+    "Response onRequest(RequestContext context) => Response(body: 'hi');\n";

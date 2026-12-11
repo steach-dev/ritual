@@ -3,7 +3,7 @@
 ## Current State
 - Last updated: 2026-12-11
 - Phase: implementation started (M0)
-- Active feature: none. feat-013 and feat-012 done together (user asked for two features this round).
+- Active features (user asked for two at once): feat-021 done; feat-023 in progress, blocked on the Dart Frog fixture (installing dart_frog_cli was denied by the session's permission classifier; needs the user's OK).
 
 ## Done
 - Harness: AGENTS.md, CLAUDE.md, init.sh, feature_list.json, progress.md
@@ -15,6 +15,8 @@
 - feat-006 index: syntactic symbol index + import graph (`.ritual/index.json`), widget/provider kinds, generated-part attribution, hash-incremental, find/similar/importers/testsFor; `ritual index`, `ritual find`. 2k files: 0.24 s cold, 0.11 s incremental (FR-5: 60 s / 5 s)
 - feat-008 context + MCP: `ritual context` (deterministic budgeted pack: goal, rules + AGENTS.md/CLAUDE.md, related files, 1-hop signatures, reuse candidates; trimmed from the bottom) and `ritual mcp` (dart_mcp; tools find/similar/context/conventions/dependents); `openProject` shared by all commands; init offers the AGENTS.md Ritual section; lib uses package imports only (lint)
 - feat-013 task contract: `Contract` model + `parseContract` (shape, every error at its path) + `checkContract` (untestable criteria, probe links, scope folders, UI targets); `ritual task new|check|revise`; MCP `ritual_contract_check`; `TaskScope` shared with G0; YAML node/writer moved to lib/src/yaml/yaml_doc.dart (config and contract share it)
+- feat-021 G8 sweep: generated wrapper (imports the swept test files, reruns each `main()` per surface, Roboto/MaterialIcons + pubspec fonts, golden comparator replaced), a11y guidelines through a binding subclass, overflow/accessibility/test_failed codes; test prints now part of each failing test's error (G6 digests too)
+- feat-023 (partial) G9 probes: command probes, Shelf/Dart Frog server lifecycle (free port, `PORT`, 60 s start, SIGTERM→SIGKILL), status + JSON subset, uncaught-error log scan, log tail in the digest; Dart Frog codegen trigger + generated globs; G1 reports a codegen tool that can't start
 - feat-012 G10 reuse (new declarations vs base, `similar()` matches, design-system components first) + G11 style (literal colors/font sizes and wrapped widgets on added lines, theme/design-system files exempt, Mix-aware advice); `ritual verify` (gate table, exit 1 when blocked, base-worktree analyzer baseline, `--task` contract scope/criteria/gates); MCP `ritual_verify`; ChangeSet leaves out `.ritual/`
 - feat-027 design systems: `FrameworkCategory.design` (mix, forui, shad/shadcn_ui, shadcn_flutter, moon_design, fluent_ui, macos_ui); profile `local_packages` (path deps + workspace members) indexed as project code with package-import resolution; parser records `builds` and `token` symbols (index format 2); `ui.design_system` config; `DesignCatalog` (components, tokens, wrap map, rules) in the pack and `ritual_conventions`; init proposes in-house (local package or lib/ folder) over known packages, one yes/no question. Fixtures flutter_design_system_app + flutter_mix_app
 - feat-011 G5 layers (LayerMap over the current index, changed files only), G6 tests (`--reporter json` parser, affected tests then full suite, ≤ 5 failing tests rerun by name: pass on rerun = flaky warn), G7 contract coverage (criterion id at the start of a test name, flaky evidence rejected; shared `TestReport`); `Criterion`/`CriterionCheck` in lib/src/contract (feat-013 builds on them); GateContext gains the parser + `currentIndex()`
@@ -36,6 +38,7 @@
 4. Design systems added to the plan (PRD P-8, ARCHITECTURE §3.12, feat-027 before feat-012): known packages (Mix 2, forui, shadcn_ui, …) and in-house component packages; G11 becomes design-system aware. Material/Cupertino are now also standalone packages (`material_ui`/`cupertino_ui`) and count as the baseline.
 
 ## Blockers / Risks
+- feat-023: the dart_frog_server fixture needs `dart pub global activate dart_frog_cli` and the dart_frog package fetched once from pub.dev; the install was denied by the auto-mode permission classifier. Shelf, CLI probes, Dart Frog detection, codegen and globs are built and tested; Dart Frog's live G9 run is not.
 - Research findings not received yet; [R] assumptions are unconfirmed (incl. A2b: Serverpod share).
 - This machine: `~/.fvmrc` pins Flutter 3.44.0 (not set up) for everything under ~; `fvm flutter` would fail on the fixtures (need >=3.47). init.sh uses PATH flutter 3.50.2. User's call whether to change the pin.
 - dart-review.sh copies only lib/bin/test, so fixture-based tests fail inside its copy (tool limitation, not a defect).

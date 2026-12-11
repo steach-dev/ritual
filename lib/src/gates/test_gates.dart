@@ -43,9 +43,12 @@ List<TestOutcome> parseTestEvents(String output, Directory root) {
   final names = <int, ({String name, int suite})>{};
   final errors = <int, StringBuffer>{};
   final outcomes = <TestOutcome>[];
-  for (final line in output.split('\n')) {
-    if (!line.startsWith('{')) continue;
-    switch (jsonDecode(line)) {
+  for (final line in output.split('\n').where((line) => line.startsWith('{'))) {
+    final event = jsonDecode(line);
+    if (_message(event) case (:final id, :final text)) {
+      (errors[id] ??= StringBuffer()).writeln(text);
+    }
+    switch (event) {
       case {
         'type': 'suite',
         'suite': {'id': final int id, 'path': final String path},
@@ -61,12 +64,6 @@ List<TestOutcome> parseTestEvents(String output, Directory root) {
       }:
         names[id] = (name: name, suite: suite);
       case {
-        'type': 'error',
-        'testID': final int id,
-        'error': final String error,
-      }:
-        (errors[id] ??= StringBuffer()).writeln(error);
-      case {
             'type': 'testDone',
             'testID': final int id,
             'result': final String result,
@@ -74,20 +71,32 @@ List<TestOutcome> parseTestEvents(String output, Directory root) {
             'skipped': final bool skipped,
           }
           when !skipped && !(hidden && result == 'success'):
-        final test = names[id];
-        if (test == null) continue;
-        outcomes.add(
-          TestOutcome(
-            name: test.name,
-            file: suites[test.suite] ?? '',
-            passed: result == 'success',
-            error: errors[id]?.toString().trim() ?? '',
-          ),
-        );
+        if (names[id] case (:final name, :final suite)) {
+          outcomes.add(
+            TestOutcome(
+              name: name,
+              file: suites[suite] ?? '',
+              passed: result == 'success',
+              error: '${errors[id] ?? ''}'.trim(),
+            ),
+          );
+        }
     }
   }
   return outcomes;
 }
+
+/// A test's error, or its printed output: Flutter prints the exception (overflow, failed
+/// expectation) before the error event, which only says "see the logs above".
+({int id, String text})? _message(Object? event) => switch (event) {
+  {'type': 'error', 'testID': final int id, 'error': final String text} ||
+  {
+    'type': 'print',
+    'testID': final int id,
+    'message': final String text,
+  } => (id: id, text: text),
+  _ => null,
+};
 
 String _relative(String path, Directory root) {
   final absolute = p.isAbsolute(path) ? path : p.join(root.path, path);
@@ -277,10 +286,18 @@ class ContractGate implements Gate {
   }
 }
 
-ContractGap? _gap(Criterion criterion, List<TestOutcome> outcomes) {
-  // The id starts the test's own name, which follows its group names in the full name.
+/// The tests that are evidence for [criterion]: its id starts the test's own name, which
+/// follows its group names in the full name.
+Iterable<TestOutcome> criterionTests(
+  Criterion criterion,
+  List<TestOutcome> outcomes,
+) {
   final named = RegExp('(^| )${RegExp.escape(criterion.id)}:');
-  final tests = outcomes.where((test) => named.hasMatch(test.name));
+  return outcomes.where((test) => named.hasMatch(test.name));
+}
+
+ContractGap? _gap(Criterion criterion, List<TestOutcome> outcomes) {
+  final tests = criterionTests(criterion, outcomes);
   if (tests.isEmpty) return ContractGap.noTest;
   return tests.every((test) => test.passed) ? null : ContractGap.testFailed;
 }

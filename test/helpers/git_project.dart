@@ -9,6 +9,20 @@ import 'package:ritual/src/gates/gate.dart';
 import 'package:ritual/src/index/file_parser.dart';
 import 'package:ritual/src/toolchain/toolchain.dart';
 
+/// A Dart Frog project at its smallest: the dependency and one route.
+void writeDartFrogProject(Directory root) {
+  writeFile(
+    root,
+    'pubspec.yaml',
+    'name: frog\nenvironment:\n  sdk: ^3.9.0\ndependencies:\n  dart_frog: ^1.1.0\n',
+  );
+  writeFile(
+    root,
+    'routes/index.dart',
+    "Response onRequest(RequestContext context) => Response(body: 'hi');\n",
+  );
+}
+
 /// Writes [content] to [path] under [root], creating folders.
 void writeFile(Directory root, String path, String content) {
   final file = File('${root.path}/$path');
