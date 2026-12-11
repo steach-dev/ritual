@@ -254,6 +254,162 @@ void main() {
       });
     });
   });
+
+  group('Given a Flutter module pubspec (add-to-app)', () {
+    final project = _givenProject(
+      'name: mod\ndependencies:\n  flutter:\n    sdk: flutter\n'
+      'flutter:\n  module:\n    androidX: true\n',
+    );
+    group('When it is detected', () {
+      final profile = _whenDetected(project);
+
+      test('Then it has the add_to_app trait', () {
+        expect(profile().traits, [ProjectTrait.addToApp]);
+      });
+    });
+  });
+
+  group('Given a FlutterFlow export', () {
+    final project = _givenProject(
+      'name: ff\ndependencies:\n  flutter:\n    sdk: flutter\n',
+      files: ['lib/main.dart', 'lib/flutter_flow/flutter_flow_theme.dart'],
+    );
+    group('When it is detected', () {
+      final profile = _whenDetected(project);
+
+      test('Then it has the flutterflow_export trait', () {
+        expect(profile().traits, [ProjectTrait.flutterFlowExport]);
+      });
+    });
+  });
+
+  for (final (description, pubspec, files, publishable) in [
+    (
+      'a versioned pure Dart package',
+      'name: pkg\nversion: 1.0.0\n',
+      <String>[],
+      true,
+    ),
+    (
+      'a versioned package with publish_to: none',
+      'name: pkg\nversion: 1.0.0\npublish_to: none\n',
+      <String>[],
+      false,
+    ),
+    (
+      'a versioned Flutter app',
+      'name: app\nversion: 1.0.0\ndependencies:\n  flutter:\n    sdk: flutter\n',
+      ['lib/main.dart'],
+      false,
+    ),
+  ]) {
+    group('Given $description', () {
+      final project = _givenProject(pubspec, files: files);
+      group('When it is detected', () {
+        final profile = _whenDetected(project);
+
+        test('Then publishable is $publishable', () {
+          expect(
+            profile().traits.contains(ProjectTrait.publishable),
+            publishable,
+          );
+        });
+      });
+    });
+  }
+
+  group(
+    'Given provider with lib/ui and lib/data/repositories (Flutter MVVM)',
+    () {
+      final project = _givenProject(
+        'name: app\ndependencies:\n  flutter:\n    sdk: flutter\n  provider: ^6.0.0\n',
+        files: [
+          'lib/main.dart',
+          'lib/ui/home.dart',
+          'lib/data/repositories/repo.dart',
+        ],
+      );
+      group('When it is detected', () {
+        final profile = _whenDetected(project);
+
+        test('Then it has the official_mvvm trait', () {
+          expect(profile().traits, [ProjectTrait.officialMvvm]);
+        });
+      });
+    },
+  );
+
+  group('Given provider without the MVVM folders', () {
+    final project = _givenProject(
+      'name: app\ndependencies:\n  flutter:\n    sdk: flutter\n  provider: ^6.0.0\n',
+      files: ['lib/main.dart'],
+    );
+    group('When it is detected', () {
+      final profile = _whenDetected(project);
+
+      test('Then it has no official_mvvm trait', () {
+        expect(profile().traits, isEmpty);
+      });
+    });
+  });
+
+  for (final (constraint, traits) in [
+    ('>=2.10.0 <3.0.0', [ProjectTrait.preNullSafety]),
+    ('>=2.12.0 <3.0.0', [ProjectTrait.legacyDart2]),
+    ('^2.19.0', [ProjectTrait.legacyDart2]),
+    ('^3.0.0', <ProjectTrait>[]),
+  ]) {
+    group('Given environment sdk "$constraint"', () {
+      final project = _givenProject(
+        'name: pkg\nenvironment:\n  sdk: "$constraint"\n',
+      );
+      group('When it is detected', () {
+        final profile = _whenDetected(project);
+
+        test('Then the language-version traits are $traits', () {
+          expect(profile().traits, traits);
+        });
+      });
+    });
+  }
+
+  group('Given a Flutter app with android and ios folders', () {
+    final project = _givenProject(
+      'name: app\ndependencies:\n  flutter:\n    sdk: flutter\n',
+      files: ['lib/main.dart', 'android/build.gradle', 'ios/Podfile'],
+    );
+    group('When it is detected', () {
+      final profile = _whenDetected(project);
+
+      test('Then its platforms are android and ios', () {
+        expect(profile().platforms, [AppPlatform.android, AppPlatform.ios]);
+      });
+    });
+  });
+
+  group('Given a pure Dart package with a web folder', () {
+    final project = _givenProject('name: pkg\n', files: ['web/index.html']);
+    group('When it is detected', () {
+      final profile = _whenDetected(project);
+
+      test('Then it has no Flutter platforms', () {
+        expect(profile().platforms, isEmpty);
+      });
+    });
+  });
+
+  group('Given flutter_redux as the only state dependency', () {
+    final project = _givenProject(
+      'name: app\ndependencies:\n  flutter_redux: ^0.10.0\n',
+    );
+    group('When it is detected', () {
+      final profile = _whenDetected(project);
+
+      test('Then the state framework is redux', () {
+        expect(profile().frameworks[FrameworkCategory.state], Framework.redux);
+      });
+    });
+  });
 }
 
 /// Given-step: a temp project holding [pubspec] and empty [files], rebuilt for every test.

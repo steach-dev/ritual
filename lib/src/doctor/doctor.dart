@@ -20,7 +20,8 @@ class DoctorReport {
   /// Null for pure Dart projects: Flutter is not queried for them.
   final String? flutterVersion;
 
-  /// SDK constraint violations from pubspec `environment:` and pubspec.lock `sdks:`.
+  /// SDK constraint violations from pubspec `environment:` and pubspec.lock `sdks:`, and
+  /// projects Ritual can't work on.
   final List<String> problems;
 
   bool get healthy => problems.isEmpty;
@@ -60,6 +61,9 @@ Future<DoctorReport> diagnose(Directory root, Toolchain toolchain) async {
           profile.environment.flutter,
           profile.lockSdks.flutter,
         ]),
+      if (profile.traits.contains(ProjectTrait.preNullSafety))
+        'Language version below 2.12 (pre-null-safety): current Dart SDKs '
+            'cannot compile it. Migrate with `dart migrate` on Dart 2.19, then retry.',
     ],
   );
 }

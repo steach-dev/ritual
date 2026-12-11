@@ -78,6 +78,29 @@ void main() {
       });
     });
   });
+
+  group('Given a pre-null-safety package and a current toolchain', () {
+    final project = tempDirPerTest('ritual_doctor_');
+    setUp(
+      () => File('${project().path}/pubspec.yaml').writeAsStringSync(
+        'name: old\nenvironment:\n  sdk: ">=2.10.0 <3.0.0"\n',
+      ),
+    );
+
+    group('When it is diagnosed', () {
+      late DoctorReport report;
+      setUp(
+        () async => report = await diagnose(
+          project(),
+          _ReportingToolchain(dart: '3.14.2'),
+        ),
+      );
+
+      test('Then it is reported as unsupported with a migration path', () {
+        expect(report.problems, anyElement(contains('dart migrate')));
+      });
+    });
+  });
 }
 
 /// A toolchain that reports fixed versions instead of running dart/fvm.

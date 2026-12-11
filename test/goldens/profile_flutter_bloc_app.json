@@ -27,6 +27,8 @@
     "package:flutter_lints/flutter.yaml"
   ],
   "workspace": [],
+  "platforms": [],
+  "traits": [],
   "packages": {
     "flutter_bloc": "9.1.3",
     "flutter_lints": "6.0.0",

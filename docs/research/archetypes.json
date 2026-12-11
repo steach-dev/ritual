@@ -1,0 +1,695 @@
+{
+    "schema_version": "3.0",
+    "domain": "Flutter Development",
+    "composition_rules": {
+        "cardinality": {
+            "seniority_and_leadership": {
+                "min": 1,
+                "max": 1
+            },
+            "origin_backgrounds": {
+                "min": 1,
+                "max": 1
+            },
+            "engineering_philosophies": {
+                "min": 1,
+                "max": 1
+            },
+            "work_contexts": {
+                "min": 1,
+                "max": 2
+            },
+            "platform_targets": {
+                "min": 1,
+                "max": 4
+            },
+            "technical_specializations": {
+                "min": 0,
+                "max": 4
+            }
+        },
+        "rare_or_incompatible_pairings": [
+            [
+                "low_code_visual_builder",
+                "embedded_iot_automotive"
+            ],
+            [
+                "low_code_visual_builder",
+                "add_to_app_hybrid"
+            ],
+            [
+                "low_code_visual_builder",
+                "performance_rendering_engineer"
+            ],
+            [
+                "junior_builder",
+                "add_to_app_hybrid"
+            ],
+            [
+                "junior_builder",
+                "staff_principal_mobile_architect"
+            ],
+            [
+                "pragmatic_minimalist",
+                "enterprise_regulated"
+            ]
+        ]
+    },
+    "dimensions": {
+        "seniority_and_leadership": [
+            {
+                "id": "junior_builder",
+                "name": "Junior / Entry-Level Builder",
+                "typical_experience_years": "0-2",
+                "summary": "Translates designs into screens and reusable widgets within an established codebase under senior review.",
+                "core_responsibilities": [
+                    "Implement UI screens from Figma specs",
+                    "Wire screens to existing REST/GraphQL/BaaS endpoints",
+                    "Handle loading, empty, and error states",
+                    "Write basic unit and widget tests"
+                ],
+                "strengths": [
+                    "Fast iteration on well-scoped UI tasks",
+                    "High adaptability to team conventions"
+                ],
+                "primary_pain_points": [
+                    "Unbounded layout constraint errors (RenderFlex overflow)",
+                    "Debugging native Xcode/SwiftPM/CocoaPods or Gradle build failures",
+                    "Understanding BuildContext and widget lifecycle timing"
+                ]
+            },
+            {
+                "id": "mid_level_feature_owner",
+                "name": "Mid-Level Feature Owner",
+                "typical_experience_years": "2-5",
+                "summary": "Independently owns end-to-end features from technical spec through testing and store release.",
+                "core_responsibilities": [
+                    "Design and build complete user journeys including routing, state, and data layers",
+                    "Write unit, widget, and integration tests",
+                    "Conduct PR reviews and collaborate directly with product, design, and backend",
+                    "Manage app flavors and prepare release builds"
+                ],
+                "strengths": [
+                    "Reliable end-to-end feature delivery",
+                    "Solid grasp of async Dart (Futures, Streams) and state lifecycles"
+                ],
+                "primary_pain_points": [
+                    "Balancing delivery speed against architectural boilerplate",
+                    "Dealing with breaking third-party plugins during Flutter SDK upgrades"
+                ]
+            },
+            {
+                "id": "senior_flutter_engineer",
+                "name": "Senior Flutter Engineer",
+                "typical_experience_years": "5+",
+                "summary": "Owns app architecture, solves deep native and performance issues, leads SDK migrations, and mentors the team.",
+                "core_responsibilities": [
+                    "Define modularization, state management, and testing strategies",
+                    "Build custom Platform Channels and native integrations in Swift/Kotlin",
+                    "Profile and eliminate frame drops, memory leaks, and startup latency",
+                    "Own CI/CD pipelines and Flutter/Dart version upgrades"
+                ],
+                "strengths": [
+                    "System-level fluency across both Dart and native OS layers",
+                    "Unblocks teams on hard platform-specific bugs"
+                ],
+                "primary_pain_points": [
+                    "Becoming a review and architectural bottleneck",
+                    "Untangling technical debt inherited from rapid MVP phases"
+                ]
+            },
+            {
+                "id": "staff_principal_mobile_architect",
+                "name": "Staff / Principal Mobile Architect",
+                "typical_experience_years": "7+",
+                "summary": "Sets cross-team mobile strategy, governs shared internal packages/monorepos, and aligns technical roadmaps with business goals.",
+                "core_responsibilities": [
+                    "Establish engineering standards across multiple apps or squads",
+                    "Design internal SDKs, design system packages, and Melos monorepos",
+                    "Lead build-vs-buy decisions and native-to-Flutter migration strategies",
+                    "Mentor senior engineers and drive cross-org alignment"
+                ],
+                "strengths": [
+                    "Anticipates multi-year maintenance and scaling risks",
+                    "Bridges executive product strategy with mobile engineering execution"
+                ],
+                "primary_pain_points": [
+                    "Maintaining consistency across autonomous squads without slowing them down",
+                    "Staying hands-on enough to evaluate new framework ergonomics"
+                ]
+            },
+            {
+                "id": "flutter_engineering_manager",
+                "name": "Engineering Manager / Flutter Tech Lead",
+                "typical_experience_years": "5-10+",
+                "summary": "Owns people management, hiring, team topology (centralized vs. embedded squads), and delivery velocity rather than daily IC coding.",
+                "core_responsibilities": [
+                    "Hire, coach, and retain Flutter engineers",
+                    "Coordinate release trains, QA capacity, and cross-functional dependencies",
+                    "Advocate for technical debt paydown, accessibility, and observability budgets"
+                ],
+                "strengths": [
+                    "Unblocks organizational friction and scales team output"
+                ],
+                "primary_pain_points": [
+                    "Filtering strong Flutter engineers from superficial UI-only candidates during hiring",
+                    "Balancing product roadmap pressure against SDK upgrade and stability work"
+                ]
+            }
+        ],
+        "origin_backgrounds": [
+            {
+                "id": "native_mobile_convert",
+                "name": "Native Android / iOS Convert",
+                "summary": "Transitioned from Kotlin/Java or Swift/Objective-C; brings deep OS, lifecycle, and store-release intuition.",
+                "strengths": [
+                    "Comfortable debugging Xcode, Gradle, permissions, and native crashes",
+                    "Strong intuition for platform-specific UX conventions"
+                ],
+                "common_blind_spots_or_risks": [
+                    "Can write overly imperative, OOP-heavy Dart instead of idiomatic declarative composition"
+                ]
+            },
+            {
+                "id": "cross_platform_convert",
+                "name": "Cross-Platform Mobile Convert",
+                "summary": "Transitioned from React Native, Xamarin/.NET MAUI, Ionic/Capacitor, or KMP.",
+                "strengths": [
+                    "Immediate grasp of cross-platform trade-offs, dual-store releases, and bridge architectures"
+                ],
+                "common_blind_spots_or_risks": [
+                    "Expects native UI view wrappers instead of Flutter's own Impeller rendering canvas"
+                ]
+            },
+            {
+                "id": "web_frontend_convert",
+                "name": "Web Frontend Convert",
+                "summary": "Transitioned from React, Vue, Angular, or TypeScript; immediately comfortable with declarative UI and unidirectional data flow.",
+                "strengths": [
+                    "Fast ramp-up on reactive state management and component composition",
+                    "Strong API integration and responsive layout instincts"
+                ],
+                "common_blind_spots_or_risks": [
+                    "Applies CSS box-model mental models to Flutter's constraint system",
+                    "Frequently blocked by native iOS signing, Gradle configs, and mobile background limits"
+                ]
+            },
+            {
+                "id": "backend_systems_convert",
+                "name": "Backend / Systems Convert",
+                "summary": "Transitioned from Java, C#, Go, Python, or C++; attracted to Dart's strong typing and structured OOP.",
+                "strengths": [
+                    "Strong data modeling, clean architecture, concurrency, and automated testing discipline"
+                ],
+                "common_blind_spots_or_risks": [
+                    "Struggles with fluid animations, visual polish, and declarative widget tree composition"
+                ]
+            },
+            {
+                "id": "flutter_first_cs_grad",
+                "name": "Flutter-First / CS Graduate",
+                "summary": "Learned mobile development primarily through Flutter and Dart without prior native or web production experience.",
+                "strengths": [
+                    "Writes clean, idiomatic Dart and embraces modern Flutter patterns naturally"
+                ],
+                "common_blind_spots_or_risks": [
+                    "Treats native iOS/Android layers as a black box",
+                    "Over-relies on pub.dev packages even for trivial functionality"
+                ]
+            },
+            {
+                "id": "designer_or_product_convert",
+                "name": "Designer / Product / Non-CS Switcher",
+                "summary": "Entered Flutter from UI/UX design, product management, or another non-engineering field.",
+                "strengths": [
+                    "High empathy for end users, strong visual craft, and relentless focus on shipping outcomes"
+                ],
+                "common_blind_spots_or_risks": [
+                    "Gaps in async state management, memory management, and backend security rules"
+                ]
+            }
+        ],
+        "engineering_philosophies": [
+            {
+                "id": "pragmatic_minimalist",
+                "name": "Pragmatic / Zero-Boilerplate Camp",
+                "state_management_bias": "GetX, Signals, ValueNotifier, or minimal Provider",
+                "summary": "Prioritizes shipping speed and low ceremony; explicitly rejects heavy architectural layering for standard apps.",
+                "typical_packages": [
+                    "get / signals",
+                    "provider",
+                    "http / dio"
+                ],
+                "strengths": [
+                    "Rapid MVP and freelance turnaround",
+                    "Low cognitive overhead for solo devs and small teams"
+                ],
+                "common_blind_spots_or_risks": [
+                    "Tight coupling, global mutable state, and brittle refactoring as the codebase grows",
+                    "Weak automated testability"
+                ]
+            },
+            {
+                "id": "balanced_idiomatic",
+                "name": "Balanced / Idiomatic Flutter Camp",
+                "state_management_bias": "Riverpod (with codegen) or lightweight Cubit/MVVM",
+                "summary": "Uses feature-first folder structures, Dart 3 sealed classes/pattern matching, and pragmatic abstractions without over-engineering.",
+                "typical_packages": [
+                    "flutter_riverpod / flutter_bloc (Cubit)",
+                    "go_router",
+                    "freezed / json_serializable",
+                    "dio"
+                ],
+                "strengths": [
+                    "Scales smoothly from 1 to 15+ developers",
+                    "High developer ergonomics with solid testability"
+                ],
+                "common_blind_spots_or_risks": [
+                    "Can drift into inconsistent patterns if team conventions are not documented"
+                ]
+            },
+            {
+                "id": "strict_architecture_purist",
+                "name": "Strict Architecture & Clean Code Purist",
+                "state_management_bias": "Bloc + GetIt/Injectable + Freezed + fpdart / Dart 3 sealed results",
+                "summary": "Enforces strict separation of concerns (Domain, Data, Presentation), immutable state transitions, custom lints, and high test coverage.",
+                "typical_packages": [
+                    "flutter_bloc",
+                    "get_it / injectable",
+                    "freezed",
+                    "fpdart / Dart 3 sealed classes",
+                    "very_good_analysis / custom_lint"
+                ],
+                "strengths": [
+                    "Highly predictable, auditable, and maintainable in large multi-squad teams"
+                ],
+                "common_blind_spots_or_risks": [
+                    "Excessive boilerplate for simple CRUD screens",
+                    "Slower onboarding for junior developers"
+                ]
+            }
+        ],
+        "platform_targets": [
+            {
+                "id": "pure_mobile_ios_android",
+                "name": "Pure Mobile (iOS & Android)",
+                "summary": "Targets iOS and Android simultaneously for consumer or B2B mobile apps.",
+                "primary_tech_stack": [
+                    "Flutter SDK (Mobile)",
+                    "Material 3 & Cupertino widgets",
+                    "App Store Connect & Google Play Console"
+                ],
+                "key_concerns": [
+                    "Cupertino vs. Material conventions and adaptive navigation",
+                    "Deep linking, push notifications, and store review guidelines",
+                    "Device fragmentation and battery/network constraints"
+                ]
+            },
+            {
+                "id": "add_to_app_hybrid",
+                "name": "Add-to-App / Legacy Migration",
+                "summary": "Embeds Flutter modules incrementally into large existing native iOS and Android apps.",
+                "primary_tech_stack": [
+                    "FlutterEngineGroup",
+                    "Pigeon",
+                    "AAR / XCFramework build integration",
+                    "SwiftPM / CocoaPods & Gradle"
+                ],
+                "key_concerns": [
+                    "Memory management across multiple Flutter engines",
+                    "Hybrid navigation and shared auth/state across native-Flutter boundaries",
+                    "Dual build artifacts in legacy enterprise CI pipelines"
+                ]
+            },
+            {
+                "id": "multiplatform_web_desktop",
+                "name": "Multi-Platform (Web & Desktop)",
+                "summary": "Targets macOS, Windows, Linux, and Web (Wasm/CanvasKit) with keyboard/mouse-first adaptive UIs.",
+                "primary_tech_stack": [
+                    "Flutter Web (Wasm / CanvasKit)",
+                    "window_manager",
+                    "Shortcuts & FocusNode APIs",
+                    "MSIX / DMG / Snap / Flatpak"
+                ],
+                "key_concerns": [
+                    "Web initial load time, SEO limitations, and browser autofill quirks",
+                    "Desktop window management, menus, and drag-and-drop"
+                ]
+            },
+            {
+                "id": "embedded_iot_automotive",
+                "name": "Embedded / IoT / Automotive",
+                "summary": "Deploys Flutter onto custom Linux embedders, Raspberry Pi, kiosks, appliances, and automotive infotainment.",
+                "primary_tech_stack": [
+                    "flutter-pi / Sony eLinux",
+                    "Embedded Linux (Yocto / Buildroot)",
+                    "C / C++ / Rust + Dart FFI",
+                    "Wayland / DRM / KMS"
+                ],
+                "key_concerns": [
+                    "Hardware bus integration (CAN, GPIO, UART) and tight GPU/RAM budgets",
+                    "Long-term OS image maintenance with minimal third-party plugin support"
+                ]
+            }
+        ],
+        "technical_specializations": [
+            {
+                "id": "ui_ux_design_engineer",
+                "name": "UI/UX, Animation & Accessibility Specialist (Design Engineer)",
+                "summary": "Obsesses over pixel-perfect design systems, custom painters, fluid micro-interactions, shaders, and WCAG accessibility.",
+                "primary_tech_stack": [
+                    "CustomPainter & RenderObject",
+                    "Rive / Lottie",
+                    "GLSL Fragment Shaders",
+                    "Alchemist / Flutter built-in golden tests",
+                    "Widgetbook & Semantics API"
+                ],
+                "strengths": [
+                    "Delivers flagship consumer-grade polish and accessible UIs",
+                    "Bridges Figma design tokens directly into Flutter ThemeExtensions"
+                ],
+                "primary_pain_points": [
+                    "Maintaining golden test stability across OS font-rendering differences",
+                    "Balancing animation fidelity with 60/120fps on low-end devices"
+                ]
+            },
+            {
+                "id": "native_bridge_specialist",
+                "name": "Native Bridge / Platform Channel Specialist",
+                "summary": "Specializes in deep OS integrations, hardware APIs, FFI bindings, and authoring/maintaining Flutter plugins.",
+                "primary_tech_stack": [
+                    "Swift / Objective-C (iOS)",
+                    "Kotlin / Java (Android)",
+                    "Pigeon / MethodChannel / EventChannel",
+                    "Dart FFI / flutter_rust_bridge",
+                    "SwiftPM / CocoaPods / Gradle"
+                ],
+                "strengths": [
+                    "Unlocks hardware capabilities (BLE, NFC, camera, biometrics, POS) unavailable in pure Dart",
+                    "Fixes broken third-party plugins in-house"
+                ],
+                "primary_pain_points": [
+                    "OS background execution limits and breaking native SDK changes across iOS/Android releases"
+                ]
+            },
+            {
+                "id": "performance_rendering_engineer",
+                "name": "Performance & Rendering Engine Engineer",
+                "summary": "Optimizes frame rates, memory footprints, startup latency, and binary size using Impeller, DevTools, and Dart Isolates.",
+                "primary_tech_stack": [
+                    "Flutter DevTools (CPU, Memory, Timeline)",
+                    "Dart Isolates",
+                    "Impeller rendering internals",
+                    "Custom RenderBox & Slivers"
+                ],
+                "strengths": [
+                    "Rescues sluggish production apps on budget Android hardware",
+                    "Deep mastery of the Widget-Element-RenderObject tree"
+                ],
+                "primary_pain_points": [
+                    "Tracking down subtle memory leaks and jank on fragmented low-RAM Android devices"
+                ]
+            },
+            {
+                "id": "offline_first_data_specialist",
+                "name": "Offline-First & Local Data Specialist",
+                "summary": "Builds resilient local-first apps with relational/NoSQL storage, optimistic UI, background sync queues, and conflict resolution.",
+                "primary_tech_stack": [
+                    "Drift (SQLite) / sqlite3 / ObjectBox / hive_ce",
+                    "PowerSync / ElectricSQL / Firebase Offline",
+                    "Workmanager",
+                    "flutter_secure_storage"
+                ],
+                "strengths": [
+                    "Delivers instant UI responsiveness and zero data loss in poor-connectivity environments"
+                ],
+                "primary_pain_points": [
+                    "Schema migrations in production and hard-to-reproduce sync conflict edge cases"
+                ]
+            },
+            {
+                "id": "realtime_media_comms_engineer",
+                "name": "Real-Time, Media & WebRTC Specialist",
+                "summary": "Builds low-latency chat, voice/video calling, live streaming, and background audio/video playback experiences.",
+                "primary_tech_stack": [
+                    "flutter_webrtc / LiveKit / Agora",
+                    "WebSockets / gRPC streams",
+                    "just_audio / audio_service / media_kit",
+                    "CallKit (iOS) & ConnectionService (Android)"
+                ],
+                "strengths": [
+                    "Handles complex audio sessions, background playback, and unstable network reconnection cleanly"
+                ],
+                "primary_pain_points": [
+                    "Native OS audio-focus conflicts, background call termination, and codec compatibility across devices"
+                ]
+            },
+            {
+                "id": "fullstack_dart_baas_dev",
+                "name": "Full-Stack Dart / BaaS Developer",
+                "summary": "Owns both the Flutter client and the backend using Firebase, Supabase, or Server-Side Dart.",
+                "primary_tech_stack": [
+                    "Serverpod / Dart Frog / Shelf",
+                    "Firebase (Firestore, Auth, Cloud Functions)",
+                    "Supabase (PostgreSQL, Edge Functions)",
+                    "Docker & Cloud Run"
+                ],
+                "strengths": [
+                    "High velocity with shared Dart models and zero language context-switching"
+                ],
+                "primary_pain_points": [
+                    "Securing BaaS row-level security rules and managing cold starts or vendor lock-in"
+                ]
+            },
+            {
+                "id": "genai_ondevice_ml_integrator",
+                "name": "GenAI & On-Device ML Integrator",
+                "summary": "Builds streaming LLM experiences, generative/agentic UIs, voice/vision pipelines, and on-device inference in Flutter.",
+                "primary_tech_stack": [
+                    "Firebase AI Logic / Gemini / OpenAI SDKs",
+                    "Streaming Markdown & GenUI patterns",
+                    "LiteRT (TFLite) / MediaPipe / ML Kit",
+                    "Audio streaming & voice pipelines"
+                ],
+                "strengths": [
+                    "Creates responsive, multimodal AI UX (streaming tokens, tool-calling UIs, low-latency voice)"
+                ],
+                "primary_pain_points": [
+                    "Managing non-deterministic model outputs in strongly typed UIs and controlling token latency/costs"
+                ]
+            },
+            {
+                "id": "sdui_whitelabel_engineer",
+                "name": "Server-Driven UI (SDUI) & White-Label Engineer",
+                "summary": "Builds dynamic rendering engines where screens, flows, and brand themes are driven by backend JSON schemas without store releases.",
+                "primary_tech_stack": [
+                    "Custom JSON-to-Widget parsers / RFW (Remote Flutter Widgets)",
+                    "Multi-flavor / White-label build pipelines",
+                    "Dynamic ThemeExtensions & Feature Flags",
+                    "Shorebird (OTA patching)"
+                ],
+                "strengths": [
+                    "Enables instant experimentation and multi-brand scaling from a single codebase"
+                ],
+                "primary_pain_points": [
+                    "Backward compatibility of JSON schemas across older app versions in the wild"
+                ]
+            },
+            {
+                "id": "growth_monetization_engineer",
+                "name": "Growth, Monetization & Analytics Engineer",
+                "summary": "Focuses on onboarding funnels, subscription paywalls, in-app purchases, ad mediation, attribution, and A/B experimentation.",
+                "primary_tech_stack": [
+                    "RevenueCat / Superwall / in_app_purchase",
+                    "PostHog / Amplitude / Firebase Analytics",
+                    "Google Mobile Ads / AppLovin",
+                    "Branch / AppsFlyer (Deferred Deep Linking)"
+                ],
+                "strengths": [
+                    "Directly moves retention, conversion, and revenue metrics through rapid experimentation"
+                ],
+                "primary_pain_points": [
+                    "App Store / Play Billing receipt edge cases, ATT privacy limits, and SDK bloat"
+                ]
+            },
+            {
+                "id": "games_interactive_graphics",
+                "name": "2D Games & Interactive Graphics Developer",
+                "summary": "Builds 2D casual games, gamified learning apps, and interactive visual canvases using Flame and shaders.",
+                "primary_tech_stack": [
+                    "Flame Engine",
+                    "Forge2D (Box2D physics)",
+                    "Rive / Tiled",
+                    "GLSL Fragment Shaders"
+                ],
+                "strengths": [
+                    "Ships lightweight, cross-platform 2D games and gamified features rapidly"
+                ],
+                "primary_pain_points": [
+                    "Consistent 60/120fps game loops, audio latency, and ecosystem limits compared to Unity/Godot"
+                ]
+            },
+            {
+                "id": "qa_testing_automation_engineer",
+                "name": "Flutter QA & Testing Automation Engineer",
+                "summary": "Builds automated E2E device-farm suites, visual regression pipelines, and crash-free reliability monitoring.",
+                "primary_tech_stack": [
+                    "Patrol / Maestro / integration_test",
+                    "Mocktail / Mockito",
+                    "Firebase Test Lab / BrowserStack",
+                    "Sentry / Crashlytics"
+                ],
+                "strengths": [
+                    "Eliminates manual QA bottlenecks and catches regressions before store submission"
+                ],
+                "primary_pain_points": [
+                    "Flaky E2E tests on native permission dialogs and slow CI execution times"
+                ]
+            },
+            {
+                "id": "mobile_devops_release_engineer",
+                "name": "Mobile DevOps & Release Engineer",
+                "summary": "Automates building, signing, testing, store distribution, and over-the-air (OTA) hot-patching.",
+                "primary_tech_stack": [
+                    "Codemagic / Bitrise / GitHub Actions",
+                    "Fastlane (Match, Pilot, Supply)",
+                    "Shorebird",
+                    "App Store Connect & Google Play Console APIs"
+                ],
+                "strengths": [
+                    "Turns error-prone manual releases into repeatable one-click pipelines"
+                ],
+                "primary_pain_points": [
+                    "Apple certificate/provisioning profile churn and store review rejections"
+                ]
+            },
+            {
+                "id": "security_compliance_specialist",
+                "name": "Mobile Security & Compliance Specialist",
+                "summary": "Hardens Flutter apps against reverse engineering, tampering, and data leaks in regulated industries.",
+                "primary_tech_stack": [
+                    "Dart obfuscation & split-debug-info",
+                    "freeRASP / App Attest / Play Integrity API",
+                    "flutter_appauth / flutter_secure_storage",
+                    "SSL Pinning & OWASP MASVS"
+                ],
+                "strengths": [
+                    "Meets PCI-DSS, HIPAA, GDPR, and banking pen-test requirements"
+                ],
+                "primary_pain_points": [
+                    "Balancing strict anti-tampering controls with smooth UX and debuggability"
+                ]
+            },
+            {
+                "id": "low_code_visual_builder",
+                "name": "Low-Code / Visual-First Builder (FlutterFlow)",
+                "summary": "Builds production apps visually in FlutterFlow, dropping into custom Dart widgets, actions, and functions only where needed.",
+                "primary_tech_stack": [
+                    "FlutterFlow",
+                    "Firebase / Supabase",
+                    "Custom Dart Actions & Widgets",
+                    "REST API / Webhook integrations"
+                ],
+                "strengths": [
+                    "Ships visually polished apps and MVPs in a fraction of traditional engineering time"
+                ],
+                "primary_pain_points": [
+                    "Hitting visual-builder ceilings, messy exported code, and vendor lock-in when migrating to pure Flutter"
+                ]
+            },
+            {
+                "id": "ai_native_agentic_builder",
+                "name": "AI-Native / Agentic Workflow Builder",
+                "summary": "Uses AI coding agents and harnesses (Cursor, Windsurf, Claude Code, Gemini) to scaffold, iterate, and ship Flutter apps at high speed.",
+                "primary_tech_stack": [
+                    "AI Coding Agents & MCP servers",
+                    "Dart/Flutter MCP tooling & analyzer feedback loops",
+                    "Firebase / Supabase",
+                    "Automated widget/lint verification"
+                ],
+                "strengths": [
+                    "Rapid prototyping and high leverage across UI, boilerplate, and test generation"
+                ],
+                "primary_pain_points": [
+                    "Hallucinated or deprecated pub.dev APIs, subtle state lifecycle bugs, and native build misconfigurations"
+                ]
+            }
+        ],
+        "work_contexts": [
+            {
+                "id": "indie_hacker_solo_founder",
+                "name": "Indie Hacker / Solo Founder",
+                "summary": "Uses Flutter as a leverage tool to ship, monetize, and market consumer or micro-SaaS apps solo.",
+                "typical_stack_additions": [
+                    "RevenueCat",
+                    "PostHog / Mixpanel",
+                    "Firebase / Supabase"
+                ],
+                "tradeoffs": "Optimizes for speed and monetization over strict architecture or test coverage."
+            },
+            {
+                "id": "freelance_contractor",
+                "name": "Freelance / Independent Contractor",
+                "summary": "Parachutes into diverse client codebases to build MVPs, rescue stalled apps, or execute Flutter/SDK migrations.",
+                "typical_stack_additions": [
+                    "FVM (Flutter Version Management)",
+                    "Client-dictated state & CI stacks"
+                ],
+                "tradeoffs": "High adaptability to messy legacy codebases, but limited long-term product ownership."
+            },
+            {
+                "id": "agency_consultancy",
+                "name": "Agency / Consultancy Developer",
+                "summary": "Ships diverse client apps on tight deadlines using reusable starter templates and structured delivery processes.",
+                "typical_stack_additions": [
+                    "Very Good CLI / Mason bricks",
+                    "Standardized CI/CD templates"
+                ],
+                "tradeoffs": "Broad domain exposure and strong client communication, but rarely maintains a single app for 3+ years."
+            },
+            {
+                "id": "startup_scaleup_product",
+                "name": "Startup / Scale-up Product Engineer",
+                "summary": "Iterates continuously on a single core product alongside product managers, designers, and backend engineers.",
+                "typical_stack_additions": [
+                    "Feature flags (LaunchDarkly / PostHog)",
+                    "A/B testing & product analytics",
+                    "Automated CI/CD"
+                ],
+                "tradeoffs": "Balances rapid product iteration with paying down technical debt as user scale grows."
+            },
+            {
+                "id": "enterprise_regulated",
+                "name": "Enterprise / Regulated Industry Developer",
+                "summary": "Operates in large organizations (banks, airlines, healthcare) with strict governance, WCAG/EAA accessibility, and multi-team coordination.",
+                "typical_stack_additions": [
+                    "Melos Monorepos",
+                    "Private pub servers",
+                    "Azure DevOps / Jenkins"
+                ],
+                "tradeoffs": "High stability and compliance discipline, but conservative SDK upgrade cycles and slower approval loops."
+            },
+            {
+                "id": "oss_package_maintainer",
+                "name": "Open-Source / Package Maintainer",
+                "summary": "Authors and maintains pub.dev packages, plugins, or contributes to the Flutter/Dart SDK.",
+                "typical_stack_additions": [
+                    "pub.dev / Pana scoring",
+                    "Dart analyzer / build_runner",
+                    "Cross-platform GitHub Actions matrix"
+                ],
+                "tradeoffs": "Deep API design and Dart mastery, but high risk of unpaid maintenance burnout."
+            },
+            {
+                "id": "devrel_educator_gde",
+                "name": "Developer Advocate / Educator (GDE)",
+                "summary": "Teaches, speaks, writes, and builds reference apps to grow the Flutter ecosystem and bridge community feedback to toolmakers.",
+                "typical_stack_additions": [
+                    "Flutter beta/master channels",
+                    "DartPad & interactive demos"
+                ],
+                "tradeoffs": "Broad ecosystem awareness and communication clarity, though demo apps can oversimplify production constraints."
+            }
+        ]
+    }
+}

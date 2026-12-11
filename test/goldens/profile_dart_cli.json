@@ -25,6 +25,8 @@
     "package:lints/recommended.yaml"
   ],
   "workspace": [],
+  "platforms": [],
+  "traits": [],
   "packages": {
     "args": "2.7.0",
     "lints": "6.1.0",

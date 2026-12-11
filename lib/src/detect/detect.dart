@@ -2,6 +2,10 @@ import 'dart:io';
 
 import 'package:yaml/yaml.dart';
 
+import 'traits.dart';
+
+export 'traits.dart' show AppPlatform, ProjectTrait;
+
 enum ProjectKind {
   flutterApp('flutter_app'),
   flutterPackage('flutter_package'),
@@ -29,8 +33,14 @@ enum Framework {
   bloc(FrameworkCategory.state, ['flutter_bloc', 'bloc']),
   provider(FrameworkCategory.state, ['provider']),
   getx(FrameworkCategory.state, ['get']),
-  mobx(FrameworkCategory.state, ['mobx']),
-  signals(FrameworkCategory.state, ['signals']),
+  mobx(FrameworkCategory.state, ['mobx', 'flutter_mobx']),
+  signals(FrameworkCategory.state, [
+    'signals',
+    'signals_flutter',
+    'signals_core',
+  ]),
+  redux(FrameworkCategory.state, ['redux', 'flutter_redux', 'async_redux']),
+  stacked(FrameworkCategory.state, ['stacked']),
   goRouter(FrameworkCategory.routing, ['go_router'], id: 'go_router'),
   autoRoute(FrameworkCategory.routing, ['auto_route'], id: 'auto_route'),
   beamer(FrameworkCategory.routing, ['beamer']),
@@ -107,6 +117,8 @@ class ProjectProfile {
     required this.tests,
     required this.lints,
     required this.workspace,
+    required this.platforms,
+    required this.traits,
   });
 
   final String name;
@@ -126,6 +138,10 @@ class ProjectProfile {
   final TestSetup tests;
   final List<String> lints;
   final List<String> workspace;
+
+  /// Platform folders present (Flutter projects; empty when none are checked in).
+  final List<AppPlatform> platforms;
+  final List<ProjectTrait> traits;
 
   bool get usesFlutter =>
       kind == ProjectKind.flutterApp || kind == ProjectKind.flutterPackage;
@@ -158,6 +174,8 @@ class ProjectProfile {
     },
     'lints': lints,
     'workspace': workspace,
+    'platforms': [for (final platform in platforms) platform.name],
+    'traits': [for (final trait in traits) trait.id],
     'packages': packages,
   };
 }
@@ -173,10 +191,13 @@ ProjectProfile detect(Directory root) {
   final frameworks = _frameworks(
     _mapOf(pubspec['dependencies']).keys.cast<String>().toSet(),
   );
+  final kind = _kind(root, pubspec, frameworks);
+  final environment = _sdkConstraints(pubspec['environment'], dartKey: 'sdk');
+  final usesFlutter = _isSdkDep(_mapOf(pubspec['dependencies'])['flutter']);
   return ProjectProfile(
     name: pubspec['name'] as String,
-    kind: _kind(root, pubspec, frameworks),
-    environment: _sdkConstraints(pubspec['environment'], dartKey: 'sdk'),
+    kind: kind,
+    environment: environment,
     lockSdks: _sdkConstraints(lock?['sdks'], dartKey: 'dart'),
     packages: packages,
     frameworks: frameworks,
@@ -188,6 +209,17 @@ ProjectProfile detect(Directory root) {
     tests: _testSetup(root),
     lints: _lintIncludes(root),
     workspace: _listOf(pubspec['workspace']).cast<String>(),
+    platforms: usesFlutter ? detectPlatforms(root) : const [],
+    traits: detectTraits((
+      root: root,
+      packages: packages,
+      isPackage:
+          kind == ProjectKind.dartPackage || kind == ProjectKind.flutterPackage,
+      dartSdk: environment.dart,
+      flutterModule: _mapOf(pubspec['flutter']).containsKey('module'),
+      publishable:
+          pubspec['publish_to'] != 'none' && pubspec['version'] != null,
+    )),
   );
 }
 

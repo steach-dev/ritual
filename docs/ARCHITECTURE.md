@@ -76,6 +76,18 @@ needs the import graph); theme primitives with the style gate (feat-012).
 - Frameworks: from `pubspec.lock` (resolved versions, not constraints).
 - Codegen: `build_runner` in dev deps + builders present (freezed, json_serializable,
   riverpod_generator, go_router_builder, mockito, drift, …) + `build.yaml`.
+- Platforms (Flutter only): which of `android/ ios/ web/ macos/ windows/ linux/` exist. `ritual init`
+  derives default sweep surfaces from them (no desktop/web folder → phone surfaces only).
+- Traits (`ProjectTrait`, `lib/src/detect/traits.dart`, feat-026): project facts beyond kind and
+  frameworks, each carrying the agent failure it prevents. `add_to_app` (`flutter: module:`),
+  `flutterflow_export` (`lib/flutter_flow/flutter_flow_theme.dart`; its `lib/flutter_flow/**` is
+  edit-blocked like generated code), `publishable` (a package with `version:` and no `publish_to: none`),
+  `official_mvvm` (provider + `lib/ui/` + `lib/data/repositories/`, Flutter's recommended architecture),
+  `flame_game`, `drift_database`, `legacy_dart2` / `pre_null_safety` (language version = SDK lower
+  bound; `doctor` reports pre-null-safety as unsupported). A trait ships only with a named failure;
+  its effects reach agents through existing seams (skills, gate settings, blocked globs, sweep
+  surfaces), never as scaffolding. Who the *person* is (seniority, background) is not inferred from
+  code: `ritual init` asks for review style instead. Rationale: `docs/research/` (archetype study).
 - Tests: `test/` present, goldens (`matchesGoldenFile` usage), `flutter_test_config.dart`, `integration_test/`.
 - Layers (candidates): top-level dirs under `lib/` and `lib/features/*/{data,domain,presentation}`
   patterns, plus the observed import directions between them.

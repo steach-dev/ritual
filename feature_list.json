@@ -61,12 +61,23 @@
       "evidence": "./init.sh green (81 tests). test/index_test.dart: riverpod fixture golden (widgets, providers, freezed symbols attributed to owner), testsFor/importers through parts, transitive widget bases, Provider<T> kind, private skip, nested-package/build/.dart_tool skip, hash-incremental (1 of 2 reparsed), cache round-trip + corrupt/old-version rejection, similar, find ranking, CLI exit codes; 3 planted bugs all caught. test/index_benchmark_test.dart (slow): 2k files cold < 60 s, incremental < 5 s. Measured AOT `ritual index` on 2k files: 0.235 s cold, 0.106 s after one-file change."
     },
     {
+      "id": "feat-026",
+      "name": "Project traits",
+      "description": "Typed ProjectTrait + TargetPlatform detection on top of ProjectProfile (add-to-app, FlutterFlow export, publishable package, official MVVM, flame, drift, legacy Dart 2 / pre-null-safety), each with the failure it prevents; Framework gains redux/stacked and more signal packages; doctor flags pre-null-safety as unsupported (ARCHITECTURE §3.2). Research input: docs/research/. Done: per-trait GWT tests, fixture goldens updated, init.sh green.",
+      "dependencies": [
+        "feat-003"
+      ],
+      "status": "done",
+      "evidence": "./init.sh green (96 tests). test/detect_test.dart: add_to_app, flutterflow_export, publishable (package yes / publish_to none no / app no), official_mvvm (with folders yes / provider alone no), language traits at 2.10 / 2.12 boundary / ^2.19 / ^3.0, platforms (android+ios; none for a Dart package with web/), redux framework; fixture goldens gain empty platforms/traits. test/doctor_test.dart: pre-null-safety reported with migration path. 3 planted bugs (2.12 boundary, publishable on apps, MVVM folders) all caught. dart-review: only known false positives."
+    },
+    {
       "id": "feat-007",
       "name": "ritual init",
       "description": "Detect, index, infer layers, one question batch, write config/.gitignore/baseline (ARCHITECTURE §4.1). Done: scripted-answer tests produce expected ritual.yaml per fixture; rerun shows diff without overwrite.",
       "dependencies": [
         "feat-005",
-        "feat-006"
+        "feat-006",
+        "feat-026"
       ],
       "status": "not-started",
       "evidence": ""
