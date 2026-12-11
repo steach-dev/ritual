@@ -162,14 +162,26 @@ acceptance:
 scope:
   allow: ["lib/features/profile/**", "test/features/profile/**"]
   deny_new_dependencies: true
-ui_targets: [ProfileScreen]           # widgets the sweep must cover
+ui_targets: [ProfileScreen, {new: AvatarPicker}]   # widgets the sweep must cover; {new: X} = created by the task
 probes: []                            # dart_cli: [{run: "bin/x.dart --help", exit: 0, stdout_contains: "Usage"}]
 http_probes: []                       # servers: [{criterion: A1, method: POST, path: /todos, json: {title: x}, expect: {status: 201, json_subset: {title: x}}}]
 gates: default                        # or an explicit subset/extra list
 budget: { repair_rounds: 4 }
+notes: []                             # reviewer feedback appended by `ritual task revise`
 ```
-Validation (code): every criterion has a `verify`; `review`-only criteria ≤ 1/3 of all criteria;
-scope globs match ≥ 1 existing dir; `ui_targets` exist in the index (or are declared `new`).
+Validation (code, `lib/src/contract/`, feat-013), every problem reported at its path
+(`acceptance[1].verify: …`). Shape (`parseContract`): id is lowercase-hyphenated; kind, goal,
+≥ 1 criterion, each with a unique id, text and a known `verify`; `scope.allow` non-empty (an empty scope
+allows nothing); known gate names. Against the project (`checkContract`): `review`-only criteria ≤ 1/3;
+a `probe`/`http_probe` criterion needs a probe entry naming it; `widget_test` needs Flutter and
+`http_probe` a server; probes may only name existing criteria; each scope glob's folder (the part before
+its first wildcard) exists; `ui_targets` are widgets in the index unless `{new: X}`, and only in Flutter
+projects. `TaskScope` (allow, deny_new_dependencies) is the type G0 enforces.
+
+Commands: `ritual task new <id> "<goal>" [--kind fix]` writes a draft (no criteria, no scope, so
+`check` fails until they are added; launching the intake agent arrives with feat-014/019);
+`ritual task check <id>` (exit 0 valid, 65 invalid, 66 missing); `ritual task revise <id> "<feedback>"`
+appends a note and re-checks (starting a new cycle is `ritual run`, feat-015).
 
 ### 3.6 Context packer
 Builds a deterministic, budgeted markdown pack per stage. Priority order (trim from the bottom):
@@ -257,8 +269,8 @@ cost (tokens/stage, wall-clock) · for blocked: last fingerprint, attempts, what
 Tools: `ritual_find`, `ritual_similar`, `ritual_context` (pack for a free-text goal),
 `ritual_conventions`, `ritual_dependents` (importers + covering tests of a file) — implemented in
 `lib/src/mcp/server.dart` on the Dart team's `dart_mcp` package (feat-008); each call refreshes the
-index incrementally first. `ritual_verify` (run gates on current changes, return digests) and
-`ritual_contract_check` join with feat-012 and feat-013. These serve both the stage agents and humans working interactively in any
+index incrementally first. `ritual_contract_check` (contract YAML text → every problem, or `valid`) is served since feat-013;
+`ritual_verify` (run gates on current changes, return digests) joins with feat-012. These serve both the stage agents and humans working interactively in any
 MCP client. Ritual's deterministic value is then available without the autonomous loop.
 
 ### 3.11 Server and web frameworks

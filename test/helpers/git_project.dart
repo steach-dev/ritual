@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:ritual/src/config/config.dart';
+import 'package:ritual/src/contract/criterion.dart';
 import 'package:ritual/src/detect/detect.dart';
 import 'package:ritual/src/gates/analyze_gate.dart';
 import 'package:ritual/src/gates/changes.dart';
@@ -56,7 +57,7 @@ Future<List<GateResult>> runGatesAt(
   Directory root,
   List<Gate> gates, {
   required AnalyzerBaseline baseline,
-  GuardScope? scope,
+  TaskScope? scope,
   RitualConfig config = const RitualConfig(),
 }) async => runGates(
   GateContext(

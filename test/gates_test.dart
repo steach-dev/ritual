@@ -3,6 +3,7 @@ library;
 
 import 'dart:io';
 
+import 'package:ritual/src/contract/criterion.dart';
 import 'package:ritual/src/gates/analyze_gate.dart';
 import 'package:ritual/src/gates/gate.dart';
 import 'package:ritual/src/gates/guard_gate.dart';
@@ -49,7 +50,7 @@ void main() {
       baseline = AnalyzerBaseline(await analyzeProject(project(), Toolchain()));
     });
 
-    Future<List<GateResult>> gate(List<Gate> gates, {GuardScope? scope}) =>
+    Future<List<GateResult>> gate(List<Gate> gates, {TaskScope? scope}) =>
         runGatesAt(project(), gates, baseline: baseline, scope: scope);
 
     group('When a generated file is edited without its source', () {

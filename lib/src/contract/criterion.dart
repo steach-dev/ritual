@@ -14,6 +14,9 @@ enum CriterionCheck {
   bool get byTest => this == widgetTest || this == unitTest;
 }
 
+/// What a task may change: path globs, and whether it may add dependencies.
+typedef TaskScope = ({List<String> allow, bool denyNewDependencies});
+
 /// One acceptance criterion of a task contract (feat-013 reads these from contract.yaml).
 class Criterion {
   const Criterion({required this.id, required this.text, required this.verify});
