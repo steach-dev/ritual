@@ -1,0 +1,15 @@
+-p
+--output-format
+json
+--append-system-prompt
+You are the implementer.
+--setting-sources
+project
+--strict-mcp-config
+--no-session-persistence
+--max-budget-usd
+2.0
+--allowedTools
+Read,Glob,Grep,mcp__ritual,mcp__dart,Edit,Write,Bash(dart:*),Bash(flutter:*)
+--disallowedTools
+Task,WebFetch,WebSearch,Bash(git:*)

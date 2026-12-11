@@ -168,8 +168,8 @@
       "dependencies": [
         "feat-004"
       ],
-      "status": "not-started",
-      "evidence": ""
+      "status": "done",
+      "evidence": "dart run eval/runner_plans.dart 20 0.30 -> 'schema-valid plans: 20/20, total $0.816' (riverpod, bloc, shelf, dart_cli, dart_pkg x4; no files changed, no denials). Budget trip: real claude with --max-budget-usd 0.0001 -> subtype error_max_budget_usd, mapped to budget_exceeded with tokens from modelUsage (runner_test). Usage per stage: input/output/cache tokens + cost + turns in StageResult.toJson. Mutation check: 9/9 runner bugs caught."
     },
     {
       "id": "feat-015",
@@ -211,8 +211,8 @@
       "dependencies": [
         "feat-008"
       ],
-      "status": "not-started",
-      "evidence": ""
+      "status": "done",
+      "evidence": "dart test test/skills_test.dart -> +12: all 10 shipped skills parse, name `prevents` and fit max_tokens; selection per fixture/stage (riverpod implement: codegen, dart-idioms, flutter-testing, flutter-ui-judgment, flutter-widgets, go-router, riverpod-3; shelf: dart-idioms, shelf; dart_frog: dart-frog, dart-idioms); version range excludes riverpod 4 skill; .ritual/skills override replaces shipped. Mutation check: 6/6 skill bugs caught."
     },
     {
       "id": "feat-019",

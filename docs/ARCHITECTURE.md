@@ -216,6 +216,16 @@ role), `--mcp-config` + `--strict-mcp-config` (ritual + dart servers only), `--s
 (keeps the user's own hooks out of stages), `--allowedTools`/`--disallowedTools` (per stage, below),
 `--max-budget-usd` (per-stage cap from the contract budget), `--no-session-persistence`, cwd = worktree.
 It records `usage` and `total_cost_usd` per stage.
+Built (feat-014, `lib/src/runner/`): the prompt goes in on **stdin** (packs never hit argument
+limits); tool boundaries are per `Stage` (plan/review: `Read,Glob,Grep,mcp__ritual,mcp__dart`, with
+`Edit,Write,NotebookEdit,Bash` denied; implement/repair add `Edit,Write,Bash(dart:*),Bash(flutter:*)`;
+every stage denies `Task,WebFetch,WebSearch,Bash(git:*)`). Outcomes map from the result `subtype`:
+`success` → completed, `error_max_budget_usd` → budget_exceeded (observed: `is_error: true`,
+`terminal_reason: budget_exhausted`, exit 0), `error_max_turns` → max_turns, anything else or
+non-JSON output → failed with stderr. Usage is summed from `modelUsage` (the top-level `usage` is
+zero when the cap trips and omits small-model calls). `FakeRunner` plays scripted steps (file
+edits + answers) and throws when the script runs out. `Plan`/`planSchema`/`parsePlan` check the
+planner's answer structurally; `eval/runner_plans.dart` is the paid acceptance run.
 The interface exists because the runner is an external process we must swap (PRD P2 runners)
 and fake in tests. It is the one deliberate seam.
 
@@ -419,7 +429,8 @@ Three tiers, cheapest first. Knowledge moves up a tier only when the lower tier 
 3. **Skills (prose, loaded on demand):** judgment that code can't check: widget decomposition,
    state-management idioms, UI design taste, testing patterns.
 
-Skill file format: `skills/<name>.md` with front matter:
+Skill file format: `lib/skills/<name>.md` (under `lib/` so `package:ritual/skills/` resolves
+wherever Ritual is installed) with front matter:
 ```yaml
 name: riverpod-3
 applies_when: { dependency: flutter_riverpod, version: ">=3.0.0 <4.0.0" }
@@ -427,6 +438,10 @@ stages: [plan, implement, repair]
 prevents: "Mixing legacy StateNotifier with Notifier; ref.read in build; missing autoDispose for screen-scoped state"
 max_tokens: 1500
 ```
+`applies_when` is `{dependency, version?}` (a resolved direct dependency, optionally in a
+pub_semver range), `{flutter: true}`, or absent (always). The body must fit `max_tokens`
+(chars / 4, the packer's estimate). Selection (`selectSkills`, feat-018) filters by stage and
+`applies_when`, sorted by name.
 `prevents` is mandatory: a skill with no named failure doesn't ship. Each skill has ≥ 1 eval task
 that fails more often without it. Project overrides: `.ritual/skills/*.md` (same format) win over shipped ones.
 
