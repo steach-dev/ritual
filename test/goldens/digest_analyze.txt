@@ -1,0 +1,3 @@
+GATE analyze FAILED (1 diagnostics, 1 files)
+lib/src/extra.dart:1:17 error return_of_invalid_type A value of type 'String' can't be returned from the function 'answer' because it has a return type of 'int'.
+>    1 | int answer() => 'forty-two';

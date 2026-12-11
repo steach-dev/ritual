@@ -1,0 +1,108 @@
+import 'dart:io';
+
+import 'package:ritual/src/config/config.dart';
+import 'package:ritual/src/gates/analyze_gate.dart';
+import 'package:ritual/src/gates/changes.dart';
+import 'package:ritual/src/toolchain/toolchain.dart';
+
+/// The gates implemented so far, in run order (ARCHITECTURE §3.8). A blocking failure
+/// skips every later gate; non-blocking gates auto-fix and report what they changed.
+enum GateId {
+  guard('G0', blocking: true),
+  format('G2', blocking: false),
+  fix('G3', blocking: false),
+  analyze('G4', blocking: true);
+
+  const GateId(this.number, {required this.blocking});
+
+  final String number;
+  final bool blocking;
+}
+
+enum Verdict { pass, fail, warn, skip }
+
+/// One reason a gate failed, as it enters the no-progress fingerprint.
+typedef FailureKey = ({GateId gate, String file, String code});
+
+/// What one gate decided, with the text repair sees ([detail]: digest, note, or skip reason).
+class GateResult {
+  const GateResult(
+    this.gate,
+    this.verdict, {
+    this.detail = '',
+    this.failures = const [],
+  });
+
+  final GateId gate;
+  final Verdict verdict;
+  final String detail;
+  final List<FailureKey> failures;
+}
+
+/// What a task allows, from its contract (feat-013): null scope means "anything goes".
+typedef GuardScope = ({List<String> allow, bool denyNewDependencies});
+
+/// Everything a gate needs to judge the working tree of [root] against its base.
+class GateContext {
+  const GateContext({
+    required this.root,
+    required this.config,
+    required this.toolchain,
+    required this.changes,
+    required this.baseline,
+    this.scope,
+  });
+
+  final Directory root;
+  final RitualConfig config;
+  final Toolchain toolchain;
+  final ChangeSet changes;
+
+  /// Analyzer diagnostics present before the change.
+  final AnalyzerBaseline baseline;
+  final GuardScope? scope;
+
+  /// Runs the project's own `dart` (FVM-aware) in [root].
+  Future<ProcessResult> dart(List<String> arguments) {
+    final command = [...toolchain.dart, ...arguments];
+    return Process.run(
+      command.first,
+      command.skip(1).toList(),
+      workingDirectory: root.path,
+    );
+  }
+}
+
+abstract interface class Gate {
+  GateId get id;
+  Future<GateResult> run(GateContext context);
+}
+
+/// Runs [gates] in order; after a blocking failure the rest are skipped.
+Future<List<GateResult>> runGates(GateContext context, List<Gate> gates) async {
+  final results = <GateResult>[];
+  GateId? blockedBy;
+  for (final gate in gates) {
+    if (blockedBy != null) {
+      results.add(
+        GateResult(
+          gate.id,
+          Verdict.skip,
+          detail: 'after ${blockedBy.name} failed',
+        ),
+      );
+      continue;
+    }
+    final result = await gate.run(context);
+    results.add(result);
+    if (result.verdict == Verdict.fail && gate.id.blocking) blockedBy = gate.id;
+  }
+  return results;
+}
+
+/// Sorted, de-duplicated failure keys: equal fingerprints across repair rounds mean no progress.
+List<String> fingerprint(List<GateResult> results) => {
+  for (final result in results)
+    for (final failure in result.failures)
+      '${failure.gate.name}|${failure.file}|${failure.code}',
+}.toList()..sort();

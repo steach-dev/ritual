@@ -1,0 +1,2 @@
+GATE guard FAILED (1)
+- lib/src/model.g.dart: generated file changed without its source lib/src/model.dart; edit the source and let codegen regenerate it
