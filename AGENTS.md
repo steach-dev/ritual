@@ -31,7 +31,8 @@ deterministic gates: human aligns at the start, agents execute, human reviews ev
   parameter names, no copy-pasted bodies, format-clean, no `print` (write to `stdout`/`stderr`).
 - No stringly-typed data: closed sets of values are enums, lookup tables are enums or classes that
   carry their data, fixed-key maps are records or classes. Strings only at external boundaries
-  (pubspec/yaml keys, JSON output, CLI text).
+  (pubspec/yaml keys, CLI text), and JSON output is built in exactly one `toJson()` of a typed class,
+  never as nested map literals assembled inside command or business logic.
 
 ## Testing rules (naming enforced by `test/test_style_test.dart`)
 - **Given-When-Then, strictly.** `group('Given …')` › `group('When …')` › `test('Then …')`.
