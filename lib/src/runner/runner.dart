@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 /// The four LLM roles (ARCHITECTURE §5), each with its own tool boundary.
@@ -36,6 +37,11 @@ class McpServer {
 
   Map<String, Object?> toJson() => {'command': command, 'args': arguments};
 }
+
+/// The `--mcp-config` JSON for [servers].
+String mcpConfigJson(List<McpServer> servers) => jsonEncode({
+  'mcpServers': {for (final server in servers) server.name: server.toJson()},
+});
 
 /// One stage invocation: what the agent is told, where it runs, and its limits.
 class StageRequest {

@@ -60,11 +60,7 @@ List<String> claudeArguments(StageRequest request, {String? model}) {
     if (schema != null) ...['--json-schema', jsonEncode(schema)],
     if (request.mcpServers.isNotEmpty) ...[
       '--mcp-config',
-      jsonEncode({
-        'mcpServers': {
-          for (final server in request.mcpServers) server.name: server.toJson(),
-        },
-      }),
+      mcpConfigJson(request.mcpServers),
     ],
     if (model != null) ...['--model', model],
   ];

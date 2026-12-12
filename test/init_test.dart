@@ -167,6 +167,34 @@ void main() {
     });
   });
 
+  group('Given a project without Claude Code set up for Ritual', () {
+    final project = _givenProject('name: app\n');
+
+    group('When init runs with every default', () {
+      _whenInitRuns(project, []);
+
+      test('Then .mcp.json registers the ritual MCP server', () {
+        expect(
+          File('${project().path}/.mcp.json').readAsStringSync(),
+          contains('"ritual"'),
+        );
+      });
+    });
+
+    group('When init runs and the intake setup is declined', () {
+      _whenInitRuns(project, ['', 'n']);
+
+      test('Then no intake skill is installed', () {
+        expect(
+          File(
+            '${project().path}/.claude/skills/ritual-intake/SKILL.md',
+          ).existsSync(),
+          isFalse,
+        );
+      });
+    });
+  });
+
   group('Given a minimal Dart Frog project', () {
     final project = tempDirPerTest('ritual_init_frog_');
     setUp(() => writeDartFrogProject(project()));

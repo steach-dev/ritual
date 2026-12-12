@@ -7,6 +7,7 @@ import 'package:ritual/src/config/config_file.dart';
 import 'package:ritual/src/config/config_reader.dart';
 import 'package:ritual/src/detect/detect.dart';
 import 'package:ritual/src/init/proposal.dart';
+import 'package:ritual/src/intake/intake.dart';
 import 'package:ritual/src/project.dart';
 
 const _configExitCode = 78; // EX_CONFIG
@@ -35,7 +36,7 @@ class InitCommand extends Command<int> {
   String get invocation => 'ritual init [project-dir]';
 
   @override
-  int run() {
+  Future<int> run() async {
     final root = Directory(argResults!.rest.firstOrNull ?? '.');
     final InitProposal proposal;
     final ProjectProfile profile;
@@ -53,7 +54,25 @@ class InitCommand extends Command<int> {
     final exitCode = _save(root, config, prompter);
     _ignoreRuntimePaths(root);
     _offerAgentSection(root, prompter);
+    await _offerIntake(root, prompter);
     return exitCode;
+  }
+
+  /// Offers the ritual-intake skill and the MCP server to the user's Claude Code (§4.2).
+  Future<void> _offerIntake(Directory root, _Prompter prompter) async {
+    if (!prompter.confirm(
+      'Set up Claude Code for Ritual intake (.claude/skills/$intakeSkillName, .mcp.json)?',
+    )) {
+      return;
+    }
+    final (:skill, :mcp) = installIntake(root, await intakeSkill());
+    _out
+      ..writeln('.claude/skills/$intakeSkillName: ${skill.name}')
+      ..writeln(
+        mcp == InstallOutcome.unreadable
+            ? '.mcp.json: not valid JSON, left alone; add {"ritual": {"command": "ritual", "args": ["mcp"]}} to mcpServers'
+            : '.mcp.json: ${mcp.name}',
+      );
   }
 
   void _describe(ProjectProfile profile, InitProposal proposal) {
