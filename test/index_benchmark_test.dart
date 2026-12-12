@@ -3,7 +3,7 @@ library;
 
 import 'dart:io';
 
-import 'package:path/path.dart' as p;
+import 'package:path/path.dart' as pathlib;
 import 'package:ritual/src/project.dart';
 import 'package:test/test.dart';
 
@@ -31,7 +31,7 @@ void main() {
       setUp(() {
         openProject(project());
         File(
-          p.join(project().path, 'lib/feature_7/widget_7.dart'),
+          pathlib.join(project().path, 'lib/feature_7/widget_7.dart'),
         ).writeAsStringSync('class Changed {}\n');
         elapsed = _timed(() => openProject(project()));
       });
@@ -51,12 +51,14 @@ Duration _timed(void Function() action) {
 
 /// Feature folders of a widget, a model and a provider file, each importing the previous one.
 void _writeProject(Directory root) {
-  File(p.join(root.path, 'pubspec.yaml')).writeAsStringSync('name: bench\n');
+  File(
+    pathlib.join(root.path, 'pubspec.yaml'),
+  ).writeAsStringSync('name: bench\n');
   for (var number = 0; number < _fileCount; number++) {
     final previous = number == 0
         ? ''
         : "import 'package:bench/feature_${number - 1}/widget_${number - 1}.dart';\n";
-    File(p.join(root.path, 'lib/feature_$number/widget_$number.dart'))
+    File(pathlib.join(root.path, 'lib/feature_$number/widget_$number.dart'))
       ..createSync(recursive: true)
       ..writeAsStringSync('''
 import 'package:flutter/widgets.dart';

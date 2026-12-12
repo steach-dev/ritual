@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:glob/glob.dart';
-import 'package:path/path.dart' as p;
+import 'package:path/path.dart' as pathlib;
 import 'package:ritual/src/gates/changes.dart';
 import 'package:ritual/src/gates/gate.dart';
 import 'package:yaml/yaml.dart';
@@ -73,9 +73,9 @@ List<_Finding> _generatedEdits(GateContext context) {
 }
 
 String _sourceOf(String generatedPath) {
-  final name = p.posix.basename(generatedPath);
-  return p.posix.join(
-    p.posix.dirname(generatedPath),
+  final name = pathlib.posix.basename(generatedPath);
+  return pathlib.posix.join(
+    pathlib.posix.dirname(generatedPath),
     '${name.substring(0, name.indexOf('.'))}.dart',
   );
 }

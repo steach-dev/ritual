@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:path/path.dart' as p;
+import 'package:path/path.dart' as pathlib;
 import 'package:ritual/src/runner/runner.dart';
 
 /// One scripted stage: the files it writes (null content deletes) and what it answers.
@@ -38,7 +38,7 @@ class FakeRunner implements AgentRunner {
     }
     final step = _script.removeAt(0);
     for (final MapEntry(key: path, value: content) in step.edits.entries) {
-      final file = File(p.join(request.workingDirectory.path, path));
+      final file = File(pathlib.join(request.workingDirectory.path, path));
       if (content == null) {
         if (file.existsSync()) file.deleteSync();
       } else {

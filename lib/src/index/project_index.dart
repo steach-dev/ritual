@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:path/path.dart' as p;
+import 'package:path/path.dart' as pathlib;
 
 import 'package:ritual/src/index/file_parser.dart';
 import 'package:ritual/src/index/index_model.dart';
@@ -57,7 +57,7 @@ class ProjectIndex {
       '',
       parser.localPackages.values.toSet(),
     )) {
-      final content = File(p.join(root.path, path)).readAsStringSync();
+      final content = File(pathlib.join(root.path, path)).readAsStringSync();
       final known = previous?.files[path];
       if (known != null && known.hash == contentHash(content)) {
         indexed.add(known);
@@ -139,7 +139,7 @@ class ProjectIndex {
 
   /// The index saved under [root], or null when absent, from another format version, or corrupt.
   static ProjectIndex? load(Directory root) {
-    final cache = File(p.join(root.path, cachePath));
+    final cache = File(pathlib.join(root.path, cachePath));
     if (!cache.existsSync()) return null;
     try {
       if (jsonDecode(cache.readAsStringSync()) case {
@@ -156,7 +156,7 @@ class ProjectIndex {
   }
 
   void save(Directory root) {
-    File(p.join(root.path, cachePath))
+    File(pathlib.join(root.path, cachePath))
       ..parent.createSync(recursive: true)
       ..writeAsStringSync(jsonEncode(toJson()));
   }
@@ -175,7 +175,7 @@ Iterable<String> _dartFiles(
   final entries = dir.listSync(followLinks: false)
     ..sort((left, right) => left.path.compareTo(right.path));
   for (final entry in entries) {
-    final name = p.basename(entry.path);
+    final name = pathlib.basename(entry.path);
     final path = relative.isEmpty ? name : '$relative/$name';
     if (entry is File && name.endsWith('.dart')) {
       yield path;
@@ -189,7 +189,8 @@ Iterable<String> _dartFiles(
 bool _isProjectDir(Directory dir, String name, bool localPackage) =>
     !name.startsWith('.') &&
     name != 'build' &&
-    (localPackage || !File(p.join(dir.path, 'pubspec.yaml')).existsSync());
+    (localPackage ||
+        !File(pathlib.join(dir.path, 'pubspec.yaml')).existsSync());
 
 List<IndexedSymbol> _classifyWidgets(List<IndexedSymbol> symbols) {
   final widgets = {..._widgetBases};

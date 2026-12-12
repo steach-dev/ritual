@@ -1,5 +1,5 @@
 import 'package:glob/glob.dart';
-import 'package:path/path.dart' as p;
+import 'package:path/path.dart' as pathlib;
 import 'package:ritual/src/config/config.dart';
 import 'package:ritual/src/detect/detect.dart';
 import 'package:ritual/src/index/index_model.dart';
@@ -97,7 +97,7 @@ DesignSystem? proposeDesignSystem(ProjectProfile profile, ProjectIndex index) {
       components: ['$root/**'],
       tokens: [
         for (final file in tokenFiles)
-          if (p.posix.isWithin(root, file)) file,
+          if (pathlib.posix.isWithin(root, file)) file,
       ],
     );
   }
@@ -112,19 +112,19 @@ Iterable<({String root, String? package})> _inHouseCandidates(
   List<String> widgetFiles,
 ) sync* {
   bool hasWidgets(String root) =>
-      widgetFiles.any((file) => p.posix.isWithin(root, file));
+      widgetFiles.any((file) => pathlib.posix.isWithin(root, file));
   for (final MapEntry(key: name, value: folder)
       in profile.localPackages.entries) {
-    final root = p.posix.join(folder, 'lib');
+    final root = pathlib.posix.join(folder, 'lib');
     if ((_designName.hasMatch(name) ||
-            _designName.hasMatch(p.posix.basename(folder))) &&
+            _designName.hasMatch(pathlib.posix.basename(folder))) &&
         hasWidgets(root)) {
       yield (root: root, package: name);
     }
   }
   final folders = {
     for (final file in widgetFiles)
-      if (p.posix.split(file) case ['lib', final folder, _, ...]) folder,
+      if (pathlib.posix.split(file) case ['lib', final folder, _, ...]) folder,
   }.toList()..sort();
   for (final folder in folders.where(_designName.hasMatch)) {
     yield (root: 'lib/$folder', package: null);

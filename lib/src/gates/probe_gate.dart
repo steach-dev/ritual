@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:path/path.dart' as p;
+import 'package:path/path.dart' as pathlib;
 import 'package:ritual/src/contract/contract.dart';
 import 'package:ritual/src/detect/detect.dart';
 import 'package:ritual/src/gates/gate.dart';
@@ -152,7 +152,7 @@ class ProbesGate implements Gate {
 
 /// `bin/server.dart`, else the first `bin/*.dart` that calls `serve(`.
 String? _shelfEntry(Directory root) {
-  final bin = Directory(p.join(root.path, 'bin'));
+  final bin = Directory(pathlib.join(root.path, 'bin'));
   if (!bin.existsSync()) return null;
   final files =
       bin
@@ -162,13 +162,13 @@ String? _shelfEntry(Directory root) {
           .toList()
         ..sort((left, right) => left.path.compareTo(right.path));
   final preferred = files.where(
-    (file) => p.basename(file.path) == 'server.dart',
+    (file) => pathlib.basename(file.path) == 'server.dart',
   );
   final entry = [
     ...preferred,
     ...files,
   ].where((file) => file.readAsStringSync().contains('serve(')).firstOrNull;
-  return entry == null ? null : p.relative(entry.path, from: root.path);
+  return entry == null ? null : pathlib.relative(entry.path, from: root.path);
 }
 
 // shortcut: no timeout on command probes; add one when a probe can hang (servers use http_probes).

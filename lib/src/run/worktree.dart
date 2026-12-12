@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:path/path.dart' as p;
+import 'package:path/path.dart' as pathlib;
 import 'package:ritual/src/detect/detect.dart';
 import 'package:ritual/src/project.dart';
 import 'package:ritual/src/run/run_state.dart';
@@ -22,7 +22,7 @@ Future<Directory> prepareWorktree(
   required bool fresh,
 }) async {
   final prefix = (await git(root, ['rev-parse', '--show-prefix'])).trim();
-  final worktree = Directory(p.join(root.path, '.ritual', 'wt'));
+  final worktree = Directory(pathlib.join(root.path, '.ritual', 'wt'));
   if (!worktree.existsSync()) {
     await git(root, ['worktree', 'prune']);
     await git(root, [
@@ -40,7 +40,7 @@ Future<Directory> prepareWorktree(
     ]);
     await git(worktree, ['clean', '-q', '-fdx', '-e', '.dart_tool']);
   }
-  final project = Directory(p.join(worktree.path, prefix));
+  final project = Directory(pathlib.join(worktree.path, prefix));
   final profile = detect(project);
   final toolchain = Toolchain.resolve(project);
   final pubGet = [

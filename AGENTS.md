@@ -27,8 +27,8 @@ deterministic gates: human aligns at the start, agents execute, human reviews ev
 
 ## Code rules (enforced by `./init.sh`)
 - Follow the `/dart-review` rules strictly: the lint set and metric limits in `analysis_options.yaml`
-  (cyclomatic ≤ 20, params ≤ 5, nesting ≤ 5, ≤ 50 SLOC per function), no 1–2 char local or
-  parameter names, no copy-pasted bodies, format-clean, no `print` (write to `stdout`/`stderr`).
+  (cyclomatic ≤ 20, params ≤ 5, nesting ≤ 5, ≤ 50 SLOC per function), no 1–2 char local,
+  parameter or import-prefix names (`package:path` is `as pathlib`, not `as p`), no copy-pasted bodies, format-clean, no `print` (write to `stdout`/`stderr`).
 - Package imports only (`package:ritual/...`), never relative imports in `lib/`
   (`always_use_package_imports` lint).
 - No stringly-typed data: closed sets of values are enums, lookup tables are enums or classes that

@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:path/path.dart' as p;
+import 'package:path/path.dart' as pathlib;
 import 'package:ritual/src/contract/criterion.dart';
 import 'package:ritual/src/detect/detect.dart';
 import 'package:ritual/src/gates/gate.dart';
@@ -99,8 +99,10 @@ List<TestOutcome> parseTestEvents(String output, Directory root) {
 };
 
 String _relative(String path, Directory root) {
-  final absolute = p.isAbsolute(path) ? path : p.join(root.path, path);
-  return p.relative(absolute, from: root.path);
+  final absolute = pathlib.isAbsolute(path)
+      ? path
+      : pathlib.join(root.path, path);
+  return pathlib.relative(absolute, from: root.path);
 }
 
 /// What G6 ran, for G7 to map criteria onto; null until G6 has run.
@@ -130,7 +132,7 @@ class TestsGate implements Gate {
 
   @override
   Future<GateResult> run(GateContext context) async {
-    if (!Directory(p.join(context.root.path, 'test')).existsSync()) {
+    if (!Directory(pathlib.join(context.root.path, 'test')).existsSync()) {
       return GateResult(id, Verdict.skip, detail: 'no test/ folder');
     }
     final affected = _affectedTests(context);
