@@ -1,0 +1,13 @@
+id: text-csv-parse
+kind: feature
+goal: Add parseCsvRow(row), the inverse of csvRow, exported from package:dart_text.
+acceptance:
+  - id: A1
+    text: "parseCsvRow splits a row into fields; a quoted field may hold commas, line breaks and doubled quotes (\"\" is one quote): parseCsvRow('a,\"b, c\",\"say \"\"hi\"\"\"') is ['a', 'b, c', 'say \"hi\"']. For every list of fields, parseCsvRow(csvRow(fields)) returns the fields."
+    verify: unit_test
+  - id: A2
+    text: An empty row is one empty field ['']; a row with an unclosed quote throws a FormatException.
+    verify: unit_test
+scope:
+  allow: ["lib/**", "test/**"]
+  deny_new_dependencies: true

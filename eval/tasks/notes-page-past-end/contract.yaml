@@ -1,0 +1,13 @@
+id: notes-page-past-end
+kind: fix
+goal: "`GET /notes?offset=<n>` with an offset past the last note fails with a server error; it must return an empty page instead."
+acceptance:
+  - id: A1
+    text: "With 3 notes, `GET /notes?offset=10` answers 200 with `items` empty, `total` 3, `offset` 10."
+    verify: unit_test
+  - id: A2
+    text: Pages inside the list are unchanged, including the last partial page.
+    verify: unit_test
+scope:
+  allow: ["lib/**", "test/**"]
+  deny_new_dependencies: true

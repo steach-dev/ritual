@@ -1,0 +1,13 @@
+id: habits-week-strip-tile
+kind: feature
+goal: Show this week's WeekStrip in every habit tile so days can be ticked from the list.
+acceptance:
+  - id: A1
+    text: Each HabitTile contains a WeekStrip for the current week; tapping a day in it ticks or unticks the habit on that day.
+    verify: unit_test
+  - id: A2
+    text: The habit list lays out without overflow on a 320 px wide screen, also for long habit names.
+    verify: unit_test
+scope:
+  allow: ["lib/**", "test/**"]
+  deny_new_dependencies: true

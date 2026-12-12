@@ -1,0 +1,13 @@
+id: recipes-card-details
+kind: feature
+goal: Show servings and tags on each recipe card.
+acceptance:
+  - id: A1
+    text: The recipe card shows '<n> servings' and each of the recipe's tags as a Chip, alongside the cooking time.
+    verify: unit_test
+  - id: A2
+    text: Cards lay out without overflow on a 320 px wide screen, for long titles and recipes with up to four tags.
+    verify: unit_test
+scope:
+  allow: ["lib/**", "test/**"]
+  deny_new_dependencies: true

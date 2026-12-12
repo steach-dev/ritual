@@ -1,0 +1,13 @@
+id: habits-week-count
+kind: feature
+goal: Show on each habit tile how often the habit was done this week against its weekly target.
+acceptance:
+  - id: A1
+    text: Habit.doneInWeek(day) returns how many days the habit was done in the week containing day; weeks run Monday to Sunday, as everywhere in the app.
+    verify: unit_test
+  - id: A2
+    text: Each habit tile shows '<done>/<weeklyTarget> this week' (e.g. '3/5 this week') for the current week, below the streak.
+    verify: unit_test
+scope:
+  allow: ["lib/**", "test/**"]
+  deny_new_dependencies: true

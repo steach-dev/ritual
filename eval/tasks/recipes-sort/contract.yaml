@@ -1,0 +1,13 @@
+id: recipes-sort
+kind: feature
+goal: Sort the recipe list by name or by cooking time.
+acceptance:
+  - id: A1
+    text: "`enum RecipeSort { name, quickest }` lives in lib/features/recipes/domain/recipe_sort.dart and RecipeFilterNotifier.sortBy(RecipeSort) sets it. filteredRecipesProvider orders by title, ignoring case, for name (the default) and by minutes, shortest first, ties by title, for quickest."
+    verify: unit_test
+  - id: A2
+    text: The recipes screen's app bar has a sort menu (tooltip 'Sort') with the entries 'Name' and 'Quickest'.
+    verify: unit_test
+scope:
+  allow: ["lib/**", "test/**"]
+  deny_new_dependencies: true

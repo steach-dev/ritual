@@ -1,0 +1,13 @@
+id: recipes-scale-servings
+kind: feature
+goal: Scale a recipe to the number of servings the cook needs.
+acceptance:
+  - id: A1
+    text: The recipe detail screen has two buttons, tooltips 'More servings' and 'Fewer servings', that change the servings by one, never below 1. The 'Serves <n>' line shows the chosen number.
+    verify: unit_test
+  - id: A2
+    text: Every ingredient quantity follows the chosen servings (quantity x chosen / recipe servings), formatted as the screen formats quantities today. Opening the screen again starts from the recipe's own servings.
+    verify: unit_test
+scope:
+  allow: ["lib/**", "test/**"]
+  deny_new_dependencies: true

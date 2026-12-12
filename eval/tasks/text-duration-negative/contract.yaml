@@ -1,0 +1,13 @@
+id: text-duration-negative
+kind: fix
+goal: formatDuration prints negative durations as nonsense ('55s' for minus five seconds); it must print them with a leading minus.
+acceptance:
+  - id: A1
+    text: A negative duration prints as '-' followed by the format of its absolute value ('-5s', '-3m 05s', '-2h 07m').
+    verify: unit_test
+  - id: A2
+    text: Zero and positive durations print as before.
+    verify: unit_test
+scope:
+  allow: ["lib/src/format/**", "test/format/**"]
+  deny_new_dependencies: true

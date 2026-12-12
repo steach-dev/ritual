@@ -1,10 +1,13 @@
 // Free self-check of the eval tasks (no LLM): every contract is valid on its repo, the hidden
 // tests fail on the untouched repo, and pass once the reference solution is applied. A task
-// that fails this measures nothing. Run: dart run eval/check.dart [task-id ...]
+// that fails this measures nothing. The reference must also keep the repo's own tests green. Run: dart run eval/check.dart [task-id ...]
 import 'dart:io';
 
 import 'package:ritual/src/contract/contract_check.dart';
+import 'package:ritual/src/detect/detect.dart';
+import 'package:ritual/src/gates/test_gates.dart';
 import 'package:ritual/src/project.dart';
+import 'package:ritual/src/toolchain/toolchain.dart';
 
 import 'src/eval_task.dart';
 import 'src/score.dart';
@@ -64,5 +67,18 @@ Future<List<String>> _check(EvalTask task, Directory scratch) async {
     if (!failsOnBase) 'hidden tests already pass on the untouched repo',
     if (!await hiddenTestsPass(task, workspace))
       'hidden tests fail with the reference solution',
+    if (!await _suitePasses(workspace))
+      "the repo's own tests fail with the reference solution",
   ];
+}
+
+/// Whether the whole test suite of [tree] passes.
+Future<bool> _suitePasses(Directory tree) async {
+  final command = TestRunner.of(detect(tree)).command(Toolchain.resolve(tree));
+  final result = await Process.run(
+    command.first,
+    command.skip(1).toList(),
+    workingDirectory: tree.path,
+  );
+  return result.exitCode == 0;
 }

@@ -1,0 +1,13 @@
+id: recipes-difficulty
+kind: feature
+goal: Recipes get a difficulty, shown on the recipe screen.
+acceptance:
+  - id: A1
+    text: "`enum Difficulty { easy, medium, hard }` lives in lib/features/recipes/domain/difficulty.dart; Recipe has a `difficulty` field that defaults to Difficulty.medium and takes part in equality and copyWith like every other field."
+    verify: unit_test
+  - id: A2
+    text: "The recipe detail screen shows 'Difficulty: Easy', 'Difficulty: Medium' or 'Difficulty: Hard'."
+    verify: unit_test
+scope:
+  allow: ["lib/**", "test/**"]
+  deny_new_dependencies: true

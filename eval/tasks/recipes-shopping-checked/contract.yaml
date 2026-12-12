@@ -1,0 +1,13 @@
+id: recipes-shopping-checked
+kind: feature
+goal: Tick items off the shopping list while shopping, then clear the ticked ones.
+acceptance:
+  - id: A1
+    text: ShoppingItem has a `checked` field, false by default. ShoppingListNotifier.toggle(item) flips it for that item and clearChecked() removes the checked items only.
+    verify: unit_test
+  - id: A2
+    text: The shopping list screen shows a Checkbox per item that toggles it, and an app-bar button with tooltip 'Clear checked' that calls clearChecked().
+    verify: unit_test
+scope:
+  allow: ["lib/**", "test/**"]
+  deny_new_dependencies: true
