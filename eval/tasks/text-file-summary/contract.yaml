@@ -1,0 +1,13 @@
+id: text-file-summary
+kind: feature
+goal: Add fileSummary(name, bytes), a one-line description of a file such as 'report.pdf (1.5 KB)', exported from package:dart_text.
+acceptance:
+  - id: A1
+    text: fileSummary('report.pdf', 1536) returns 'report.pdf (1.5 KB)'; sizes use the library's human-readable byte format.
+    verify: unit_test
+  - id: A2
+    text: Names longer than 20 characters are shortened with the library's truncate to 20 characters.
+    verify: unit_test
+scope:
+  allow: ["lib/**", "test/**"]
+  deny_new_dependencies: true

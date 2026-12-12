@@ -1,0 +1,13 @@
+id: text-initials
+kind: feature
+goal: Add initials(name), the uppercase first letters of the words of a name, exported from package:dart_text.
+acceptance:
+  - id: A1
+    text: initials('ada lovelace') returns 'AL'; hyphenated parts count as words ('Mary-Jane Smith' -> 'MJS') and an apostrophe stays inside a word ("conan o'brien" -> 'CO').
+    verify: unit_test
+  - id: A2
+    text: initials takes at most [max] letters (default 3) and returns '' for a name without letters.
+    verify: unit_test
+scope:
+  allow: ["lib/**", "test/**"]
+  deny_new_dependencies: true

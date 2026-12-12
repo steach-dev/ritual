@@ -28,8 +28,11 @@ class Diagnostic {
 
   DiagnosticKey get key => (file: file, code: code, message: message);
 
-  bool get isDeprecation => code.startsWith('deprecated_member_use');
+  bool get isDeprecation => isDeprecationCode(code);
 }
+
+/// Deprecated API use (`deprecated_member_use`, `…_from_same_package`): G4 fails it on added lines.
+bool isDeprecationCode(String code) => code.startsWith('deprecated_member_use');
 
 /// Parses machine-format lines (`SEVERITY|TYPE|CODE|FILE|LINE|COL|LENGTH|MESSAGE`); other
 /// lines are ignored. Paths are made relative to [root].

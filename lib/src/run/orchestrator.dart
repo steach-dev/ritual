@@ -25,6 +25,15 @@ class AbortSignal {
   bool requested = false;
 }
 
+/// Parts of a run the eval switches off to measure what they add (PLAN §4.2 ablations); a
+/// normal run keeps both.
+class RunOptions {
+  const RunOptions({this.review = true, this.skills = true});
+
+  final bool review;
+  final bool skills;
+}
+
 /// `ritual run <task>`: the state machine of ARCHITECTURE §4.3 (plan → implement → gates →
 /// repair* → finish), with its breakers. Code decides every transition; the [runner] only plans
 /// and edits.
@@ -34,12 +43,14 @@ class Orchestrator {
     required this.root,
     required this.task,
     AbortSignal? abort,
+    this.options = const RunOptions(),
   }) : abort = abort ?? AbortSignal();
 
   final AgentRunner runner;
   final Directory root;
   final String task;
   final AbortSignal abort;
+  final RunOptions options;
 
   /// Runs [task] from [base], or continues its saved run when [resume] is set. Returns the final
   /// state (also saved); exceptions from the runner propagate, leaving the last saved step.
@@ -166,12 +177,14 @@ class _Session {
     ..status = status
     ..reason = reason;
 
-  List<Skill> _skills(Stage stage) => selectSkills(
-    _project.profile,
-    stage,
-    shipped: shipped,
-    project: loadSkills(Directory('${_root.path}/.ritual/skills')).skills,
-  );
+  List<Skill> _skills(Stage stage) => orchestrator.options.skills
+      ? selectSkills(
+          _project.profile,
+          stage,
+          shipped: shipped,
+          project: loadSkills(Directory('${_root.path}/.ritual/skills')).skills,
+        )
+      : const [];
 
   List<McpServer> get _mcp =>
       stageMcpServers(worktree, Toolchain.resolve(worktree));
@@ -328,7 +341,9 @@ class _Session {
       // Reviewed once: after the review's repair round, green gates finish the run.
       state
         ..digest = VerifyReport(results).toText()
-        ..step = state.findings == null ? RunStep.review : RunStep.finish;
+        ..step = state.findings == null && orchestrator.options.review
+            ? RunStep.review
+            : RunStep.finish;
       return;
     }
     state.digest = [for (final result in failed) result.detail].join('\n\n');

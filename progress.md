@@ -3,7 +3,7 @@
 ## Current State
 - Last updated: 2026-12-12
 - Phase: implementation started (M0)
-- Active feature: none. feat-019 done.
+- Active feature: feat-020 eval suite (in progress, branch feat-020-eval-suite).
 
 ## Done
 - Harness: AGENTS.md, CLAUDE.md, init.sh, feature_list.json, progress.md
@@ -35,7 +35,8 @@
 - Docs: Shelf + Dart Frog server support added to MVP (feat-023), Serverpod + Jaspr in P1 (feat-024/025); ARCHITECTURE §3.11
 
 ## In Progress
-- (none)
+- feat-020 eval suite. Phase 1 done: harness in `eval/` (run.dart, check.dart, report.dart, src/), arms A/B/C1-C4 via the orchestrator's `RunOptions` seam, repo `eval/repos/dart_text`, 4 tasks. Smoke run (4 tasks x A,B x 1 seed, $1.29): every run passes in both arms, so these tasks do not discriminate. Phase 2: author the Riverpod, Bloc, CLI and Dart Frog repos and grow to ~30 harder tasks (traps that tempt a fresh helper, multi-file features), then a full paid run needs user approval.
+- Task rule learned in the smoke run: hidden tests check only what the contract states (text-initials asserted an unstated apostrophe rule and both arms failed it; the contract now states it).
 
 ## Next
 1. Human review of the blueprint; answer PLAN §5 "Unresolved questions".
