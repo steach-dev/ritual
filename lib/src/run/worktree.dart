@@ -68,6 +68,12 @@ Future<String> diffAgainst(
       : '${diff.substring(0, limit)}\n… diff cut at $limit characters';
 }
 
+/// `git diff --stat` of [project] against [base], untracked files included.
+Future<String> diffStat(Directory project, String base) async {
+  await git(project, ['add', '-A', '--intent-to-add', '.']);
+  return git(project, ['diff', '--stat', base, '--', '.']);
+}
+
 /// Commits everything in [project] with [message], under the user's git identity, or Ritual's
 /// when the repository has none.
 Future<void> commitAll(Directory project, String message) async {

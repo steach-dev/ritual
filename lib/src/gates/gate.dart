@@ -42,12 +42,16 @@ class GateResult {
     this.verdict, {
     this.detail = '',
     this.failures = const [],
+    this.duration = Duration.zero,
   });
 
   final GateId gate;
   final Verdict verdict;
   final String detail;
   final List<FailureKey> failures;
+
+  /// How long the gate ran; set by [runGates].
+  final Duration duration;
 }
 
 /// Everything a gate needs to judge the working tree of [root] against its base.
@@ -111,8 +115,17 @@ Future<List<GateResult>> runGates(GateContext context, List<Gate> gates) async {
       );
       continue;
     }
+    final clock = Stopwatch()..start();
     final result = await gate.run(context);
-    results.add(result);
+    results.add(
+      GateResult(
+        result.gate,
+        result.verdict,
+        detail: result.detail,
+        failures: result.failures,
+        duration: clock.elapsed,
+      ),
+    );
     if (result.verdict == Verdict.fail && gate.id.blocking) blockedBy = gate.id;
   }
   return results;

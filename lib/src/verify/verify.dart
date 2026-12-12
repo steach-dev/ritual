@@ -65,12 +65,14 @@ Future<VerifyReport> verify(
 }
 
 /// Every gate for [contract] on [project]'s working tree against git ref [base]. Pass
-/// [baseline] to reuse the analyzer diagnostics at [base] across rounds.
+/// [baseline] to reuse the analyzer diagnostics at [base] across rounds, and [report] to read
+/// the test outcomes afterwards.
 Future<List<GateResult>> runGatesOn(
   OpenProject project, {
   required String base,
   Contract? contract,
   AnalyzerBaseline? baseline,
+  TestReport? report,
 }) async {
   final toolchain = Toolchain.resolve(project.root);
   final context = GateContext(
@@ -82,7 +84,10 @@ Future<List<GateResult>> runGatesOn(
     parser: project.parser,
     scope: contract?.scope,
   );
-  return runGates(context, _gates(project, toolchain, contract));
+  return runGates(
+    context,
+    _gates(project, toolchain, contract, report ?? TestReport()),
+  );
 }
 
 /// The change against [base]; git's complaint (not a repository, unknown ref) as an error.
@@ -122,8 +127,8 @@ List<Gate> _gates(
   OpenProject project,
   Toolchain toolchain,
   Contract? contract,
+  TestReport report,
 ) {
-  final report = TestReport();
   final catalog = DesignCatalog.of(project.config, project.index);
   final gates = <Gate>[
     const GuardGate(),
