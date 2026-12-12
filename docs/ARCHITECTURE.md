@@ -407,8 +407,11 @@ As built (feat-015, `lib/src/run/`):
 - A denied-path edit fails G0, so a repeat trips the same-fingerprint breaker; there is no separate counter.
   When gates fail without structured failures, the digest itself is the fingerprint.
 - Ctrl-C stops before the next step with status `aborted` (exit 130); blocked exits 1, green exits 0.
-- REVIEW arrives with feat-016 and the bundle with feat-017. Until then, FINISH commits and prints the branch,
-  worktree and cost.
+- REVIEW (feat-016, `lib/src/runner/review.dart`) runs once, on the first green gates. Its prompt carries
+  the contract, plan, gate table and diff. Findings are kept in the run state for the bundle. Blocking ones
+  become the repair digest, and after that round the gates alone decide. An answer outside the findings
+  schema counts as a failed stage: retried once, then blocked.
+- The bundle arrives with feat-017. Until then, FINISH commits and prints the branch, worktree and cost.
 
 ### 4.4 Review & revise (human present)
 Human reads `bundle.md`, inspects branch. Merge is the human's git action. `ritual task revise

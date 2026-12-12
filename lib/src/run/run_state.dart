@@ -1,10 +1,11 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:path/path.dart' as p;
+import 'package:path/path.dart' as pathlib;
+import 'package:ritual/src/runner/review.dart';
 
 /// Where a run is (ARCHITECTURE §4.3); a resumed run continues from here.
-enum RunStep { plan, implement, gates, repair, finish, done }
+enum RunStep { plan, implement, gates, review, repair, finish, done }
 
 enum RunStatus { running, green, blocked, aborted }
 
@@ -26,6 +27,7 @@ class RunState {
     this.spentUsd = 0,
     this.stageFailures = 0,
     this.stages = const [],
+    this.findings,
   });
 
   factory RunState.fromJson(Map<String, Object?> json) => RunState(
@@ -49,6 +51,9 @@ class RunState {
       for (final stage in json['stages']! as List)
         stage as Map<String, Object?>,
     ],
+    findings: json['findings'] == null
+        ? null
+        : parseFindings({'findings': json['findings']}).findings,
   );
 
   final String task;
@@ -72,7 +77,8 @@ class RunState {
   /// The failure fingerprint of each gate round, oldest first.
   List<List<String>> fingerprints;
 
-  /// The failing gates' details for the next repair.
+  /// The failing gates' details, or the blocking findings, for the next repair; the gate report
+  /// for the review once the gates are green.
   String digest;
   double spentUsd;
 
@@ -81,6 +87,9 @@ class RunState {
 
   /// Each stage's result (`StageResult.toJson`) in order, for the bundle.
   List<Map<String, Object?>> stages;
+
+  /// The reviewer's findings; null until the change was reviewed (it is reviewed once).
+  List<Finding>? findings;
 
   String get branch => 'ritual/$task';
 
@@ -100,11 +109,14 @@ class RunState {
     'spent_usd': spentUsd,
     'stage_failures': stageFailures,
     'stages': stages,
+    'findings': findings == null
+        ? null
+        : [for (final finding in findings!) finding.toJson()],
   };
 
   /// `.ritual/runs/<task>/state.json` under [root].
   static File file(Directory root, String task) =>
-      File(p.join(root.path, '.ritual', 'runs', task, 'state.json'));
+      File(pathlib.join(root.path, '.ritual', 'runs', task, 'state.json'));
 
   void save(Directory root) {
     file(root, task)

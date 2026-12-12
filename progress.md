@@ -3,7 +3,7 @@
 ## Current State
 - Last updated: 2026-12-12
 - Phase: implementation started (M0)
-- Active feature: none. feat-015 done.
+- Active feature: none. feat-016 done.
 
 ## Done
 - Harness: AGENTS.md, CLAUDE.md, init.sh, feature_list.json, progress.md
@@ -28,6 +28,7 @@
 - feat-026 project traits: `ProjectTrait` (8, each with `prevents`) + `AppPlatform` in the profile; Framework gains redux/stacked and more signal packages; doctor reports pre-null-safety projects as unsupported. Archetype research moved to docs/research/
 - feat-004 spikes: all four PASS (docs/spikes/); design updated: sweep = generated wrapper test + real fonts, persistent worktree, runner flags, (file, code, message) baseline
 - feat-015 orchestrator: `ritual run <task> [--resume] [--base]` (last stub gone): persistent worktree `.ritual/wt` on `ritual/<task>`, plan → code-checked plan (scope globs, reuse symbols exist, `A1:`-named test per by-test criterion; one re-plan with the errors) → implement → gates (`runGatesOn`, analyzer baseline cached per run) → repair loop with breakers (same fingerprint, growth two rounds, repair rounds, USD budget, wall clock, runner failure twice) → single commit; state saved each step, Ctrl-C aborts (exit 130)
+- feat-016 review stage: `Finding` (criterion|null, blocking|note, file, line, text), `findingsSchema`, `parseFindings` (every problem at its path); orchestrator `review` step after the first green gates, one repair round on blocking findings, no second review, invalid answer = failed stage
 - Code rules: /dart-review lint set + metric limits enforced by analysis_options.yaml and init.sh (dart_code_linter)
 - Docs: Shelf + Dart Frog server support added to MVP (feat-023), Serverpod + Jaspr in P1 (feat-024/025); ARCHITECTURE §3.11
 
@@ -37,7 +38,7 @@
 ## Next
 1. Human review of the blueprint; answer PLAN §5 "Unresolved questions".
 2. Fold in research-agent findings (items marked [R]).
-3. Next by dependencies: feat-016 review stage, feat-017 bundle (both unblocked by feat-015), feat-019 intake.
+3. Next by dependencies: feat-017 bundle (findings and stage results are in the run state), feat-019 intake.
 4. Design systems added to the plan (PRD P-8, ARCHITECTURE §3.12, feat-027 before feat-012): known packages (Mix 2, forui, shadcn_ui, …) and in-house component packages; G11 becomes design-system aware. Material/Cupertino are now also standalone packages (`material_ui`/`cupertino_ui`) and count as the baseline.
 
 ## Blockers / Risks
@@ -49,6 +50,8 @@
 - Test-rendered screenshots use the Ahem block font; readable UI evidence needs real fonts (added to spike S1).
 
 ## Decisions Made
+- `package:path` is imported `as pathlib`, never `as p` (user flagged the one-letter prefix as a smell; AGENTS.md short-name rule now covers import prefixes).
+- The stage-failure counter resets only once a stage's output is accepted (plan parsed, edits made, findings valid), so a reviewer that keeps answering off-schema is blocked after two tries.
 - Run budgets come from the main checkout's config, not the worktree's: `.ritual/` is usually gitignored, so the worktree may not have it. A denied-path edit is caught by G0 plus the same-fingerprint breaker instead of its own counter. `ritual run` keeps no stub machinery (`notImplementedExitCode` removed with the last stub).
 - Ritual is written in Dart. Context: needs package:analyzer. Alternative: TS/Python (rejected: poor Dart parsing).
 - Drive existing agent CLIs, starting with Claude Code. Alternative: own agent loop (rejected: generic, not our edge).
@@ -76,6 +79,7 @@ feat-002: fixtures/**, test/helpers/fixtures.dart, test/fixtures_test.dart, dart
 feat-001: pubspec.yaml, analysis_options.yaml, bin/ritual.dart, lib/src/cli.dart, test/cli_test.dart, .gitignore
 
 ## Evidence of Completion
+- feat-016: ./init.sh → `+263: All tests passed!`; review scenarios + schema rejection green; mutations 9/9 caught.
 - feat-015: ./init.sh → `+258: All tests passed!`; orchestrator scenarios (6 PLAN + abort) green; mutations 9/9 caught.
 - feat-003: ./init.sh → analyze clean, metrics 0 violations, `+34: All tests passed!` (GWT rewrite); dart-review.sh sections 1,4,6–19 clean.
 - feat-002: `dart test -t slow` → `+6: All tests passed!` (~12 s); each fixture `dart analyze` → No issues found.

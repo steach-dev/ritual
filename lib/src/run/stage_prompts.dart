@@ -93,6 +93,20 @@ String repairPrompt(
   skillsBlock(skills),
 ].where((part) => part.isNotEmpty).join('\n\n');
 
+/// The review stage's input: what was asked, what was planned, the change, and the gate evidence.
+String reviewPrompt(
+  Contract contract,
+  Object? plan,
+  ({String diff, String gates}) change,
+  List<Skill> skills,
+) => [
+  _contractBlock(contract),
+  _planBlock(plan),
+  '# Gate results\n\n${change.gates}',
+  '# Change\n\n```diff\n${change.diff}\n```',
+  skillsBlock(skills),
+].where((part) => part.isNotEmpty).join('\n\n');
+
 /// The MCP servers every stage gets: Ritual's own tools on [project] and `dart mcp-server`.
 ///
 /// shortcut: starts Ritual the way this process was started (JIT script or snapshot); an
