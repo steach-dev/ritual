@@ -79,6 +79,15 @@ enum StageOutcome {
 
 /// Tokens and cost of one stage, summed over every model it used.
 class StageUsage {
+  factory StageUsage.fromJson(Map<String, Object?> json) => StageUsage(
+    inputTokens: json['input_tokens']! as int,
+    outputTokens: json['output_tokens']! as int,
+    cacheReadTokens: json['cache_read_tokens']! as int,
+    cacheCreationTokens: json['cache_creation_tokens']! as int,
+    costUsd: (json['cost_usd']! as num).toDouble(),
+    turns: json['turns']! as int,
+  );
+
   const StageUsage({
     this.inputTokens = 0,
     this.outputTokens = 0,
@@ -107,6 +116,21 @@ class StageUsage {
 
 /// What a stage produced, with its usage for the bundle.
 class StageResult {
+  /// Reads what [toJson] wrote, for a resumed run's bundle.
+  factory StageResult.fromJson(Map<String, Object?> json) => StageResult(
+    stage: Stage.values.byName(json['stage']! as String),
+    outcome: StageOutcome.values.firstWhere(
+      (outcome) => outcome.id == json['outcome'],
+    ),
+    output: json['output'],
+    text: json['text'] as String? ?? '',
+    usage: StageUsage.fromJson(json['usage']! as Map<String, Object?>),
+    permissionDenials: [
+      ...(json['permission_denials']! as List).cast<String>(),
+    ],
+    error: json['error'] as String? ?? '',
+  );
+
   const StageResult({
     required this.stage,
     required this.outcome,
@@ -136,6 +160,8 @@ class StageResult {
   Map<String, Object?> toJson() => {
     'stage': stage.name,
     'outcome': outcome.id,
+    'output': ?output,
+    if (text.isNotEmpty) 'text': text,
     'usage': usage.toJson(),
     'permission_denials': permissionDenials,
     if (error.isNotEmpty) 'error': error,

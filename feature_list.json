@@ -201,8 +201,8 @@
       "dependencies": [
         "feat-015"
       ],
-      "status": "not-started",
-      "evidence": ""
+      "status": "done",
+      "evidence": "./init.sh -> analyze clean, metrics 0 violations, +268: All tests passed!. test/bundle_test.dart: green/blocked/aborted bundle.md equal goldens test/goldens/bundle_{green,blocked,aborted}.md; nextRun skips stray folders. orchestrator_test: a real run writes .ritual/runs/shout/1/bundle.md citing the passing A1 test. Mutation check 8/8 caught. dart-review: known false positives only."
     },
     {
       "id": "feat-018",

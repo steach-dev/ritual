@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:args/command_runner.dart';
 import 'package:ritual/src/commands/project_option.dart';
 import 'package:ritual/src/project.dart';
+import 'package:ritual/src/run/bundle.dart';
 import 'package:ritual/src/run/orchestrator.dart';
 import 'package:ritual/src/run/run_state.dart';
 import 'package:ritual/src/runner/claude_code_runner.dart';
@@ -81,6 +82,7 @@ class RunCommand extends Command<int> with ProjectOption {
     if (state.reason.isNotEmpty) state.reason,
     'branch: ${state.branch}',
     'worktree: ${projectRoot.path}/.ritual/wt',
+    'bundle: ${bundleDir(projectRoot, state).path}/bundle.md',
     'cost: \$${state.spentUsd.toStringAsFixed(2)}',
   ].join('\n');
 }

@@ -277,6 +277,16 @@ warnings (reuse, style, scope near-misses) · UI images (sweep screenshots when 
 them; live screenshots in P1) · decision log (from plan/implement/review structured outputs) ·
 cost (tokens/stage, wall-clock) · for blocked: last fingerprint, attempts, what each repair tried.
 
+As built (feat-017, `lib/src/run/bundle.dart`): written when a run stops (green, blocked or aborted,
+not when the runner crashes, which leaves the run resumable). Artifacts next to `bundle.md` are
+`diff.patch`, `plan.json`, `findings.json` and `stages.json`. A resume keeps the run's number; a new run takes
+one past the highest. The run state keeps the last gate round and the criterion-named tests, so a resumed
+run's bundle is complete. Differences from the list above:
+- The gate log shows gate, verdict and duration, not each command's exit code.
+- "What each repair tried" is the first line of the repair agent's final message.
+- UI images are left out until a gate captures them; G8 replaces the golden comparator and saves none.
+- The review-style init question stays open: nothing in the docs yet says what it would change in the bundle.
+
 ### 3.10 MCP server — `ritual mcp`
 Tools: `ritual_find`, `ritual_similar`, `ritual_context` (pack for a free-text goal),
 `ritual_conventions`, `ritual_dependents` (importers + covering tests of a file) — implemented in
@@ -411,7 +421,7 @@ As built (feat-015, `lib/src/run/`):
   the contract, plan, gate table and diff. Findings are kept in the run state for the bundle. Blocking ones
   become the repair digest, and after that round the gates alone decide. An answer outside the findings
   schema counts as a failed stage: retried once, then blocked.
-- The bundle arrives with feat-017. Until then, FINISH commits and prints the branch, worktree and cost.
+- FINISH commits, then the bundle (§3.9) is written and its path printed with the branch, worktree and cost.
 
 ### 4.4 Review & revise (human present)
 Human reads `bundle.md`, inspects branch. Merge is the human's git action. `ritual task revise

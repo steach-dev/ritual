@@ -30,10 +30,23 @@ class TestOutcome {
     this.error = '',
   });
 
+  factory TestOutcome.fromJson(Map<String, Object?> json) => TestOutcome(
+    name: json['name']! as String,
+    file: json['file']! as String,
+    passed: json['passed']! as bool,
+  );
+
   final String name;
   final String file;
   final bool passed;
   final String error;
+
+  /// Name, file and result: the bundle's evidence, without the failure text.
+  Map<String, Object?> toJson() => {
+    'name': name,
+    'file': file,
+    'passed': passed,
+  };
 }
 
 /// Parses `dart test`/`flutter test --reporter json` output. Skipped tests and passing hidden

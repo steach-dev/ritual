@@ -121,6 +121,13 @@ void main() {
         expect(exitCode, 0, reason: '$out');
       });
 
+      test('Then the bundle cites the passing A1 test as evidence', () {
+        expect(
+          readFile(project(), '.ritual/runs/$_task/1/bundle.md'),
+          contains('`A1: shout uppercases` (test/shout_test.dart) | pass'),
+        );
+      });
+
       test('Then the run branch head is the commit of the task', () async {
         final log = await Process.run('git', [
           'log', '-1', '--format=%B', 'ritual/$_task', //

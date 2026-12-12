@@ -2,12 +2,53 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:path/path.dart' as pathlib;
+import 'package:ritual/src/gates/gate.dart';
+import 'package:ritual/src/gates/test_gates.dart';
 import 'package:ritual/src/runner/review.dart';
+import 'package:ritual/src/runner/runner.dart';
 
 /// Where a run is (ARCHITECTURE §4.3); a resumed run continues from here.
 enum RunStep { plan, implement, gates, review, repair, finish, done }
 
 enum RunStatus { running, green, blocked, aborted }
+
+/// One gate of the last gate round, as the bundle shows it.
+class GateRecord {
+  const GateRecord({
+    required this.gate,
+    required this.verdict,
+    required this.duration,
+    this.detail = '',
+  });
+
+  factory GateRecord.of(GateResult result) => GateRecord(
+    gate: result.gate,
+    verdict: result.verdict,
+    duration: result.duration,
+    detail: result.verdict == Verdict.pass ? '' : result.detail,
+  );
+
+  factory GateRecord.fromJson(Map<String, Object?> json) => GateRecord(
+    gate: GateId.values.byName(json['gate']! as String),
+    verdict: Verdict.values.byName(json['verdict']! as String),
+    duration: Duration(milliseconds: json['ms']! as int),
+    detail: json['detail'] as String? ?? '',
+  );
+
+  final GateId gate;
+  final Verdict verdict;
+  final Duration duration;
+
+  /// Why the gate did not simply pass; empty when it did.
+  final String detail;
+
+  Map<String, Object?> toJson() => {
+    'gate': gate.name,
+    'verdict': verdict.name,
+    'ms': duration.inMilliseconds,
+    if (detail.isNotEmpty) 'detail': detail,
+  };
+}
 
 /// A run's progress, saved after every step to `.ritual/runs/<task>/state.json` so
 /// `ritual run --resume` continues from the last completed step.
@@ -15,6 +56,7 @@ class RunState {
   RunState({
     required this.task,
     required this.base,
+    this.run = 1,
     this.step = RunStep.plan,
     this.status = RunStatus.running,
     this.reason = '',
@@ -28,11 +70,15 @@ class RunState {
     this.stageFailures = 0,
     this.stages = const [],
     this.findings,
+    this.gates = const [],
+    this.tests = const [],
+    this.elapsed = Duration.zero,
   });
 
   factory RunState.fromJson(Map<String, Object?> json) => RunState(
     task: json['task']! as String,
     base: json['base']! as String,
+    run: json['run']! as int,
     step: RunStep.values.byName(json['step']! as String),
     status: RunStatus.values.byName(json['status']! as String),
     reason: json['reason']! as String,
@@ -49,8 +95,17 @@ class RunState {
     stageFailures: json['stage_failures']! as int,
     stages: [
       for (final stage in json['stages']! as List)
-        stage as Map<String, Object?>,
+        StageResult.fromJson(stage as Map<String, Object?>),
     ],
+    gates: [
+      for (final gate in json['gates']! as List)
+        GateRecord.fromJson(gate as Map<String, Object?>),
+    ],
+    tests: [
+      for (final test in json['tests']! as List)
+        TestOutcome.fromJson(test as Map<String, Object?>),
+    ],
+    elapsed: Duration(seconds: json['elapsed_seconds']! as int),
     findings: json['findings'] == null
         ? null
         : parseFindings({'findings': json['findings']}).findings,
@@ -85,8 +140,20 @@ class RunState {
   /// Consecutive stage crashes; a second one blocks the run.
   int stageFailures;
 
-  /// Each stage's result (`StageResult.toJson`) in order, for the bundle.
-  List<Map<String, Object?>> stages;
+  /// Each stage's result in order, for the bundle.
+  List<StageResult> stages;
+
+  /// The `.ritual/runs/<task>/<run>/` bundle folder this run writes; a resume keeps it.
+  final int run;
+
+  /// The last gate round.
+  List<GateRecord> gates;
+
+  /// The last round's tests whose names carry a criterion id: the criteria's evidence.
+  List<TestOutcome> tests;
+
+  /// Wall-clock time over every session of this run.
+  Duration elapsed;
 
   /// The reviewer's findings; null until the change was reviewed (it is reviewed once).
   List<Finding>? findings;
@@ -96,6 +163,7 @@ class RunState {
   Map<String, Object?> toJson() => {
     'task': task,
     'base': base,
+    'run': run,
     'branch': branch,
     'step': step.name,
     'status': status.name,
@@ -108,7 +176,10 @@ class RunState {
     'digest': digest,
     'spent_usd': spentUsd,
     'stage_failures': stageFailures,
-    'stages': stages,
+    'stages': [for (final stage in stages) stage.toJson()],
+    'gates': [for (final gate in gates) gate.toJson()],
+    'tests': [for (final test in tests) test.toJson()],
+    'elapsed_seconds': elapsed.inSeconds,
     'findings': findings == null
         ? null
         : [for (final finding in findings!) finding.toJson()],

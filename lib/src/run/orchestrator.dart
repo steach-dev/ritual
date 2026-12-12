@@ -5,7 +5,9 @@ import 'package:ritual/src/context/context_pack.dart';
 import 'package:ritual/src/contract/contract.dart';
 import 'package:ritual/src/gates/analyze_gate.dart';
 import 'package:ritual/src/gates/gate.dart';
+import 'package:ritual/src/gates/test_gates.dart';
 import 'package:ritual/src/project.dart';
+import 'package:ritual/src/run/bundle.dart';
 import 'package:ritual/src/run/run_state.dart';
 import 'package:ritual/src/run/stage_prompts.dart';
 import 'package:ritual/src/run/worktree.dart';
@@ -49,7 +51,12 @@ class Orchestrator {
       throw ProjectUnavailable('No run of $task to resume.', _noInputExitCode);
     }
     final state =
-        saved ?? RunState(task: task, base: await resolveCommit(root, base));
+        saved ??
+        RunState(
+          task: task,
+          base: await resolveCommit(root, base),
+          run: nextRun(root, task),
+        );
     if (saved != null) {
       state
         ..status = RunStatus.running
@@ -65,6 +72,10 @@ class Orchestrator {
       shipped: loadSkills(await shippedSkillsDir()).skills,
     );
     await session.loop();
+    writeBundle(root, state, contract, (
+      stat: await diffStat(worktree, state.base),
+      patch: await diffAgainst(worktree, state.base, limit: 1 << 30),
+    ));
     return state;
   }
 }
@@ -87,6 +98,7 @@ class _Session {
   final Map<String, Skill> shipped;
   final Budgets _budgets;
   final _started = DateTime.now();
+  late final _elapsedBefore = state.elapsed;
   AnalyzerBaseline? _baseline;
 
   Directory get _root => orchestrator.root;
@@ -100,7 +112,9 @@ class _Session {
       } else {
         await _step();
       }
-      state.save(_root);
+      state
+        ..elapsed = _elapsedBefore + DateTime.now().difference(_started)
+        ..save(_root);
     }
   }
 
@@ -170,7 +184,7 @@ class _Session {
     final result = await orchestrator.runner.run(request);
     state
       ..spentUsd += result.usage.costUsd
-      ..stages = [...state.stages, result.toJson()];
+      ..stages = [...state.stages, result];
     switch (result.outcome) {
       case StageOutcome.completed:
         return result;
@@ -292,12 +306,20 @@ class _Session {
 
   Future<void> _gates() async {
     final project = _project;
+    final report = TestReport();
     final results = await runGatesOn(
       project,
       base: state.base,
       contract: contract,
       baseline: _baseline ??= await analyzerBaselineAt(project, state.base),
+      report: report,
     );
+    state
+      ..gates = [for (final result in results) GateRecord.of(result)]
+      ..tests = {
+        for (final criterion in contract.acceptance)
+          ...criterionTests(criterion, report.outcomes ?? const []),
+      }.toList();
     final failed = [
       for (final result in results)
         if (result.verdict == Verdict.fail && result.gate.blocking) result,
