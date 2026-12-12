@@ -16,14 +16,5 @@ void main() {
         }
       });
     });
-
-    group('When a not-yet-implemented command runs', () {
-      late int? exitCode;
-      setUp(() async => exitCode = await buildCli().run(['run']));
-
-      test('Then it exits with the not-implemented code, not success', () {
-        expect(exitCode, notImplementedExitCode);
-      });
-    });
   });
 }

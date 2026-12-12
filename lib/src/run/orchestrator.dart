@@ -1,0 +1,307 @@
+import 'dart:io';
+
+import 'package:ritual/src/config/config.dart';
+import 'package:ritual/src/context/context_pack.dart';
+import 'package:ritual/src/contract/contract.dart';
+import 'package:ritual/src/gates/analyze_gate.dart';
+import 'package:ritual/src/gates/gate.dart';
+import 'package:ritual/src/project.dart';
+import 'package:ritual/src/run/run_state.dart';
+import 'package:ritual/src/run/stage_prompts.dart';
+import 'package:ritual/src/run/worktree.dart';
+import 'package:ritual/src/runner/plan.dart';
+import 'package:ritual/src/runner/runner.dart';
+import 'package:ritual/src/skills/skill.dart';
+import 'package:ritual/src/toolchain/toolchain.dart';
+import 'package:ritual/src/verify/verify.dart';
+
+const _noInputExitCode = 66; // EX_NOINPUT
+
+/// Set by Ctrl-C; the run stops as `aborted` before its next step, keeping the worktree.
+class AbortSignal {
+  bool requested = false;
+}
+
+/// `ritual run <task>`: the state machine of ARCHITECTURE §4.3 (plan → implement → gates →
+/// repair* → finish), with its breakers. Code decides every transition; the [runner] only plans
+/// and edits.
+class Orchestrator {
+  Orchestrator({
+    required this.runner,
+    required this.root,
+    required this.task,
+    AbortSignal? abort,
+  }) : abort = abort ?? AbortSignal();
+
+  final AgentRunner runner;
+  final Directory root;
+  final String task;
+  final AbortSignal abort;
+
+  /// Runs [task] from [base], or continues its saved run when [resume] is set. Returns the final
+  /// state (also saved); exceptions from the runner propagate, leaving the last saved step.
+  Future<RunState> run({String base = 'HEAD', bool resume = false}) async {
+    final project = openProject(root);
+    final contract = loadContract(project, task);
+    final saved = resume ? RunState.load(root, task) : null;
+    if (resume && saved == null) {
+      throw ProjectUnavailable('No run of $task to resume.', _noInputExitCode);
+    }
+    final state =
+        saved ?? RunState(task: task, base: await resolveCommit(root, base));
+    if (saved != null) {
+      state
+        ..status = RunStatus.running
+        ..reason = '';
+    }
+    final worktree = await prepareWorktree(root, state, fresh: saved == null);
+    final session = _Session(
+      this,
+      contract,
+      state,
+      worktree,
+      budgets: project.config.budgets,
+      shipped: loadSkills(await shippedSkillsDir()).skills,
+    );
+    await session.loop();
+    return state;
+  }
+}
+
+/// One invocation's working set: the contract, the state, the worktree, and caches.
+class _Session {
+  _Session(
+    this.orchestrator,
+    this.contract,
+    this.state,
+    this.worktree, {
+    required Budgets budgets,
+    required this.shipped,
+  }) : _budgets = budgets;
+
+  final Orchestrator orchestrator;
+  final Contract contract;
+  final RunState state;
+  final Directory worktree;
+  final Map<String, Skill> shipped;
+  final Budgets _budgets;
+  final _started = DateTime.now();
+  AnalyzerBaseline? _baseline;
+
+  Directory get _root => orchestrator.root;
+  OpenProject get _project => openProject(worktree);
+
+  Future<void> loop() async {
+    while (state.status == RunStatus.running) {
+      final stop = _breaker();
+      if (stop != null) {
+        _stop(stop.status, stop.reason);
+      } else {
+        await _step();
+      }
+      state.save(_root);
+    }
+  }
+
+  ({RunStatus status, String reason})? _breaker() {
+    final budgets = _budgets;
+    if (orchestrator.abort.requested) {
+      return (status: RunStatus.aborted, reason: 'interrupted');
+    }
+    if (state.spentUsd >= budgets.runUsd) {
+      return (
+        status: RunStatus.blocked,
+        reason:
+            'run budget spent: \$${state.spentUsd.toStringAsFixed(2)} of '
+            '\$${budgets.runUsd}',
+      );
+    }
+    if (DateTime.now().difference(_started).inMinutes >= budgets.runMinutes) {
+      return (
+        status: RunStatus.blocked,
+        reason: 'run time over ${budgets.runMinutes} minutes',
+      );
+    }
+    return null;
+  }
+
+  Future<void> _step() async {
+    switch (state.step) {
+      case RunStep.plan:
+        await _plan();
+      case RunStep.implement:
+        await _edit(Stage.implement);
+      case RunStep.repair:
+        await _edit(Stage.repair);
+      case RunStep.gates:
+        await _gates();
+      case RunStep.finish:
+        await commitAll(worktree, _commitMessage());
+        state
+          ..step = RunStep.done
+          ..status = RunStatus.green;
+      case RunStep.done:
+        state.status = RunStatus.green;
+    }
+  }
+
+  void _stop(RunStatus status, String reason) => state
+    ..status = status
+    ..reason = reason;
+
+  List<Skill> _skills(Stage stage) => selectSkills(
+    _project.profile,
+    stage,
+    shipped: shipped,
+    project: loadSkills(Directory('${_root.path}/.ritual/skills')).skills,
+  );
+
+  List<McpServer> get _mcp =>
+      stageMcpServers(worktree, Toolchain.resolve(worktree));
+
+  double get _remainingUsd => _budgets.runUsd - state.spentUsd;
+
+  /// Runs one stage and records it; null when it must be retried or the run stopped.
+  Future<StageResult?> _stage(StageRequest request) async {
+    final result = await orchestrator.runner.run(request);
+    state
+      ..spentUsd += result.usage.costUsd
+      ..stages = [...state.stages, result.toJson()];
+    switch (result.outcome) {
+      case StageOutcome.completed:
+        state.stageFailures = 0;
+        return result;
+      case StageOutcome.budgetExceeded:
+        _stop(RunStatus.blocked, '${request.stage.name} hit its budget');
+      case StageOutcome.failed || StageOutcome.maxTurns:
+        state.stageFailures++;
+        if (state.stageFailures >= 2) {
+          _stop(
+            RunStatus.blocked,
+            '${request.stage.name} failed twice: ${result.error}',
+          );
+        }
+    }
+    return null;
+  }
+
+  Future<void> _plan() async {
+    final project = _project;
+    final result = await _stage(
+      planRequest(
+        contract: contract,
+        pack: planContext(
+          buildPack(project, contract.goal).toMarkdown(),
+          _skills(Stage.plan),
+          state.planErrors,
+        ),
+        workingDirectory: worktree,
+        budgetUsd: _remainingUsd,
+        mcpServers: _mcp,
+      ),
+    );
+    if (result == null) return;
+    final (:plan, :errors) = parsePlan(result.output);
+    final problems = plan == null
+        ? errors
+        : checkPlan(plan, contract, project.index);
+    state.planAttempts++;
+    if (problems.isEmpty) {
+      state
+        ..plan = result.output
+        ..planErrors = const []
+        ..step = RunStep.implement;
+    } else if (state.planAttempts >= 2) {
+      _stop(
+        RunStatus.blocked,
+        'plan invalid twice:\n- ${problems.join('\n- ')}',
+      );
+    } else {
+      state.planErrors = problems;
+    }
+  }
+
+  Future<void> _edit(Stage stage) async {
+    final prompt = stage == Stage.implement
+        ? implementPrompt(
+            contract,
+            state.plan,
+            buildPack(_project, contract.goal).toMarkdown(),
+            _skills(stage),
+          )
+        : repairPrompt(contract, state.plan, (
+            diff: await diffAgainst(worktree, state.base),
+            digest: state.digest,
+          ), _skills(stage));
+    final result = await _stage(
+      StageRequest(
+        stage: stage,
+        prompt: prompt,
+        role: stage == Stage.implement ? implementerRole : repairerRole,
+        workingDirectory: worktree,
+        budgetUsd: _remainingUsd,
+        mcpServers: _mcp,
+      ),
+    );
+    if (result == null) return;
+    if (stage == Stage.repair) state.repairRounds++;
+    state.step = RunStep.gates;
+  }
+
+  Future<void> _gates() async {
+    final project = _project;
+    final results = await runGatesOn(
+      project,
+      base: state.base,
+      contract: contract,
+      baseline: _baseline ??= await analyzerBaselineAt(project, state.base),
+    );
+    final failed = [
+      for (final result in results)
+        if (result.verdict == Verdict.fail && result.gate.blocking) result,
+    ];
+    if (failed.isEmpty) {
+      state.step = RunStep.finish;
+      return;
+    }
+    state.digest = [for (final result in failed) result.detail].join('\n\n');
+    final keys = fingerprint(results);
+    final current = keys.isEmpty ? [state.digest] : keys;
+    final earlier = state.fingerprints;
+    state.fingerprints = [...earlier, current];
+    final reason = _repairBreaker(earlier, current);
+    if (reason == null) {
+      state.step = RunStep.repair;
+    } else {
+      _stop(RunStatus.blocked, reason);
+    }
+  }
+
+  /// Why repairing again is pointless: the same failures as last round, failures growing two
+  /// rounds in a row, or the repair budget spent.
+  String? _repairBreaker(List<List<String>> earlier, List<String> current) {
+    final rounds = contract.repairRounds ?? _budgets.repairRounds;
+    if (earlier.isNotEmpty && _same(earlier.last, current)) {
+      return 'same failure twice:\n${state.digest}';
+    }
+    if (earlier.length >= 2 &&
+        current.length > earlier.last.length &&
+        earlier.last.length > earlier[earlier.length - 2].length) {
+      return 'failures grew for two rounds:\n${state.digest}';
+    }
+    if (state.repairRounds >= rounds) {
+      return 'repair rounds used up ($rounds):\n${state.digest}';
+    }
+    return null;
+  }
+
+  String _commitMessage() =>
+      'ritual: ${contract.goal}\n\n'
+      'Criteria: ${[for (final criterion in contract.acceptance) criterion.id].join(', ')}';
+}
+
+bool _same(List<String> left, List<String> right) =>
+    left.length == right.length &&
+    [
+      for (final (index, key) in left.indexed) key == right[index],
+    ].every((equal) => equal);

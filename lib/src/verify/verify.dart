@@ -55,20 +55,34 @@ Future<VerifyReport> verify(
   String? taskId,
 }) async {
   final project = openProject(root);
-  final contract = taskId == null ? null : _contract(project, taskId);
-  final toolchain = Toolchain.resolve(root);
+  return VerifyReport(
+    await runGatesOn(
+      project,
+      base: base,
+      contract: taskId == null ? null : loadContract(project, taskId),
+    ),
+  );
+}
+
+/// Every gate for [contract] on [project]'s working tree against git ref [base]. Pass
+/// [baseline] to reuse the analyzer diagnostics at [base] across rounds.
+Future<List<GateResult>> runGatesOn(
+  OpenProject project, {
+  required String base,
+  Contract? contract,
+  AnalyzerBaseline? baseline,
+}) async {
+  final toolchain = Toolchain.resolve(project.root);
   final context = GateContext(
-    root: root,
+    root: project.root,
     config: project.config,
     toolchain: toolchain,
-    changes: await _changes(root, base),
-    baseline: await _baselineAt(root, base, toolchain, project),
+    changes: await _changes(project.root, base),
+    baseline: baseline ?? await analyzerBaselineAt(project, base),
     parser: project.parser,
     scope: contract?.scope,
   );
-  return VerifyReport(
-    await runGates(context, _gates(project, toolchain, contract)),
-  );
+  return runGates(context, _gates(project, toolchain, contract));
 }
 
 /// The change against [base]; git's complaint (not a repository, unknown ref) as an error.
@@ -83,7 +97,9 @@ Future<ChangeSet> _changes(Directory root, String base) async {
   }
 }
 
-Contract _contract(OpenProject project, String taskId) {
+/// The validated contract of task [taskId]; throws [ProjectUnavailable] when it is missing or
+/// invalid.
+Contract loadContract(OpenProject project, String taskId) {
   final file = contractFile(project.root, taskId);
   if (!file.existsSync()) {
     throw ProjectUnavailable('No contract at ${file.path}.', _noInputExitCode);
@@ -142,12 +158,12 @@ List<Gate> _gates(
 }
 
 /// The analyzer's diagnostics at [base], from a temporary git worktree that is always removed.
-Future<AnalyzerBaseline> _baselineAt(
-  Directory root,
-  String base,
-  Toolchain toolchain,
+Future<AnalyzerBaseline> analyzerBaselineAt(
   OpenProject project,
+  String base,
 ) async {
+  final root = project.root;
+  final toolchain = Toolchain.resolve(root);
   final prefix = (await _git(root, ['rev-parse', '--show-prefix'])).trim();
   final worktree = Directory.systemTemp.createTempSync('ritual_base_');
   try {
