@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:path/path.dart' as p;
+import 'package:path/path.dart' as pathlib;
 import 'package:ritual/src/contract/contract.dart';
 import 'package:ritual/src/contract/contract_check.dart';
 import 'package:ritual/src/design/design_system.dart';
@@ -168,7 +168,7 @@ Future<AnalyzerBaseline> analyzerBaselineAt(
   final worktree = Directory.systemTemp.createTempSync('ritual_base_');
   try {
     await _git(root, ['worktree', 'add', '--detach', worktree.path, base]);
-    final copy = Directory(p.join(worktree.path, prefix));
+    final copy = Directory(pathlib.join(worktree.path, prefix));
     final pubGet = [
       ...(project.profile.usesFlutter ? toolchain.flutter : toolchain.dart),
       'pub', 'get', '--offline', //

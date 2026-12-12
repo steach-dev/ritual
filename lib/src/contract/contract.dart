@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:path/path.dart' as p;
+import 'package:path/path.dart' as pathlib;
 import 'package:ritual/src/contract/criterion.dart';
 import 'package:ritual/src/gates/gate.dart';
 import 'package:ritual/src/yaml/yaml_doc.dart';
@@ -169,7 +169,7 @@ bool isTaskId(String id) => _taskId.hasMatch(id);
 
 /// Where the contract of task [id] lives in the project at [root].
 File contractFile(Directory root, String id) =>
-    File(p.join(root.path, '.ritual', 'tasks', id, 'contract.yaml'));
+    File(pathlib.join(root.path, '.ritual', 'tasks', id, 'contract.yaml'));
 
 const _keys = {
   'id', 'kind', 'goal', 'acceptance', 'scope', 'ui_targets', 'probes', //

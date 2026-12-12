@@ -3,7 +3,7 @@
 // Run: dart run eval/runner_plans.dart [runs=20] [budget_usd=0.30]
 import 'dart:io';
 
-import 'package:path/path.dart' as p;
+import 'package:path/path.dart' as pathlib;
 import 'package:ritual/src/context/context_pack.dart';
 import 'package:ritual/src/contract/contract.dart';
 import 'package:ritual/src/contract/criterion.dart';
@@ -99,7 +99,7 @@ Future<({bool ok, String line, double usd})> _planOnce(
 ) async {
   final copy = Directory.systemTemp.createTempSync('ritual_eval_');
   try {
-    await _copy(Directory(p.join('fixtures', task.fixture)), copy);
+    await _copy(Directory(pathlib.join('fixtures', task.fixture)), copy);
     await Process.run('dart', [
       'pub',
       'get',

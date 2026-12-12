@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:path/path.dart' as p;
+import 'package:path/path.dart' as pathlib;
 import 'package:ritual/src/cli.dart';
 import 'package:ritual/src/config/config.dart';
 import 'package:ritual/src/detect/detect.dart';
@@ -162,7 +162,7 @@ void main() {
     setUp(() {
       final previous = _build(project());
       File(
-        p.join(project().path, 'lib/two.dart'),
+        pathlib.join(project().path, 'lib/two.dart'),
       ).writeAsStringSync('class Three {}\n');
       updated = _build(project(), previous: previous);
     });
@@ -199,7 +199,7 @@ void main() {
       late ProjectIndex? loaded;
       setUp(() {
         File(
-          p.join(project().path, ProjectIndex.cachePath),
+          pathlib.join(project().path, ProjectIndex.cachePath),
         ).writeAsStringSync('{"version":');
         loaded = ProjectIndex.load(project());
       });
@@ -218,7 +218,7 @@ void main() {
         late ProjectIndex? loaded;
         setUp(() {
           File(
-            p.join(project().path, ProjectIndex.cachePath),
+            pathlib.join(project().path, ProjectIndex.cachePath),
           ).writeAsStringSync('{"version":0,"files":[]}');
           loaded = ProjectIndex.load(project());
         });
@@ -345,7 +345,7 @@ Directory Function() _givenProject(Map<String, String> files) {
       'pubspec.yaml': 'name: app\n',
       ...files,
     }.entries) {
-      File(p.join(dir().path, path))
+      File(pathlib.join(dir().path, path))
         ..createSync(recursive: true)
         ..writeAsStringSync(content);
     }

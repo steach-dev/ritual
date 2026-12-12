@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:path/path.dart' as p;
+import 'package:path/path.dart' as pathlib;
 import 'package:ritual/src/detect/traits.dart';
 import 'package:yaml/yaml.dart';
 
@@ -258,10 +258,10 @@ Map<String, String> _localPackages(
   };
   final local = <String, String>{};
   for (final folder in folders) {
-    final relative = p.posix.normalize(folder);
-    if (relative.startsWith('..') || p.isAbsolute(relative)) continue;
+    final relative = pathlib.posix.normalize(folder);
+    if (relative.startsWith('..') || pathlib.isAbsolute(relative)) continue;
     final name = _readYaml(
-      Directory(p.join(root.path, relative)),
+      Directory(pathlib.join(root.path, relative)),
       'pubspec.yaml',
     )?['name'];
     if (name is String) local[name] = relative;

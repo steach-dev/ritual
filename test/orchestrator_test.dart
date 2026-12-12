@@ -73,6 +73,17 @@ FakeStep _repair(String shout) =>
 
 final _planStep = FakeStep(output: _plan());
 
+FakeStep _review([List<Map<String, Object?>> findings = const []]) =>
+    FakeStep(output: {'findings': findings});
+
+const _blocking = {
+  'criterion': 'A1',
+  'severity': 'blocking',
+  'file': 'lib/src/shout.dart',
+  'line': 1,
+  'text': 'shout keeps surrounding whitespace.',
+};
+
 Future<RunState> _run(
   Directory root,
   FakeRunner runner, {
@@ -99,7 +110,7 @@ void main() {
       late int? exitCode;
       final out = StringBuffer();
       setUp(() async {
-        final runner = FakeRunner([_planStep, _implement(_shout)]);
+        final runner = FakeRunner([_planStep, _implement(_shout), _review()]);
         exitCode =
             await (CommandRunner<int>('ritual', '')
                   ..addCommand(RunCommand(runner: runner, out: out, err: out)))
@@ -128,6 +139,7 @@ void main() {
             _implement(_brokenShout),
             _repair(_wrongShout),
             _repair(_shout),
+            _review(),
           ]),
         );
       });
@@ -195,14 +207,66 @@ void main() {
           _run(project(), FakeRunner([_planStep])),
           throwsStateError,
         );
-        resumed = FakeRunner([_implement(_shout)]);
+        resumed = FakeRunner([_implement(_shout), _review()]);
         state = await _run(project(), resumed, resume: true);
       });
 
       test('Then it finishes green without planning again', () {
         expect(
           [state.status, for (final request in resumed.requests) request.stage],
-          [RunStatus.green, Stage.implement],
+          [RunStatus.green, Stage.implement, Stage.review],
+        );
+      });
+    });
+
+    group('When the review has a blocking finding', () {
+      late FakeRunner runner;
+      late RunState state;
+      setUp(() async {
+        runner = FakeRunner([
+          _planStep,
+          _implement(_shout),
+          _review([_blocking]),
+          _repair(_shout),
+        ]);
+        state = await _run(project(), runner);
+      });
+
+      test('Then one repair round follows and no second review', () {
+        expect(
+          [state.status, for (final request in runner.requests) request.stage],
+          [
+            RunStatus.green,
+            Stage.plan,
+            Stage.implement,
+            Stage.review,
+            Stage.repair,
+          ],
+        );
+      });
+
+      test('Then the repair prompt carries the finding', () {
+        expect(
+          runner.requests.last.prompt,
+          contains('shout keeps surrounding whitespace.'),
+        );
+      });
+    });
+
+    group('When the reviewer twice answers outside the findings schema', () {
+      late RunState state;
+      setUp(() async {
+        const invalid = FakeStep(output: {'verdict': 'fine'});
+        state = await _run(
+          project(),
+          FakeRunner([_planStep, _implement(_shout), invalid, invalid]),
+        );
+      });
+
+      test('Then the run is blocked on the invalid review', () {
+        expect(
+          state.reason,
+          startsWith('review failed twice: invalid findings'),
         );
       });
     });

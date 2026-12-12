@@ -1,7 +1,7 @@
 import 'dart:io';
 import 'dart:isolate';
 
-import 'package:path/path.dart' as p;
+import 'package:path/path.dart' as pathlib;
 import 'package:pub_semver/pub_semver.dart';
 import 'package:ritual/src/context/context_pack.dart';
 import 'package:ritual/src/detect/detect.dart';
@@ -148,7 +148,8 @@ AppliesWhen _appliesWhen(CheckedNode node) {
     final (:skill, errors: problems) = parseSkill(file.readAsStringSync());
     if (skill == null) {
       errors.addAll([
-        for (final problem in problems) '${p.basename(file.path)}: $problem',
+        for (final problem in problems)
+          '${pathlib.basename(file.path)}: $problem',
       ]);
     } else {
       skills[skill.name] = skill;

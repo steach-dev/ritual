@@ -10,6 +10,7 @@ import 'package:ritual/src/run/run_state.dart';
 import 'package:ritual/src/run/stage_prompts.dart';
 import 'package:ritual/src/run/worktree.dart';
 import 'package:ritual/src/runner/plan.dart';
+import 'package:ritual/src/runner/review.dart';
 import 'package:ritual/src/runner/runner.dart';
 import 'package:ritual/src/skills/skill.dart';
 import 'package:ritual/src/toolchain/toolchain.dart';
@@ -135,6 +136,8 @@ class _Session {
         await _edit(Stage.repair);
       case RunStep.gates:
         await _gates();
+      case RunStep.review:
+        await _review();
       case RunStep.finish:
         await commitAll(worktree, _commitMessage());
         state
@@ -161,7 +164,8 @@ class _Session {
 
   double get _remainingUsd => _budgets.runUsd - state.spentUsd;
 
-  /// Runs one stage and records it; null when it must be retried or the run stopped.
+  /// Runs one stage and records it; null when it must be retried or the run stopped. The caller
+  /// resets [RunState.stageFailures] once it accepts the output.
   Future<StageResult?> _stage(StageRequest request) async {
     final result = await orchestrator.runner.run(request);
     state
@@ -169,20 +173,21 @@ class _Session {
       ..stages = [...state.stages, result.toJson()];
     switch (result.outcome) {
       case StageOutcome.completed:
-        state.stageFailures = 0;
         return result;
       case StageOutcome.budgetExceeded:
         _stop(RunStatus.blocked, '${request.stage.name} hit its budget');
       case StageOutcome.failed || StageOutcome.maxTurns:
-        state.stageFailures++;
-        if (state.stageFailures >= 2) {
-          _stop(
-            RunStatus.blocked,
-            '${request.stage.name} failed twice: ${result.error}',
-          );
-        }
+        _failed(request.stage, result.error);
     }
     return null;
+  }
+
+  /// A stage crashed or answered unusably: retried once, then the run is blocked.
+  void _failed(Stage stage, String? error) {
+    state.stageFailures++;
+    if (state.stageFailures >= 2) {
+      _stop(RunStatus.blocked, '${stage.name} failed twice: $error');
+    }
   }
 
   Future<void> _plan() async {
@@ -201,6 +206,7 @@ class _Session {
       ),
     );
     if (result == null) return;
+    state.stageFailures = 0;
     final (:plan, :errors) = parsePlan(result.output);
     final problems = plan == null
         ? errors
@@ -245,7 +251,43 @@ class _Session {
     );
     if (result == null) return;
     if (stage == Stage.repair) state.repairRounds++;
-    state.step = RunStep.gates;
+    state
+      ..stageFailures = 0
+      ..step = RunStep.gates;
+  }
+
+  Future<void> _review() async {
+    final result = await _stage(
+      StageRequest(
+        stage: Stage.review,
+        prompt: reviewPrompt(contract, state.plan, (
+          diff: await diffAgainst(worktree, state.base),
+          gates: state.digest,
+        ), _skills(Stage.review)),
+        role: reviewerRole,
+        workingDirectory: worktree,
+        budgetUsd: _remainingUsd,
+        outputSchema: findingsSchema,
+        mcpServers: _mcp,
+      ),
+    );
+    if (result == null) return;
+    final (:findings, :errors) = parseFindings(result.output);
+    if (findings == null) {
+      _failed(Stage.review, 'invalid findings: ${errors.join('; ')}');
+      return;
+    }
+    final blocking = [
+      for (final finding in findings)
+        if (finding.severity == FindingSeverity.blocking) '- $finding',
+    ];
+    state
+      ..stageFailures = 0
+      ..findings = findings
+      ..step = blocking.isEmpty ? RunStep.finish : RunStep.repair;
+    if (blocking.isNotEmpty) {
+      state.digest = 'Blocking review findings:\n${blocking.join('\n')}';
+    }
   }
 
   Future<void> _gates() async {
@@ -261,7 +303,10 @@ class _Session {
         if (result.verdict == Verdict.fail && result.gate.blocking) result,
     ];
     if (failed.isEmpty) {
-      state.step = RunStep.finish;
+      // Reviewed once: after the review's repair round, green gates finish the run.
+      state
+        ..digest = VerifyReport(results).toText()
+        ..step = state.findings == null ? RunStep.review : RunStep.finish;
       return;
     }
     state.digest = [for (final result in failed) result.detail].join('\n\n');

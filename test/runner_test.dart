@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:ritual/src/runner/claude_code_runner.dart';
 import 'package:ritual/src/runner/fake_runner.dart';
 import 'package:ritual/src/runner/plan.dart';
+import 'package:ritual/src/runner/review.dart';
 import 'package:ritual/src/runner/runner.dart';
 import 'package:test/test.dart';
 
@@ -311,6 +312,59 @@ void main() {
           'tests: missing',
           'reuse[0]: needs string fields symbol, file',
         ]);
+      });
+    });
+  });
+
+  group('Given reviewer answers', () {
+    group('When findings with a criterion and a general note are parsed', () {
+      late List<FindingSeverity>? severities;
+      setUp(() {
+        final finding = {
+          'criterion': 'A1',
+          'severity': 'blocking',
+          'file': 'lib/a.dart',
+          'line': 3,
+          'text': 'Empty input is not handled.',
+        };
+        severities = parseFindings({
+          'findings': [
+            finding,
+            {...finding, 'criterion': null, 'severity': 'note'},
+          ],
+        }).findings?.map((finding) => finding.severity).toList();
+      });
+
+      test('Then both are read with their severities', () {
+        expect(severities, [FindingSeverity.blocking, FindingSeverity.note]);
+      });
+    });
+
+    group('When a finding has an unknown severity and a string line', () {
+      late ({List<Finding>? findings, List<String> errors}) parsed;
+      setUp(
+        () => parsed = parseFindings({
+          'findings': [
+            {
+              'criterion': 'A1',
+              'severity': 'major',
+              'file': 'lib/a.dart',
+              'line': '3',
+              'text': 'x',
+            },
+          ],
+        }),
+      );
+
+      test('Then the findings are rejected with each problem at its path', () {
+        expect(
+          [parsed.findings, ...parsed.errors],
+          [
+            null,
+            'findings[0]: severity must be one of blocking, note',
+            'findings[0]: line must be an integer',
+          ],
+        );
       });
     });
   });

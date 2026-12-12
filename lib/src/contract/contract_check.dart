@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:path/path.dart' as p;
+import 'package:path/path.dart' as pathlib;
 import 'package:ritual/src/contract/contract.dart';
 import 'package:ritual/src/contract/criterion.dart';
 import 'package:ritual/src/detect/detect.dart';
@@ -93,11 +93,11 @@ List<PathError> _danglingProbes(Contract contract) {
 
 /// True when the folder (or file) before [glob]'s first wildcard exists.
 bool _pointsAtSomething(Directory root, String glob) {
-  final fixed = p.posix
+  final fixed = pathlib.posix
       .split(glob)
       .takeWhile((segment) => !_wildcard.hasMatch(segment));
   if (fixed.isEmpty) return true;
-  final path = p.joinAll([root.path, ...fixed]);
+  final path = pathlib.joinAll([root.path, ...fixed]);
   return FileSystemEntity.typeSync(path) != FileSystemEntityType.notFound;
 }
 

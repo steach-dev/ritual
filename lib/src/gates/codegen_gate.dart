@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:glob/glob.dart';
-import 'package:path/path.dart' as p;
+import 'package:path/path.dart' as pathlib;
 import 'package:ritual/src/config/config.dart';
 import 'package:ritual/src/detect/detect.dart';
 import 'package:ritual/src/gates/changes.dart';
@@ -108,7 +108,9 @@ bool _touchesCodegen(GateContext context) {
       final uri = match.group(1)!;
       if (uri.contains(':')) continue;
       if (isGenerated(
-        p.posix.normalize(p.posix.join(p.posix.dirname(path), uri)),
+        pathlib.posix.normalize(
+          pathlib.posix.join(pathlib.posix.dirname(path), uri),
+        ),
       )) {
         return true;
       }

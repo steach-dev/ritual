@@ -1,6 +1,6 @@
 import 'dart:io';
 
-import 'package:path/path.dart' as p;
+import 'package:path/path.dart' as pathlib;
 import 'package:ritual/src/config/config.dart';
 import 'package:ritual/src/contract/contract.dart';
 import 'package:ritual/src/contract/criterion.dart';
@@ -114,7 +114,7 @@ class SweepGate implements Gate {
     GateContext context,
     List<String> files,
   ) async {
-    final wrapper = File(p.join(context.root.path, sweepTestPath))
+    final wrapper = File(pathlib.join(context.root.path, sweepTestPath))
       ..writeAsStringSync(
         sweepWrapper(
           files,
@@ -157,7 +157,7 @@ String _keyLine(String error) {
 /// Family → font asset paths from the pubspec's `flutter: fonts:` section.
 Map<String, List<String>> _projectFonts(Directory root) {
   final pubspec = loadYaml(
-    File(p.join(root.path, 'pubspec.yaml')).readAsStringSync(),
+    File(pathlib.join(root.path, 'pubspec.yaml')).readAsStringSync(),
   );
   final fonts = switch (pubspec) {
     {'flutter': {'fonts': final YamlList fonts}} => fonts,
@@ -184,7 +184,7 @@ String sweepWrapper(
 ) {
   final aliases = [
     for (final (index, file) in files.indexed)
-      (alias: 'sweep$index', file: p.posix.relative(file, from: 'test')),
+      (alias: 'sweep$index', file: pathlib.posix.relative(file, from: 'test')),
   ];
   return _template
       .replaceFirst(

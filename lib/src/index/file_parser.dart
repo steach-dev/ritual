@@ -5,7 +5,7 @@ import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/token.dart';
 import 'package:analyzer/source/line_info.dart';
 import 'package:glob/glob.dart';
-import 'package:path/path.dart' as p;
+import 'package:path/path.dart' as pathlib;
 
 import 'package:ritual/src/index/index_model.dart';
 
@@ -68,11 +68,11 @@ class FileParser {
       final name = match.group(1)!;
       final folder = name == packageName ? '' : localPackages[name];
       if (folder == null) return null;
-      return p.posix.join(folder, 'lib', match.group(2));
+      return pathlib.posix.join(folder, 'lib', match.group(2));
     }
     if (uri.contains(':')) return null;
-    final resolved = p.posix.normalize(
-      p.posix.join(p.posix.dirname(from), uri),
+    final resolved = pathlib.posix.normalize(
+      pathlib.posix.join(pathlib.posix.dirname(from), uri),
     );
     return resolved.startsWith('..') ? null : resolved;
   }
