@@ -181,8 +181,8 @@
         "feat-013",
         "feat-014"
       ],
-      "status": "not-started",
-      "evidence": ""
+      "status": "done",
+      "evidence": "./init.sh -> analyze clean, metrics 0 violations, +258: All tests passed! (~2 min). test/orchestrator_test.dart: green first try (exit 0 + commit on ritual/shout), green after 2 repairs, same-fingerprint stop, budget stop, invalid plan twice (errors in re-plan prompt), resume after kill, abort. Mutation check 9/9 caught. dart-review: known false positives only."
     },
     {
       "id": "feat-016",

@@ -399,6 +399,17 @@ Breakers (any → status `blocked`, worktree kept, bundle written):
 repair rounds > budget · same fingerprint twice in a row · fingerprint set growing for two rounds ·
 wall-clock or token budget exceeded · agent edits a denied path twice · runner crash twice.
 
+As built (feat-015, `lib/src/run/`):
+- State goes to `.ritual/runs/<task>/state.json` after every step; `ritual run <task> --resume` continues from
+  the last saved step in the same worktree, and the wall clock restarts.
+- The budget is USD (`budgets.run_usd`, read from the main checkout's config). Each stage gets what is left of it.
+- Repair rounds are `budget.repair_rounds` from the contract, else the one in config.
+- A denied-path edit fails G0, so a repeat trips the same-fingerprint breaker; there is no separate counter.
+  When gates fail without structured failures, the digest itself is the fingerprint.
+- Ctrl-C stops before the next step with status `aborted` (exit 130); blocked exits 1, green exits 0.
+- REVIEW arrives with feat-016 and the bundle with feat-017. Until then, FINISH commits and prints the branch,
+  worktree and cost.
+
 ### 4.4 Review & revise (human present)
 Human reads `bundle.md`, inspects branch. Merge is the human's git action. `ritual task revise
 <id> "<feedback>"` appends feedback as a new criterion or note and runs again from the branch head.
