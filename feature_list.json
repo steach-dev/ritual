@@ -223,8 +223,8 @@
         "feat-013",
         "feat-018"
       ],
-      "status": "not-started",
-      "evidence": ""
+      "status": "done",
+      "evidence": "Manual acceptance: headless claude with lib/agent_skills/ritual-intake/SKILL.md + ritual MCP on a dart_pkg copy, goal \"Add a titleCase function next to slugify\": turn 1 called ritual_context/conventions/find/contract_check and asked one batch of 5 questions with proposals; turn 2 (\"ok\") produced the contract; `ritual task check title-case` -> \"Contract title-case is valid.\", exit 0 ($1.03 total). ./init.sh -> +277: All tests passed!. Mutation check 8/8 caught (after adding a test for a user-customised ritual MCP entry). dart-review: known false positives only."
     },
     {
       "id": "feat-020",

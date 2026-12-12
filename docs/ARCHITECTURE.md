@@ -179,7 +179,7 @@ its first wildcard) exists; `ui_targets` are widgets in the index unless `{new: 
 projects. `TaskScope` (allow, deny_new_dependencies) is the type G0 enforces.
 
 Commands: `ritual task new <id> "<goal>" [--kind fix]` writes a draft (no criteria, no scope, so
-`check` fails until they are added; launching the intake agent arrives with feat-014/019);
+`check` fails until they are added; `--agent` launches the intake agent instead, feat-019);
 `ritual task check <id>` (exit 0 valid, 65 invalid, 66 missing); `ritual task revise <id> "<feedback>"`
 appends a note and re-checks (starting a new cycle is `ritual run`, feat-015).
 
@@ -385,6 +385,23 @@ Two entry points, same output:
   then `ritual_contract_check` until valid, then write it.
 - **CLI**: `ritual task new "<goal>"` launches the runner interactively with the same skill.
 Locking = contract file written + `ritual task check` green. After that the human is out.
+
+As built (feat-019):
+- **The skill.** It ships as a Claude Code skill at `lib/agent_skills/ritual-intake/SKILL.md`, kept
+  apart from the stage skills in `lib/skills`. Its steps: name the task, read the project with
+  `ritual_context`, `ritual_conventions` and `ritual_find`, draft the contract, ask one numbered batch
+  of at most five questions with a proposed answer each, check with `ritual_contract_check` until
+  valid, then write it.
+- **Init.** `ritual init` offers (default yes) to install the skill into `.claude/skills/` and to
+  add `ritual mcp` to `.mcp.json`. Existing entries and an edited skill are kept; an unreadable
+  `.mcp.json` is left alone.
+- **CLI.** `ritual task new <id> "<goal>" --agent` starts `claude` in the terminal with the skill
+  appended to its system prompt and Ritual's tools pre-approved. Writing the contract still asks the
+  human. When the agent exits, the command runs `task check`: exit 0 valid, 65 invalid, 66 missing,
+  69 when `claude` can't start.
+- **Acceptance run** (headless, on `dart_pkg`, $1.03). The agent used `ritual_context`,
+  `ritual_conventions`, `ritual_find` and `ritual_contract_check`, asked five questions, and after
+  "ok" its contract passed `ritual task check`.
 
 ### 4.3 `ritual run <task>` (no human)
 ```

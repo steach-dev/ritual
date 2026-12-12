@@ -4,18 +4,23 @@ import 'package:args/command_runner.dart';
 import 'package:ritual/src/commands/project_option.dart';
 import 'package:ritual/src/contract/contract.dart';
 import 'package:ritual/src/contract/contract_check.dart';
+import 'package:ritual/src/intake/intake.dart';
 import 'package:ritual/src/project.dart';
+import 'package:ritual/src/run/stage_prompts.dart';
+import 'package:ritual/src/toolchain/toolchain.dart';
 
 /// Exit codes (sysexits): an invalid contract, a missing one, one that already exists.
 const _invalidExitCode = 65;
 const _missingExitCode = 66;
 const _existsExitCode = 73;
+const _unavailableExitCode = 69;
 
 /// `ritual task new|check|revise`: write, validate and amend task contracts (ARCHITECTURE §3.5).
+/// [claude] is the agent `task new --agent` starts.
 class TaskCommand extends Command<int> {
-  TaskCommand({StringSink? out, StringSink? err}) {
+  TaskCommand({StringSink? out, StringSink? err, String claude = 'claude'}) {
     final sinks = (out: out ?? stdout, err: err ?? stderr);
-    addSubcommand(_NewCommand(sinks));
+    addSubcommand(_NewCommand(sinks, claude));
     addSubcommand(_CheckCommand(sinks));
     addSubcommand(_ReviseCommand(sinks));
   }
@@ -71,23 +76,33 @@ abstract class _TaskSubcommand extends Command<int> with ProjectOption {
 }
 
 class _NewCommand extends _TaskSubcommand {
-  _NewCommand(super.sinks) {
-    argParser.addOption(
-      'kind',
-      allowed: [for (final kind in TaskKind.values) kind.name],
-      defaultsTo: TaskKind.feature.name,
-    );
+  _NewCommand(super.sinks, this._claude) {
+    argParser
+      ..addOption(
+        'kind',
+        allowed: [for (final kind in TaskKind.values) kind.name],
+        defaultsTo: TaskKind.feature.name,
+      )
+      ..addFlag(
+        'agent',
+        negatable: false,
+        help:
+            'Let Claude Code write the contract with you (ritual-intake skill).',
+      );
   }
+
+  final String _claude;
 
   @override
   final name = 'new';
   @override
   final description = 'Write a draft contract for a goal.';
   @override
-  String get invocation => 'ritual task new <id> "<goal>" [--kind fix]';
+  String get invocation =>
+      'ritual task new <id> "<goal>" [--kind fix] [--agent]';
 
   @override
-  int run() {
+  Future<int> run() async {
     final (:id, text: goal) = idAndText;
     if (!isTaskId(id)) {
       usageException('Task ids use lowercase letters, digits and hyphens.');
@@ -98,6 +113,7 @@ class _NewCommand extends _TaskSubcommand {
       sinks.err.writeln('${file.path} exists; use `ritual task revise $id`.');
       return _existsExitCode;
     }
+    if (argResults!.flag('agent')) return _intake(id, goal);
     final kind = TaskKind.values.byName(argResults!.option('kind')!);
     file
       ..createSync(recursive: true)
@@ -110,6 +126,29 @@ class _NewCommand extends _TaskSubcommand {
         'Add acceptance criteria and scope, then run `ritual task check $id`.',
       );
     return 0;
+  }
+
+  /// Runs the intake agent in this terminal, then checks the contract it wrote.
+  Future<int> _intake(String id, String goal) async {
+    final arguments = intakeArguments(
+      skill: await intakeSkill(),
+      id: id,
+      goal: goal,
+      mcpServers: stageMcpServers(projectRoot, Toolchain.resolve(projectRoot)),
+    );
+    try {
+      final agent = await Process.start(
+        _claude,
+        arguments,
+        workingDirectory: projectRoot.path,
+        mode: ProcessStartMode.inheritStdio,
+      );
+      await agent.exitCode;
+    } on ProcessException catch (error) {
+      sinks.err.writeln('Could not start $_claude: ${error.message}');
+      return _unavailableExitCode;
+    }
+    return report(id);
   }
 }
 
