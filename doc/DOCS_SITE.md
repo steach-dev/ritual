@@ -87,7 +87,7 @@ Sidebar groups, each generated from its folder:
 | Group | Folder | Holds |
 |---|---|---|
 | Get started | `get-started/` | quickstart, install |
-| Tutorial | `tutorial/` | verify a change (free); a run with an agent is not written, it needs a paid run |
+| Tutorial | `tutorial/` | verify a change (free); hand a task to the agent (paid run) |
 | Concepts | `explanation/` | how Ritual works, contracts, the run loop, context and skills, gates, the human at both ends |
 | How-to guides | `how-to/` | one goal each |
 | Reference | `reference/` | commands, config, contract, gates, bundle, skills, MCP, supported projects, what Ritual runs |

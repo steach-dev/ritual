@@ -115,3 +115,4 @@ feat-001: pubspec.yaml, analysis_options.yaml, bin/ritual.dart, lib/src/cli.dart
 - Next: feat-030 deploy (needs approval to enable GitHub Pages). It goes before the pub.dev publish.
 - Later the same day: site rebuilt around a landing page, quickstart, free tutorial, concepts, per-gate reference and help (feat-031, modelled on Codex/Claude Code/Aider/Ruff docs). Tutorial outputs come from a real run.
 - Found while writing docs: a project skill in .ritual/skills that fails to parse is skipped silently (lib/src/run/orchestrator.dart `_skills` drops the errors).
+- Agent tutorial added from a paid run the user approved (cap $2, spent $0.40, sonnet).

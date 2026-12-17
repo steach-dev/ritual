@@ -321,7 +321,7 @@
         "feat-029"
       ],
       "status": "in-progress",
-      "evidence": "2026-12-17: quickstart, install, tutorial, concept, how-to, reference and help pages added; site builds 32 pages with all links valid. Left: safety split and the paid agent-run tutorial. Monochrome theme (Geist), traced SVG logo and favicon; screenshots checked in dark, light and phone width. Audited against the AI-phrases list: no listed phrases, no em dashes; repeated claims, two unsupported ones and mid-paragraph bold fixed."
+      "evidence": "2026-12-17: quickstart, install, tutorial, concept, how-to, reference and help pages added; site builds 32 pages with all links valid. Left: safety split. Monochrome theme (Geist), traced SVG logo and favicon; screenshots checked in dark, light and phone width. Audited against the AI-phrases list: no listed phrases, no em dashes; repeated claims, two unsupported ones and mid-paragraph bold fixed. 2026-12-17: agent tutorial written from a real `ritual run` (green, $0.40 of a $2 cap, 57 s); branch merged, 4 tests pass."
     }
   ]
 }

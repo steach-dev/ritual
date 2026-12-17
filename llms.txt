@@ -11,6 +11,7 @@ and `ritual verify` in your project. `ritual run` needs Claude Code and costs mo
 - [Quickstart](https://raw.githubusercontent.com/steach-dev/ritual/main/site/src/content/docs/get-started/quickstart.mdx)
 - [Install](https://raw.githubusercontent.com/steach-dev/ritual/main/site/src/content/docs/get-started/install.mdx)
 - [Tutorial: verify a change](https://raw.githubusercontent.com/steach-dev/ritual/main/site/src/content/docs/tutorial/verify-a-change.mdx)
+- [Tutorial: hand a task to the agent](https://raw.githubusercontent.com/steach-dev/ritual/main/site/src/content/docs/tutorial/hand-off-a-task.mdx): paid run
 - [How Ritual works](https://raw.githubusercontent.com/steach-dev/ritual/main/site/src/content/docs/explanation/how-ritual-works.md)
 
 ## How-to guides

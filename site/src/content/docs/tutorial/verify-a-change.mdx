@@ -3,6 +3,7 @@ title: "Tutorial: verify a change"
 description: Build a small package, let the gates catch a real bug, and fix it.
 sidebar:
   label: Verify a change
+  order: 1
 ---
 
 import { Aside, LinkCard, Steps } from '@astrojs/starlight/components';
@@ -208,5 +209,6 @@ You wrote down two criteria, and Ritual held the change to both: a named test fo
 run for the other. `ritual run` uses the same contract and the same gates, with an agent writing
 the code.
 
+<LinkCard title="Tutorial: hand a task to the agent" href="/ritual/tutorial/hand-off-a-task/" description="An agent writes the next change. This one costs money." />
 <LinkCard title="About contracts" href="/ritual/explanation/contracts/" description="Why criteria are written this way." />
 <LinkCard title="Write a contract" href="/ritual/how-to/write-a-contract/" description="Do it on your own project." />
