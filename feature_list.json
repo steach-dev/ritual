@@ -259,8 +259,8 @@
         "feat-021",
         "feat-017"
       ],
-      "status": "in-progress",
-      "evidence": "2026-12-17: G12 built (bdee003, 3d17b88). Launcher reply formats confirmed on a real macOS launch of a seeded app: get_runtime_errors reported the StateError, inspector screenshot returned a PNG. test/live_gate_test.dart uses a fake launcher. Not done: a real gate run through Ritual showing the seed caught and live.png in the bundle."
+      "status": "done",
+      "evidence": "2026-12-17: ./init.sh green. Real `ritual verify` on a macOS app: seeded StateError failed G12 with \"Bad state: seeded\", fixed app passed and wrote build/ritual/live.png. test/bundle_test.dart: the screenshot is copied into the bundle as live.png. Not exercised: a paid `ritual run`."
     },
     {
       "id": "feat-023",
