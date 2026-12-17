@@ -1,4 +1,9 @@
-# What Ritual runs on your machine
+---
+title: "What Ritual runs on your machine"
+sidebar:
+  label: What Ritual runs
+  order: 9
+---
 
 Ritual runs code with your user account's permissions. It is not a sandbox.
 
@@ -10,6 +15,7 @@ Ritual runs code with your user account's permissions. It is not a sandbox.
 | Your server, started on a local port | The probes gate, for HTTP probes |
 | Your app, built and launched | The live gate, on macOS |
 | `docker compose up` and, if Ritual started the services, `down` (volumes are kept) | Serverpod tests and probes |
+| Your tests and the other gates, when Claude finishes a turn that changed Dart files | The Claude Code plugin, in projects with `ritual.yaml` |
 | Claude Code, which reads your code, sends it to its model provider and edits files | `ritual run`, `ritual task new --agent` |
 
 `ritual run` works in a git worktree at `.ritual/wt` and commits to a `ritual/<task>` branch, so

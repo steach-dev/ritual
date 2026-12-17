@@ -1,4 +1,8 @@
-# ritual.yaml
+---
+title: "ritual.yaml"
+sidebar:
+  order: 2
+---
 
 Project settings, at the project root. `ritual init` writes it. Only `version` is required.
 Unknown keys and wrong types are errors.

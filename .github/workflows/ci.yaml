@@ -23,3 +23,4 @@ jobs:
       # The Dart Frog fixture tests run its CLI.
       - run: dart pub global activate dart_frog_cli && echo "$HOME/.pub-cache/bin" >> "$GITHUB_PATH"
       - run: ./init.sh
+      - run: dart pub publish --dry-run

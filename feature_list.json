@@ -294,6 +294,34 @@
       ],
       "status": "done",
       "evidence": "2026-12-17: ./init.sh green (5705bef). test/probe_gate_test.dart: the Jaspr fixture page passes G9, a component seeded to render the wrong text fails G9 (body_missing). Server mode only; static and client modes need jaspr_cli."
+    },
+    {
+      "id": "feat-029",
+      "name": "Documentation site (P1)",
+      "description": "Astro Starlight site in site/ holding the user pages, with reference drift tests (doc/DOCS_SITE.md \u00a77 step 1). Done: ./init.sh green; the site build passes; a planted broken link fails it.",
+      "dependencies": [],
+      "status": "done",
+      "evidence": "2026-12-17: ./init.sh green (analyze 'No issues found!', +320 tests). `npm run build` in site/ (Node 22.24.0): 14 pages, all internal links valid; a planted bad anchor failed it (exit 1). Removing one row from the commands, gates and MCP tools pages failed the three drift tests. `dart pub publish --dry-run` lists no site/ files."
+    },
+    {
+      "id": "feat-030",
+      "name": "Documentation deploy (P1)",
+      "description": "docs workflow and GitHub Pages; README links to the site; pubspec documentation URL (doc/DOCS_SITE.md \u00a77 step 2). Done: every sidebar page loads at the public URL and search returns results.",
+      "dependencies": [
+        "feat-029"
+      ],
+      "status": "not-started",
+      "evidence": ""
+    },
+    {
+      "id": "feat-031",
+      "name": "Documentation pages (P1)",
+      "description": "New how-to and reference pages and the safety split (doc/DOCS_SITE.md \u00a75, \u00a77 step 4). The tutorial (step 5) needs a paid run. Done: each page meets the \u00a75 page criteria.",
+      "dependencies": [
+        "feat-029"
+      ],
+      "status": "in-progress",
+      "evidence": "2026-12-17: quickstart, install, tutorial, concept, how-to, reference and help pages added; site builds 32 pages with all links valid. Left: safety split. Monochrome theme (Geist), traced SVG logo and favicon; screenshots checked in dark, light and phone width. Audited against the AI-phrases list: no listed phrases, no em dashes; repeated claims, two unsupported ones and mid-paragraph bold fixed. 2026-12-17: agent tutorial written from a real `ritual run` (green, $0.40 of a $2 cap, 57 s); branch merged, 4 tests pass."
     }
   ]
 }

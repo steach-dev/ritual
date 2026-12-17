@@ -4,6 +4,8 @@ A checklist for the first public release. Writing rules: [WRITING.md](WRITING.md
 
 Target: `1.0.0`.
 
+Releases after the first one run through CI: [RELEASE_PIPELINE.md](RELEASE_PIPELINE.md).
+
 ## 1. Decide
 
 Decided on 2026-12-17.
@@ -59,7 +61,7 @@ install.
 - [x] A safety page: Ritual runs project code, contract shell commands and containers on the
       user's machine, and spends money on the user's agent account.
 - [x] `CONTRIBUTING.md`, `SECURITY.md`, issue templates.
-- [x] How-to, reference and explanation pages. The tutorial is left: it needs a paid run.
+- [x] How-to, reference and explanation pages. Two tutorials, on the site.
 
 ### llms.txt
 

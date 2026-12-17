@@ -1,0 +1,37 @@
+---
+title: FAQ
+sidebar:
+  order: 2
+---
+
+### Does it cost anything?
+
+`init`, `doctor`, `verify`, `find`, `context` and `mcp` call no model. `run` and `task new --agent`
+use Claude Code, billed to your account. `budgets.run_usd` caps one run at 5 USD by default.
+
+### Does it change my files?
+
+`verify` runs `dart format` and `dart fix` on changed files. `run` works in a separate worktree and
+never merges or pushes. `init` writes `ritual.yaml` and adds runtime paths to `.gitignore`.
+
+### Is it safe to run on any repository?
+
+No. It runs the project's tests and commands with your permissions. See
+[what Ritual runs](/ritual/reference/what-ritual-runs/).
+
+### Does it replace CI?
+
+No. It can [run in CI](/ritual/how-to/run-in-ci/), and it adds checks on the change itself.
+
+### Do the gates make the agent's results better?
+
+That is still being measured, so there are no performance numbers to quote. What the gates do is
+show what was checked and what was not.
+
+### Which agents work?
+
+`ritual run` uses Claude Code. Other agents can use the [MCP tools](/ritual/reference/mcp-tools/).
+
+### My project has old analyzer warnings or failing tests. Will they block me?
+
+No. Findings and test failures that already exist on the base commit do not block.

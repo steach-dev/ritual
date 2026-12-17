@@ -20,3 +20,5 @@ doc/spikes/
 # Tests need the fixtures, which are too large to ship.
 test/
 fixtures/
+# The documentation site has its own toolchain.
+site/
