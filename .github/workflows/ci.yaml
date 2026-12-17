@@ -16,13 +16,40 @@ jobs:
     runs-on: ${{ inputs.os || 'ubuntu-latest' }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      # A tag is a release: it has no base to compare with, so everything runs.
+      - id: scope
+        shell: bash
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          paths=
+          if [[ $GITHUB_REF != refs/tags/* ]]; then
+            paths=$(git diff --name-only --no-renames "$BASE" HEAD) || paths=
+          fi
+          printf '%s' "${paths:+$paths$'\n'}" | .github/ci-scope.sh | tee -a "$GITHUB_OUTPUT"
       # Fixture tests need Flutter as well as Dart.
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
           cache: true
-      - run: git config --global user.name CI && git config --global user.email ci@localhost
+      - if: steps.scope.outputs.full == 'true'
+        run: git config --global user.name CI && git config --global user.email ci@localhost
       # The Dart Frog fixture tests run its CLI.
-      - run: dart pub global activate dart_frog_cli && echo "$HOME/.pub-cache/bin" >> "$GITHUB_PATH"
-      - run: ./init.sh
+      - if: steps.scope.outputs.full == 'true'
+        run: dart pub global activate dart_frog_cli && echo "$HOME/.pub-cache/bin" >> "$GITHUB_PATH"
+      - if: steps.scope.outputs.full == 'true'
+        run: ./init.sh
+      - if: steps.scope.outputs.full != 'true'
+        run: dart pub get && dart test test/docs_test.dart test/version_test.dart
+      - if: steps.scope.outputs.site == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: site/.nvmrc
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - if: steps.scope.outputs.site == 'true'
+        run: npm ci && npm run build
+        working-directory: site
       - run: dart pub publish --dry-run
