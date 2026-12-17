@@ -4,7 +4,8 @@
 - Last updated: 2026-12-17
 - Released: 1.0.0 is on pub.dev as `ritual_cli` (command `ritual`), tag `v1.0.0` at `3f79b75`, GitHub release published. pub.dev refused the name `ritual` as too similar to `rituals`.
 - Release evidence: `./init.sh` +327 tests passed before the merge; `dart pub global activate ritual_cli` into an empty cache, then `ritual init` and `ritual verify` on a copy of fixtures/dart_pkg passed. Not run: `ritual run` from the hosted install, or an install on another machine.
-- Next: transfer to the `steach.dev` publisher (user); pipeline steps in doc/RELEASE_PIPELINE.md (GitHub App, pub.dev automated publishing, release.yaml and publish.yaml); feat-030 docs deploy.
+- Since the release: `ritual_cli` belongs to the `steach.dev` publisher. `ritual run` from the pub.dev install went green on a new pure Dart package (task `initials`, 3 criteria, review no findings, $0.40 of a $2 cap, 35 s; `dart test` on the branch: 4 passed); another machine and a Flutter project are untested. Release automation is on `main` (release-please with the `ritual-release` App, publish.yaml, `pub.dev` environment, `v*` tag rule, pub.dev automated publishing); the first Release run passed. The publish workflow has not run yet. macOS CI is cancelled if no runner starts it in 5 minutes, and only the Linux check is required.
+- Next: ship the first `fix:`/`feat:` release through the pipeline; feat-030 docs deploy.
 - Phase: MVP built except the eval results; P1 in progress.
 - feat-020 eval suite: in progress, parked until the user approves paid runs.
 - feat-024: task scope now covers sibling client/flutter packages (changes, G0, G4, commit). Left: G6 in siblings, index of siblings, fixture and done-criterion run.
