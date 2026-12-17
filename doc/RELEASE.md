@@ -94,4 +94,4 @@ Decided on 2026-12-17: 1.0.0 ships before the eval.
 - [ ] Repeat step 3 from pub.dev. Partly done on 2026-12-17: `activate`, `init` and `verify` pass
       from an empty pub cache on the same machine. Still to do: another machine or account, and one
       `ritual run`.
-- [ ] Transfer the package to the `steach.dev` verified publisher.
+- [x] Transfer the package to the `steach.dev` verified publisher (2026-12-17).
