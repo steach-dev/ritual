@@ -89,6 +89,9 @@ Decided on 2026-12-17: 1.0.0 ships before the eval.
 
 ## 6. Publish
 
-- [ ] `./init.sh` green on the release commit; merge to `main`; tag.
-- [ ] `dart pub publish`.
-- [ ] Repeat step 3 from pub.dev.
+- [x] `./init.sh` green on the release commit; merge to `main`; tag `v1.0.0` (`3f79b75`).
+- [x] `dart pub publish`: `ritual_cli` 1.0.0, 2026-12-17.
+- [ ] Repeat step 3 from pub.dev. Partly done on 2026-12-17: `activate`, `init` and `verify` pass
+      from an empty pub cache on the same machine. Still to do: another machine or account, and one
+      `ritual run`.
+- [ ] Transfer the package to the `steach.dev` verified publisher.

@@ -2,7 +2,10 @@
 
 ## Current State
 - Last updated: 2026-12-17
-- Phase: MVP built except the eval results; P1 in progress. All on branch feat-020-eval-suite.
+- Released: 1.0.0 is on pub.dev as `ritual_cli` (command `ritual`), tag `v1.0.0` at `3f79b75`, GitHub release published. pub.dev refused the name `ritual` as too similar to `rituals`.
+- Release evidence: `./init.sh` +327 tests passed before the merge; `dart pub global activate ritual_cli` into an empty cache, then `ritual init` and `ritual verify` on a copy of fixtures/dart_pkg passed. Not run: `ritual run` from the hosted install, or an install on another machine.
+- Next: transfer to the `steach.dev` publisher (user); pipeline steps in doc/RELEASE_PIPELINE.md (GitHub App, pub.dev automated publishing, release.yaml and publish.yaml); feat-030 docs deploy.
+- Phase: MVP built except the eval results; P1 in progress.
 - feat-020 eval suite: in progress, parked until the user approves paid runs.
 - feat-024: task scope now covers sibling client/flutter packages (changes, G0, G4, commit). Left: G6 in siblings, index of siblings, fixture and done-criterion run.
 - feat-022 live gate (G12): done. Real `ritual verify` run caught a seeded StateError and wrote a readable screenshot; bundle copy covered by test.
