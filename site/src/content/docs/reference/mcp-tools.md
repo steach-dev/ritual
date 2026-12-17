@@ -1,4 +1,6 @@
-# MCP tools
+---
+title: "MCP tools"
+---
 
 Served by `ritual mcp` over stdio. The index is refreshed on every call.
 

@@ -1,4 +1,6 @@
-# What Ritual runs on your machine
+---
+title: "What Ritual runs on your machine"
+---
 
 Ritual runs code with your user account's permissions. It is not a sandbox.
 

@@ -1,4 +1,6 @@
-# Task contract
+---
+title: "Task contract"
+---
 
 `.ritual/tasks/<id>/contract.yaml`: what done means, what may change and how it is proven.
 Check it with `ritual task check <id>`.

@@ -1,4 +1,6 @@
-# How to review a run
+---
+title: "How to review a run"
+---
 
 `ritual run` prints the path of `bundle.md`.
 

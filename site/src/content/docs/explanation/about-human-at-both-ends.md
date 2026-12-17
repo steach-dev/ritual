@@ -1,4 +1,6 @@
-# About the human at both ends
+---
+title: "About the human at both ends"
+---
 
 Ritual asks for your attention twice: before the work, to agree what done means, and after it, to
 judge the evidence. In between, the agent works and the gates check it.

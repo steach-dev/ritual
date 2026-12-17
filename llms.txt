@@ -8,24 +8,24 @@ and `ritual verify` in your project. `ritual run` needs Claude Code and costs mo
 
 ## How-to guides
 
-- [Set up an existing project](doc/how-to/set-up-a-project.md)
-- [Write a contract](doc/how-to/write-a-contract.md)
-- [Add probes](doc/how-to/add-probes.md)
-- [Review a run](doc/how-to/read-a-bundle.md)
+- [Set up an existing project](https://raw.githubusercontent.com/steach-dev/ritual/main/site/src/content/docs/how-to/set-up-a-project.md)
+- [Write a contract](https://raw.githubusercontent.com/steach-dev/ritual/main/site/src/content/docs/how-to/write-a-contract.md)
+- [Add probes](https://raw.githubusercontent.com/steach-dev/ritual/main/site/src/content/docs/how-to/add-probes.md)
+- [Review a run](https://raw.githubusercontent.com/steach-dev/ritual/main/site/src/content/docs/how-to/read-a-bundle.md)
 
 ## Reference
 
-- [Commands](doc/reference/commands.md): options, exit codes and files
-- [ritual.yaml](doc/reference/ritual-yaml.md): project settings
-- [Task contract](doc/reference/contract.md): every key of contract.yaml
-- [Gates](doc/reference/gates.md): what each check fails on
-- [MCP tools](doc/reference/mcp-tools.md): what `ritual mcp` serves
+- [Commands](https://raw.githubusercontent.com/steach-dev/ritual/main/site/src/content/docs/reference/commands.md): options, exit codes and files
+- [ritual.yaml](https://raw.githubusercontent.com/steach-dev/ritual/main/site/src/content/docs/reference/ritual-yaml.md): project settings
+- [Task contract](https://raw.githubusercontent.com/steach-dev/ritual/main/site/src/content/docs/reference/contract.md): every key of contract.yaml
+- [Gates](https://raw.githubusercontent.com/steach-dev/ritual/main/site/src/content/docs/reference/gates.md): what each check fails on
+- [MCP tools](https://raw.githubusercontent.com/steach-dev/ritual/main/site/src/content/docs/reference/mcp-tools.md): what `ritual mcp` serves
 
 ## Explanation
 
-- [About the gates](doc/explanation/about-the-gates.md)
-- [About the human at both ends](doc/explanation/about-human-at-both-ends.md)
+- [About the gates](https://raw.githubusercontent.com/steach-dev/ritual/main/site/src/content/docs/explanation/about-the-gates.md)
+- [About the human at both ends](https://raw.githubusercontent.com/steach-dev/ritual/main/site/src/content/docs/explanation/about-human-at-both-ends.md)
 
 ## Safety
 
-- [What Ritual runs on your machine](doc/safety.md)
+- [What Ritual runs on your machine](https://raw.githubusercontent.com/steach-dev/ritual/main/site/src/content/docs/reference/what-ritual-runs.md)

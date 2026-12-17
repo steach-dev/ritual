@@ -1,4 +1,6 @@
-# About the gates
+---
+title: "About the gates"
+---
 
 An agent that says "done" is reporting what it believes. A gate reports what the project's own
 tools show. Ritual's rule is that if code can decide something, code decides it: a model plans,

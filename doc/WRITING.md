@@ -3,6 +3,16 @@
 User-facing documentation follows [Diátaxis](https://diataxis.fr/): every page is exactly one of
 four types. When a passage needs another type, link to it instead of embedding it.
 
+## Where pages live
+
+User pages are in `site/src/content/docs/<type>/`, one folder per type; the sidebar is built from
+the folders. Internal design documents stay in `doc/`.
+
+- Start a page with `title` frontmatter, and no `#` heading.
+- Link to another page by its site path, such as `/ritual/reference/gates/`.
+- Build before you push, with Node 22: `cd site && npm ci && npm run build`. A broken link or
+  anchor fails it.
+
 ## Pick the type
 
 Ask two questions. Does the page guide **action** or inform **understanding**? Is the reader

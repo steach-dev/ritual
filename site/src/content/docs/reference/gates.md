@@ -1,4 +1,6 @@
-# Gates
+---
+title: "Gates"
+---
 
 Gates run in this order. When a blocking gate fails, the later ones are skipped. Each ends as
 `pass`, `fail`, `warn` or `skip`.

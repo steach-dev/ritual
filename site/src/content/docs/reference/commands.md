@@ -1,4 +1,6 @@
-# Commands
+---
+title: "Commands"
+---
 
 `--project <dir>` defaults to the current folder.
 
@@ -6,15 +8,15 @@
 |---|---|
 | `ritual doctor [dir]` | Prints the detected project profile, toolchain and tools as JSON. |
 | `ritual init [dir]` | Detects the project, asks questions, writes `ritual.yaml`. |
-| `ritual verify` | Runs the [gates](gates.md) on the current changes. |
-| `ritual task new <id> "<goal>"` | Writes a draft [contract](contract.md). |
+| `ritual verify` | Runs the [gates](/ritual/reference/gates/) on the current changes. |
+| `ritual task new <id> "<goal>"` | Writes a draft [contract](/ritual/reference/contract/). |
 | `ritual task check <id>` | Validates a contract against the project. |
 | `ritual task revise <id> "<feedback>"` | Adds a note to a contract. |
 | `ritual run <id>` | Carries out a task until the gates pass or a limit stops it. |
 | `ritual index [dir]` | Builds or updates `.ritual/index.json`. |
 | `ritual find <query>` | Searches project symbols by name. |
 | `ritual context "<goal>"` | Prints the context an agent stage gets for a goal. |
-| `ritual mcp` | Serves the [MCP tools](mcp-tools.md) over stdio. |
+| `ritual mcp` | Serves the [MCP tools](/ritual/reference/mcp-tools/) over stdio. |
 | `ritual help` | Lists commands. |
 
 ## Options
@@ -49,7 +51,7 @@
 
 | Path | Holds |
 |---|---|
-| `ritual.yaml` | [Project settings](ritual-yaml.md). |
+| `ritual.yaml` | [Project settings](/ritual/reference/ritual-yaml/). |
 | `.ritual/tasks/<id>/contract.yaml` | A task contract. |
 | `.ritual/skills/` | Your own skills for agent stages. |
 | `.ritual/runs/<id>/state.json` | Progress of the latest run. |

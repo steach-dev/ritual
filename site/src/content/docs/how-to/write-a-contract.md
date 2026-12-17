@@ -1,4 +1,6 @@
-# How to write a contract
+---
+title: "How to write a contract"
+---
 
 1. Create a draft:
 
@@ -27,4 +29,4 @@
    ritual run avatar
    ```
 
-Every key is listed in the [contract reference](../reference/contract.md).
+Every key is listed in the [contract reference](/ritual/reference/contract/).

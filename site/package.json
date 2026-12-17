@@ -1,0 +1,18 @@
+{
+  "name": "ritual-docs",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.24.0"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview"
+  },
+  "dependencies": {
+    "@astrojs/starlight": "^0.43.3",
+    "astro": "^7.5.2",
+    "starlight-links-validator": "^0.27.2"
+  }
+}
