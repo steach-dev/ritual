@@ -12,7 +12,7 @@ ritual init
 ritual verify
 ```
 
-In Claude Code, the plugin adds the skills and MCP tools:
+In Claude Code, the plugin adds the skills and MCP tools, and runs the checks when Claude finishes a change:
 
 ```
 /plugin marketplace add steach-dev/ritual
@@ -31,5 +31,5 @@ In Claude Code, the plugin adds the skills and MCP tools:
 - You need git and Dart 3.14. `ritual run` also needs Claude Code, billed to your account.
 - It is tested on macOS and Linux. Windows has not been tried.
 - Ritual runs your tests and the commands in your contracts. Read
-  [what it runs](safety.md).
+  [what it runs](https://github.com/steach-dev/ritual/blob/main/site/src/content/docs/reference/what-ritual-runs.md).
 - We have no results yet showing that it does better than an agent on its own.
