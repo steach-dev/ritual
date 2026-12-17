@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.1.1](https://github.com/steach-dev/ritual/compare/v1.1.0...v1.1.1) (2026-12-17)
+
+
+### Bug Fixes
+
+* **gates:** fail when the test or analyzer command does not run ([2a864ae](https://github.com/steach-dev/ritual/commit/2a864aee77b70512423c84524f7001fcb94a7ddc))
+* **gates:** fail when the test or analyzer command does not run ([474ef50](https://github.com/steach-dev/ritual/commit/474ef500587dda3cdb089dbf17ed786ad6c66be5)), refs [#29](https://github.com/steach-dev/ritual/issues/29)
+
 ## [1.1.0](https://github.com/steach-dev/ritual/compare/v1.0.0...v1.1.0) (2026-12-17)
 
 
