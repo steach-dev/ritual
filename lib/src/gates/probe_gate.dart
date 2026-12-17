@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:path/path.dart' as pathlib;
 import 'package:ritual/src/contract/contract.dart';
 import 'package:ritual/src/detect/detect.dart';
+import 'package:ritual/src/gates/compose.dart';
 import 'package:ritual/src/gates/gate.dart';
 
 /// Why a probe failed, with its fingerprint code.
@@ -38,7 +39,15 @@ final _uncaught = RegExp(
 /// server is started on a free port, every request must answer with the expected status and
 /// JSON, and the server log must show no uncaught error. The log tail goes into the digest.
 class ProbesGate implements Gate {
-  const ProbesGate(this.profile, this.probes, this.httpProbes);
+  const ProbesGate(
+    this.profile,
+    this.probes,
+    this.httpProbes, {
+    this.docker = const ['docker'],
+  });
+
+  /// The command that runs `compose`, for Serverpod's database and cache.
+  final List<String> docker;
 
   final ProjectProfile profile;
   final List<CommandProbe> probes;
@@ -78,10 +87,24 @@ class ProbesGate implements Gate {
     );
   }
 
+  /// Serves and probes the project; a Serverpod server needs its compose services up first.
   Future<List<_Problem>> _runServer(
     GateContext context,
     StringBuffer log,
   ) async {
+    if (!profile.usesServerpod) return _serve(context, log);
+    var problems = <_Problem>[];
+    final failure = await withCompose(
+      context.root,
+      () async => problems = await _serve(context, log),
+      docker: docker,
+    );
+    return failure == null
+        ? problems
+        : [(probe: 'server', issue: ProbeIssue.noServer, message: failure)];
+  }
+
+  Future<List<_Problem>> _serve(GateContext context, StringBuffer log) async {
     final start = await _startCommand(context, log);
     if (start == null) {
       return [
@@ -93,7 +116,9 @@ class ProbesGate implements Gate {
       start.first,
       start.skip(1).toList(),
       workingDirectory: context.root.path,
-      environment: {'PORT': '$port'},
+      environment: {
+        profile.usesServerpod ? 'SERVERPOD_API_SERVER_PORT' : 'PORT': '$port',
+      },
     );
     server.stdout.transform(utf8.decoder).listen(log.write);
     server.stderr.transform(utf8.decoder).listen(log.write);
@@ -137,6 +162,9 @@ class ProbesGate implements Gate {
     StringBuffer log,
   ) async {
     final dart = context.toolchain.dart;
+    if (profile.usesServerpod) {
+      return [...dart, 'bin/main.dart', '--apply-migrations'];
+    }
     if (profile.usesDartFrog) {
       final build = await _shell(context.root, 'dart_frog build');
       if (build.exitCode != 0) {

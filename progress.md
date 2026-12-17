@@ -6,8 +6,7 @@
 - feat-020 eval suite: in progress, parked until the user approves paid runs.
 - feat-022 live gate (G12): built; launcher replies confirmed against a real macOS launch (errors, inspector screenshot; `_flutter.screenshot` can't capture on macOS). Not done: no real gate run through Ritual yet (user: test at the end).
 - feat-025 Jaspr: server mode in G9 + `body_contains` probes + `fixtures/jaspr_app`; a seeded wrong text fails G9. Static/client modes need jaspr_cli (not supported).
-- feat-024 Serverpod (partial): `serverpod generate` trigger and migration check built; `lib/src/gates/compose.dart` written but not wired into G9 or tested. Left: wire it (API port via `SERVERPOD_API_SERVER_PORT`), services up for G6 tests, multi-package task scope, fixture.
-- Uncommitted at time of writing: the launcher fix, feat-025 and feat-024, waiting on a green `./init.sh`.
+- feat-024 Serverpod (partial): `serverpod generate` trigger and migration check built; G9 brings compose services up and down around the server (tested with a fake docker, not a real Serverpod app). Left: services up for G6 tests, multi-package task scope, fixture.
 
 ## Done
 - Harness: AGENTS.md, CLAUDE.md, init.sh, feature_list.json, progress.md
@@ -47,7 +46,7 @@
 ## Next
 1. Human review of the blueprint; answer PLAN §5 "Unresolved questions".
 2. Fold in research-agent findings (items marked [R]).
-3. Finish feat-024, do the real G12 run, then feat-020's paid runs and keep/cut decisions; code review and merge to main (the branch now holds four features).
+3. Finish feat-024 (G6 services, multi-package scope, fixture), do the real G12 run, then feat-020's paid runs and keep/cut decisions; code review and merge to main (the branch now holds four features).
 4. Design systems added to the plan (PRD P-8, ARCHITECTURE §3.12, feat-027 before feat-012): known packages (Mix 2, forui, shadcn_ui, …) and in-house component packages; G11 becomes design-system aware. Material/Cupertino are now also standalone packages (`material_ui`/`cupertino_ui`) and count as the baseline.
 
 ## Blockers / Risks
