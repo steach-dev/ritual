@@ -1,47 +1,59 @@
 # Ritual
 
-A Dart CLI and MCP server that runs AI coding agents on Dart and Flutter tasks inside
-deterministic verification gates.
+**Your agent says it's done. Ritual makes it prove it.**
 
-You agree the scope and acceptance criteria at the start. Claude Code does the work in an isolated
-git worktree until the gates pass or a limit stops it. You review the branch and the verification
-bundle at the end.
+Ritual runs AI coding agents on Dart and Flutter tasks inside verification gates written in code.
+You agree what "done" means, walk away, and come back to a branch and the evidence that it works.
 
-**Experimental.** Not yet published to pub.dev. Whether it beats a plain agent has not been
-established: the evaluation is unfinished.
+## Why not just use a plain agent?
 
-## What it checks
+A plain agent is good at writing Dart. It is also the one grading its own work. It can forget
+`build_runner`, hand-edit a `.g.dart` file, reach for an API your lockfile deprecated, rebuild a
+widget you already have, or call a screen finished that overflows on a small phone.
 
-The checks are code, not prompts.
-
-| Gate | Fails or warns on |
+| With a plain agent | With Ritual |
 |---|---|
-| G0 guard | hand edits to generated files, changes outside the task scope, unapproved dependencies |
-| G1 codegen | code generation errors; a Serverpod table model changed without a migration |
-| G2 format, G3 fix | nothing: they rewrite the changed files and report it |
-| G4 analyze | new analyzer errors and warnings, deprecated API on changed lines |
-| G5 layers | imports that break your layer rules |
-| G6 tests | failing tests |
-| G7 contract | an acceptance criterion with no passing test |
-| G8 UI sweep | overflow and accessibility failures across screen sizes and text scales |
-| G9 probes | a command or HTTP request that does not answer as the contract says |
-| G10 reuse | warns: a new symbol that resembles an existing one |
-| G11 style | warns: hard-coded colours and text sizes, widgets your design system wraps |
-| G12 live | runtime errors when the app is launched |
+| "Run the tests" is a request in a prompt | Tests, analyzer and codegen are gates the agent cannot skip |
+| Done means the agent stopped | Done means every blocking gate passed and each tested criterion has its test |
+| It reads whatever it finds | It gets a budgeted context pack: your rules, related code, what to reuse |
+| You review a diff and hope | You review a diff with gate results, decisions and cost beside it |
+| A bad attempt lands in your working tree | Work stays on its own branch; nothing is merged or pushed |
+| Retries until you stop it | Repair rounds, time and spend are capped |
 
-## Requirements
+## Built for Dart and Flutter, not for code in general
 
-- Dart SDK 3.14, which Ritual is developed on. Older versions are untested.
-- git. Your project must be in a git repository.
-- [Claude Code](https://claude.com/claude-code), for `ritual run` and `ritual task new --agent`.
-  Runs are billed to your account; `ritual.yaml` caps each one.
-- Your project's own Dart or Flutter SDK, on `PATH` or pinned with `.fvmrc`.
-- Only if your project uses them: `dart_frog_cli`, the `serverpod` CLI, Docker.
+- **Your toolchain, your versions.** FVM pins, `pubspec.lock` and your lint rules are read on
+  every run.
+- **Screens are checked, not assumed.** Widget tests rerun across screen sizes and text scales,
+  with accessibility guidelines, and the app can be launched to catch runtime errors.
+- **It knows your design system.** New widgets are compared with yours, and hard-coded colours
+  get flagged.
+- **Full stack.** Flutter apps, Dart packages and CLIs, Shelf, Dart Frog, Jaspr and Serverpod.
+- **Useful without autonomy.** `ritual verify` gates your own changes, and `ritual mcp` hands
+  Ritual's tools to the agent you already use.
 
-Only macOS has been used. Linux is untested. Windows is untried and probes run through `sh`.
+## How it works
 
-**Ritual executes code.** It runs your project's tests, the shell commands written in a task
-contract, and your compose services. Read a contract before you run it.
+```
+you: goal + acceptance criteria
+        │
+        ▼
+plan ─► implement ─► gates ──fail──► repair ─┐
+                       ▲                     │
+                       └─────────────────────┘
+                       │ pass
+                       ▼
+                    review ─► branch + evidence ─► you
+```
+
+You are at both ends: you set the target and you judge the result. Code decides everything that
+code can decide.
+
+## Where it's going
+
+- More agent runners, so the gates outlive any one vendor.
+- Browser checks for web apps, not only rendered HTML.
+- Published results from an open evaluation of Ritual against plain agents.
 
 ## Install
 
@@ -73,35 +85,22 @@ ritual run avatar
 `ritual task check avatar` validates it. `ritual run` leaves the work on the branch
 `ritual/avatar` and writes `.ritual/runs/avatar/<run>/bundle.md`. It never merges or pushes.
 
-## Commands
+`ritual help` lists every command.
 
-| Command | Does |
-|---|---|
-| `doctor` | print the detected project profile and toolchain |
-| `init` | detect the project and write `ritual.yaml` |
-| `index`, `find` | build and search the symbol index |
-| `context` | print the context pack for a goal |
-| `task new`, `check`, `revise` | create and validate a task contract |
-| `verify` | run the gates on the current changes |
-| `run` | run a task until its gates pass; `--resume` continues a stopped run |
-| `mcp` | serve Ritual's tools over MCP |
+## Status
 
-`ritual help <command>` lists the options.
+**Experimental**, and not yet on pub.dev. Developed on macOS with Dart 3.14; Linux and Windows are
+untested. Jaspr is server mode only, Serverpod support is partial, and the live launch check needs
+macOS.
 
-`ritual mcp` offers `ritual_find`, `ritual_similar`, `ritual_context`, `ritual_conventions`,
-`ritual_dependents`, `ritual_contract_check` and `ritual_verify` to your own agent.
+## Requirements
 
-## Supported projects
+git, your project's Dart or Flutter SDK, and [Claude Code](https://claude.com/claude-code) for
+autonomous runs, billed to your account. Some projects also need `dart_frog_cli`, `serverpod` or
+Docker.
 
-Dart packages and CLIs, Flutter apps and packages, and these servers:
-
-| Server | Limits |
-|---|---|
-| Shelf, Dart Frog | |
-| Jaspr | server mode only |
-| Serverpod | partial: tests in the client and Flutter packages are not run; not yet tried on a real Serverpod project |
-
-The live gate (G12) needs a `macos/` folder and a macOS host.
+**Ritual executes code**: your tests, the shell commands in a task contract and your compose
+services. Read a contract before you run it.
 
 ## More
 

@@ -51,4 +51,6 @@ The reader is stepping back to understand.
 
 - Use the words the CLI and config files use.
 - Claim only what a test or a recorded run shows. Say what is not supported.
+- The README is the exception in tone, not in truth: it argues why Ritual is worth trying and may
+  describe where it is going, labelled as such. No performance claim without evaluation results.
 - Run every command and example before publishing it.
