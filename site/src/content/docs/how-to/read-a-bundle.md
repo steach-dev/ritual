@@ -8,10 +8,10 @@ sidebar:
 `ritual run` prints the path of `bundle.md`.
 
 1. Read the title: `GREEN`, `BLOCKED` or `ABORTED`. A blocked run states why underneath.
-2. Check **Criteria**. Each row names the test or probe that proves it. For `review` rows, check
+2. Check Criteria. Each row names the test or probe that proves it. For `review` rows, check
    the behavior yourself.
-3. Read **Warnings** and **Review** for reuse, style and reviewer findings.
-4. Read the change in `diff.patch`, beside the bundle. **Decisions** shows the plan and risks.
+3. Read Warnings and Review for reuse, style and reviewer findings.
+4. Read the change in `diff.patch`, beside the bundle. Decisions shows the plan and risks.
 
 To accept it, merge the branch:
 

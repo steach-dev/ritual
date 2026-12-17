@@ -28,9 +28,8 @@ its own work.
 `scope.allow` lists the paths the task may touch. A change outside them fails the first gate. It
 keeps a small task from turning into a rewrite, and it keeps the diff small enough to read.
 
-## Trade-offs
+## When the result is wrong
 
-A wrong contract is followed faithfully. If the result is not what you meant, the contract is
-usually where to fix it: add a note with `ritual task revise`, or edit the criteria.
-
-For a one-line change a contract is overhead. Make the change and run `ritual verify`.
+If the result is not what you meant, look at the contract first. Add a note with
+`ritual task revise`, or edit the criteria. For when a contract is worth writing at all, see
+[the human at both ends](/ritual/explanation/about-human-at-both-ends/#the-trade-off).

@@ -16,9 +16,8 @@ so a small task cannot turn into a rewrite.
 
 ## Why not watch the agent
 
-Ritual is built so that you do not have to. After a run there are three things to check by hand:
-whether the criteria were proven, what changed, and which choices were made. The bundle holds
-those.
+You do not need to follow each step. After a run, check three things by hand: whether the
+criteria were proven, what changed, and which choices were made. The bundle holds all three.
 
 ## The trade-off
 
