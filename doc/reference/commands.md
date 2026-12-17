@@ -15,6 +15,7 @@
 | `ritual find <query>` | Searches project symbols by name. |
 | `ritual context "<goal>"` | Prints the context an agent stage gets for a goal. |
 | `ritual mcp` | Serves the [MCP tools](mcp-tools.md) over stdio. |
+| `ritual hook session-start\|stop` | Run by the Claude Code plugin; reads the hook event on stdin. |
 | `ritual help` | Lists commands. |
 
 ## Options

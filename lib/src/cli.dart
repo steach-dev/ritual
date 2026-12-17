@@ -2,6 +2,7 @@ import 'package:args/command_runner.dart';
 
 import 'package:ritual/src/commands/agent_commands.dart';
 import 'package:ritual/src/commands/doctor.dart';
+import 'package:ritual/src/commands/hook.dart';
 import 'package:ritual/src/commands/index_commands.dart';
 import 'package:ritual/src/commands/init.dart';
 import 'package:ritual/src/commands/run.dart';
@@ -19,4 +20,5 @@ CommandRunner<int> buildCli() =>
       ..addCommand(FindCommand())
       ..addCommand(TaskCommand())
       ..addCommand(VerifyCommand())
-      ..addCommand(RunCommand());
+      ..addCommand(RunCommand())
+      ..addCommand(HookCommand());

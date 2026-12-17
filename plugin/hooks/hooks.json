@@ -1,0 +1,25 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "if command -v ritual >/dev/null 2>&1; then ritual hook session-start; fi"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "if command -v ritual >/dev/null 2>&1; then ritual hook stop; fi",
+            "timeout": 600
+          }
+        ]
+      }
+    ]
+  }
+}
