@@ -2,3 +2,6 @@
 .ritual/
 build/
 eval/results/
+site/node_modules/
+site/dist/
+site/.astro/

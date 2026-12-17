@@ -1,4 +1,9 @@
-# About the human at both ends
+---
+title: "About the human at both ends"
+sidebar:
+  label: Human at both ends
+  order: 6
+---
 
 Ritual asks for your attention twice: before the work, to agree what done means, and after it, to
 judge the evidence. In between, the agent works and the gates check it.
@@ -11,9 +16,8 @@ so a small task cannot turn into a rewrite.
 
 ## Why not watch the agent
 
-Following every step takes about as long as doing the work. The things worth checking by hand
-are few: whether the criteria were proven, what changed, and which choices were made. The bundle
-holds those.
+You do not need to follow each step. After a run, check three things by hand: whether the
+criteria were proven, what changed, and which choices were made. The bundle holds all three.
 
 ## The trade-off
 

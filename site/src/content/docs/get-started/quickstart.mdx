@@ -1,0 +1,61 @@
+---
+title: Quickstart
+description: Install Ritual and check your own Dart or Flutter project.
+sidebar:
+  order: 1
+---
+
+import { Aside, LinkCard, Steps } from '@astrojs/starlight/components';
+
+Run Ritual's checks on a project you already have. Nothing here calls a model or costs money.
+
+You need git, Dart 3.14 or later, and a project that is in a git repository with its packages
+resolved.
+
+<Steps>
+
+1. Install Ritual:
+
+   ```bash
+   dart pub global activate --source git https://github.com/steach-dev/ritual
+   ```
+
+   If `ritual` is not found afterwards, add pub's `bin` folder to your `PATH`, as the command's
+   output shows.
+
+2. In your project, write the settings:
+
+   ```bash
+   cd your_project
+   ritual init
+   ```
+
+   `init` detects the project, asks a few yes/no questions and writes `ritual.yaml`.
+
+3. Change some code, then check it:
+
+   ```bash
+   ritual verify
+   ```
+
+   ```text
+   G0  guard    pass
+   G4  analyze  pass
+   G6  tests    pass
+   ...
+   Ready for review.
+   ```
+
+   The exit code is `0` when no blocking gate failed and `1` when one did.
+
+</Steps>
+
+<Aside type="note">
+  Without `--task`, `verify` has no contract, so the scope, criteria, sweep and probe checks have
+  nothing to check and are skipped.
+</Aside>
+
+## Next
+
+<LinkCard title="Tutorial: verify a change" href="/ritual/tutorial/verify-a-change/" description="Add a contract and see a bug get caught." />
+<LinkCard title="Use Ritual with Claude Code" href="/ritual/how-to/use-with-claude-code/" description="Let your agent run the checks itself." />

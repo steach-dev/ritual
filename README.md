@@ -105,17 +105,21 @@ More agent runners, browser checks for web apps, and the evaluation results.
 
 ## Docs
 
-How to [set up a project](doc/how-to/set-up-a-project.md),
-[write a contract](doc/how-to/write-a-contract.md), [add probes](doc/how-to/add-probes.md) and
-[review a run](doc/how-to/read-a-bundle.md).
+Start with the [quickstart](site/src/content/docs/get-started/quickstart.mdx), the
+[tutorial](site/src/content/docs/tutorial/verify-a-change.mdx) or [how Ritual works](site/src/content/docs/explanation/how-ritual-works.md).
+Stuck? See [troubleshooting](site/src/content/docs/help/troubleshooting.md).
 
-Reference: [commands](doc/reference/commands.md), [ritual.yaml](doc/reference/ritual-yaml.md),
-[contracts](doc/reference/contract.md), [gates](doc/reference/gates.md),
-[MCP tools](doc/reference/mcp-tools.md).
+How to [set up a project](site/src/content/docs/how-to/set-up-a-project.md),
+[write a contract](site/src/content/docs/how-to/write-a-contract.md), [add probes](site/src/content/docs/how-to/add-probes.md) and
+[review a run](site/src/content/docs/how-to/read-a-bundle.md).
 
-Background: [about the gates](doc/explanation/about-the-gates.md) and
-[the human at both ends](doc/explanation/about-human-at-both-ends.md).
+Reference: [commands](site/src/content/docs/reference/commands.md), [ritual.yaml](site/src/content/docs/reference/ritual-yaml.md),
+[contracts](site/src/content/docs/reference/contract.md), [gates](site/src/content/docs/reference/gates.md),
+[MCP tools](site/src/content/docs/reference/mcp-tools.md).
 
-[Safety](doc/safety.md) · [Architecture](doc/ARCHITECTURE.md) · [Requirements](doc/PRD.md) ·
+Background: [about the gates](site/src/content/docs/explanation/about-the-gates.md) and
+[the human at both ends](site/src/content/docs/explanation/about-human-at-both-ends.md).
+
+[Safety](site/src/content/docs/reference/what-ritual-runs.md) · [Architecture](doc/ARCHITECTURE.md) · [Requirements](doc/PRD.md) ·
 [Release plan](doc/RELEASE.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) ·
 [MIT license](LICENSE)
