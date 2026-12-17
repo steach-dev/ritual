@@ -28,7 +28,7 @@ missed.
 
 ## Skills
 
-A [skill](/ritual/reference/skills/) is a short note on judgement that code cannot check, such as
+A [skill](/reference/skills/) is a short note on judgement that code cannot check, such as
 how to write a Riverpod notifier. It loads only when your project uses that package, and only into
 the steps that need it. Each one has to name the failure it exists to prevent.
 

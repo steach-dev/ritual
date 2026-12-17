@@ -22,7 +22,7 @@ Run Ritual in the package folder, or pass `--project <dir>`. Exit code 66.
 
 The next lines name each problem, for example
 `colour: unknown key (expected one of: version, codegen, …)`. Fix it using the
-[ritual.yaml reference](/ritual/reference/ritual-yaml/). Exit code 78.
+[ritual.yaml reference](/reference/ritual-yaml/). Exit code 78.
 
 ### `<tool> is not on PATH`
 
@@ -46,7 +46,7 @@ task really needs it.
 ### `no test named 'A1: …'`
 
 Name a test after the criterion, starting with its id and a colon. See
-[the tutorial](/ritual/tutorial/verify-a-change/).
+[the tutorial](/tutorial/verify-a-change/).
 
 ### Most gates say `skip`
 

@@ -22,7 +22,7 @@ You need the project in a git repository with its packages resolved.
    ```
 
 3. If `init` lists imports that already break its layer rules, either do not enforce the rules,
-   or edit `layers` in [ritual.yaml](/ritual/reference/ritual-yaml/).
+   or edit `layers` in [ritual.yaml](/reference/ritual-yaml/).
 
 4. Run the gates once on a clean checkout, then commit `ritual.yaml`:
 

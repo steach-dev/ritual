@@ -30,5 +30,5 @@ The live gate runs on macOS only, for apps with a `macos/` folder.
 
 ## Agents
 
-`ritual run` uses Claude Code. The [MCP tools](/ritual/reference/mcp-tools/) work with any MCP
+`ritual run` uses Claude Code. The [MCP tools](/reference/mcp-tools/) work with any MCP
 client.

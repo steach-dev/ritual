@@ -32,4 +32,4 @@ sidebar:
    ritual run avatar
    ```
 
-Every key is listed in the [contract reference](/ritual/reference/contract/).
+Every key is listed in the [contract reference](/reference/contract/).

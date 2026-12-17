@@ -48,7 +48,7 @@ the dates, and needs a plugin of our own.
 
 Costs of moving:
 
-- Links between pages are written as site paths (`/ritual/reference/gates/`), so they do not work
+- Links between pages are written as site paths (`/reference/gates/`), so they do not work
   when browsing the files on GitHub.
 - A custom domain later means rewriting the `/ritual` prefix. The link checker finds every miss.
 - The pub package no longer carries the user pages. `pubspec.yaml` gets a `documentation:` URL.
@@ -103,7 +103,7 @@ only what a test or recorded run shows (`doc/WRITING.md`), and the site build pa
 | Path | Change |
 |---|---|
 | `site/` | new: `package.json`, lockfile, `.nvmrc` (22.24.0), `astro.config.mjs`, content |
-| `site/astro.config.mjs` | `site`, `base: '/ritual'`, sidebar, `lastUpdated`, `editLink`, link checker |
+| `site/astro.config.mjs` | `site: 'https://ritual.steach.dev'`, sidebar, `lastUpdated`, `editLink`, link checker |
 | `.github/workflows/docs.yaml` | new: build on PR, deploy on `main`, full git history for dates |
 | `.gitignore` | `node_modules/`, `dist/`, `.astro/` |
 | `.pubignore` | the same, plus `site/` |

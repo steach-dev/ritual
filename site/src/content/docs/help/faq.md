@@ -17,11 +17,11 @@ never merges or pushes. `init` writes `ritual.yaml` and adds runtime paths to `.
 ### Is it safe to run on any repository?
 
 No. It runs the project's tests and commands with your permissions. See
-[what Ritual runs](/ritual/reference/what-ritual-runs/).
+[what Ritual runs](/reference/what-ritual-runs/).
 
 ### Does it replace CI?
 
-No. It can [run in CI](/ritual/how-to/run-in-ci/), and it adds checks on the change itself.
+No. It can [run in CI](/how-to/run-in-ci/), and it adds checks on the change itself.
 
 ### Do the gates make the agent's results better?
 
@@ -30,7 +30,7 @@ show what was checked and what was not.
 
 ### Which agents work?
 
-`ritual run` uses Claude Code. Other agents can use the [MCP tools](/ritual/reference/mcp-tools/).
+`ritual run` uses Claude Code. Other agents can use the [MCP tools](/reference/mcp-tools/).
 
 ### My project has old analyzer warnings or failing tests. Will they block me?
 

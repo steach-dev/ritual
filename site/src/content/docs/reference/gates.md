@@ -73,7 +73,7 @@ GATE layers FAILED (1)
 ```
 
 **Fix:** move the code or depend on an allowed layer. See
-[enforce layer rules](/ritual/how-to/enforce-layer-rules/).
+[enforce layer rules](/how-to/enforce-layer-rules/).
 
 ## G6 tests
 
@@ -114,7 +114,7 @@ target, add a label or raise contrast.
 Runs the contract's commands and HTTP requests.
 
 **Fix:** compare the expected and actual result in
-the output; for servers, read the log tail. See [add probes](/ritual/how-to/add-probes/).
+the output; for servers, read the log tail. See [add probes](/how-to/add-probes/).
 
 ## G10 reuse and G11 style
 

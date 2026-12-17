@@ -22,7 +22,7 @@ plan ─▶ implement ─▶ gates ─▶ review ─▶ commit
 |---|---|---|
 | Plan | An agent lists files, reused symbols and tests. Code rejects a plan that leaves the scope, names a symbol that does not exist, or skips a test for a criterion. | no |
 | Implement | An agent carries out the plan. | yes |
-| Gates | Ritual runs the [gates](/ritual/reference/gates/). | the format and fix gates only |
+| Gates | Ritual runs the [gates](/reference/gates/). | the format and fix gates only |
 | Repair | An agent gets the failing output and the diff, and fixes those failures. | yes |
 | Review | Once the gates pass, an agent judges the change against the contract. A blocking finding causes one repair round. | no |
 | Commit | One commit on `ritual/<task>`. | |
@@ -39,7 +39,7 @@ Retrying without progress only spends money, so code ends the run as blocked whe
 - the repair rounds, run time or budget are used up;
 - the plan is rejected twice, or a stage crashes twice.
 
-The limits are set in [ritual.yaml](/ritual/reference/ritual-yaml/).
+The limits are set in [ritual.yaml](/reference/ritual-yaml/).
 
 ## Where the work happens
 

@@ -10,15 +10,15 @@ sidebar:
 |---|---|
 | `ritual doctor [dir]` | Prints the detected project profile, toolchain and tools as JSON. |
 | `ritual init [dir]` | Detects the project, asks questions, writes `ritual.yaml`. |
-| `ritual verify` | Runs the [gates](/ritual/reference/gates/) on the current changes. |
-| `ritual task new <id> "<goal>"` | Writes a draft [contract](/ritual/reference/contract/). |
+| `ritual verify` | Runs the [gates](/reference/gates/) on the current changes. |
+| `ritual task new <id> "<goal>"` | Writes a draft [contract](/reference/contract/). |
 | `ritual task check <id>` | Validates a contract against the project. |
 | `ritual task revise <id> "<feedback>"` | Adds a note to a contract. |
 | `ritual run <id>` | Carries out a task until the gates pass or a limit stops it. |
 | `ritual index [dir]` | Builds or updates `.ritual/index.json`. |
 | `ritual find <query>` | Searches project symbols by name. |
 | `ritual context "<goal>"` | Prints the context an agent stage gets for a goal. |
-| `ritual mcp` | Serves the [MCP tools](/ritual/reference/mcp-tools/) over stdio. |
+| `ritual mcp` | Serves the [MCP tools](/reference/mcp-tools/) over stdio. |
 | `ritual hook session-start` | Run by the Claude Code plugin when a session starts; records the current commit. |
 | `ritual hook stop` | Run by the plugin when Claude finishes a turn; verifies the changes. |
 | `ritual help` | Lists commands. |
@@ -55,7 +55,7 @@ sidebar:
 
 | Path | Holds |
 |---|---|
-| `ritual.yaml` | [Project settings](/ritual/reference/ritual-yaml/). |
+| `ritual.yaml` | [Project settings](/reference/ritual-yaml/). |
 | `.ritual/tasks/<id>/contract.yaml` | A task contract. |
 | `.ritual/skills/` | Your own skills for agent stages. |
 | `.ritual/runs/<id>/state.json` | Progress of the latest run. |
