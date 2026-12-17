@@ -71,7 +71,7 @@ Future<LiveRun> _observe(ServerConnection server, Directory root) async {
     final target = {'appUri': app['appUri']};
     final errors = await call('get_runtime_errors', target);
     return (
-      errors: _errors(errors),
+      errors: runtimeErrors(errors),
       screenshot: await _screenshot(call, target),
     );
   } finally {
@@ -85,10 +85,10 @@ String _text(CallToolResult result) => [
 ].join('\n');
 
 /// The message of one error block in a `get_runtime_errors` reply.
-final _summary = RegExp(r'\{description: ([^\n]*?), type: ErrorSummary');
+final _summary = RegExp(r'\{description: ([^{}\n]*?), type: ErrorSummary');
 
 /// The reply is a header ("Found 1 error:") followed by one block per error.
-List<String> _errors(CallToolResult result) => (result.isError ?? false)
+List<String> runtimeErrors(CallToolResult result) => (result.isError ?? false)
     ? [_text(result)]
     : [
         for (final content in result.content.skip(1))
