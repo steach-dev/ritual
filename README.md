@@ -105,21 +105,23 @@ More agent runners, browser checks for web apps, and the evaluation results.
 
 ## Docs
 
-Start with the [quickstart](site/src/content/docs/get-started/quickstart.mdx), the
-[tutorial](site/src/content/docs/tutorial/verify-a-change.mdx) or [how Ritual works](site/src/content/docs/get-started/how-ritual-works.mdx).
-Stuck? See [troubleshooting](site/src/content/docs/help/troubleshooting.md).
+The documentation is at [ritual.steach.dev](https://ritual.steach.dev).
 
-How to [set up a project](site/src/content/docs/how-to/set-up-a-project.md),
-[write a contract](site/src/content/docs/how-to/write-a-contract.md), [add probes](site/src/content/docs/how-to/add-probes.md) and
-[review a run](site/src/content/docs/how-to/read-a-bundle.md).
+Start with the [quickstart](https://ritual.steach.dev/get-started/quickstart/), the
+[tutorial](https://ritual.steach.dev/tutorial/verify-a-change/) or [how Ritual works](https://ritual.steach.dev/get-started/how-ritual-works/).
+Stuck? See [troubleshooting](https://ritual.steach.dev/help/troubleshooting/).
 
-Reference: [commands](site/src/content/docs/reference/commands.md), [ritual.yaml](site/src/content/docs/reference/ritual-yaml.md),
-[contracts](site/src/content/docs/reference/contract.md), [gates](site/src/content/docs/reference/gates.mdx),
-[MCP tools](site/src/content/docs/reference/mcp-tools.md).
+How to [set up a project](https://ritual.steach.dev/how-to/set-up-a-project/),
+[write a contract](https://ritual.steach.dev/how-to/write-a-contract/), [add probes](https://ritual.steach.dev/how-to/add-probes/) and
+[review a run](https://ritual.steach.dev/how-to/read-a-bundle/).
 
-Background: [about the gates](site/src/content/docs/explanation/about-the-gates.md) and
-[the human at both ends](site/src/content/docs/explanation/about-human-at-both-ends.md).
+Reference: [commands](https://ritual.steach.dev/reference/commands/), [ritual.yaml](https://ritual.steach.dev/reference/ritual-yaml/),
+[contracts](https://ritual.steach.dev/reference/contract/), [gates](https://ritual.steach.dev/reference/gates/),
+[MCP tools](https://ritual.steach.dev/reference/mcp-tools/).
 
-[Safety](site/src/content/docs/reference/what-ritual-runs.md) · [Architecture](doc/ARCHITECTURE.md) · [Requirements](doc/PRD.md) ·
+Background: [about the gates](https://ritual.steach.dev/explanation/about-the-gates/) and
+[the human at both ends](https://ritual.steach.dev/explanation/about-human-at-both-ends/).
+
+[Safety](https://ritual.steach.dev/reference/what-ritual-runs/) · [Architecture](doc/ARCHITECTURE.md) · [Requirements](doc/PRD.md) ·
 [Release plan](doc/RELEASE.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) ·
 [MIT license](LICENSE)
