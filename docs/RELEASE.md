@@ -20,6 +20,7 @@ Target: `0.1.0`, marked experimental (proposed, not yet confirmed).
 - [x] `LICENSE`.
 - [ ] `pubspec.yaml`: remove `publish_to: none`, add `repository`, set the version.
 - [ ] `CHANGELOG.md`.
+- [ ] Settle the minimum SDK: `pubspec.yaml` says 3.9, the lockfile needs 3.14.
 - [ ] Rename `docs/` to `doc/` (pub layout convention) and fix the links.
 - [ ] `.pubignore` for internal files.
 - [ ] `dart pub publish --dry-run` with no errors or warnings. The name `ritual` was free on
@@ -49,7 +50,7 @@ install.
 | Commands · `ritual.yaml` · contract fields · gates · MCP tools | reference |
 | About the gates · about the human-at-both-ends workflow | explanation |
 
-- [ ] Rewrite the README (it still calls `verify`, `task` and `run` stubs).
+- [x] README rewritten as the entry page.
 - [ ] A sample `bundle.md` and what a run costs.
 - [ ] A safety page: Ritual runs project code, contract shell commands and containers on the
       user's machine, and spends money on the user's agent account.
