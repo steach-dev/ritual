@@ -47,11 +47,13 @@ Future<Directory> prepareWorktree(
     ...(profile.usesFlutter ? toolchain.flutter : toolchain.dart),
     'pub', 'get', '--offline', //
   ];
-  await Process.run(
-    pubGet.first,
-    pubGet.skip(1).toList(),
-    workingDirectory: project.path,
-  );
+  for (final package in taskPackages(project)) {
+    await Process.run(
+      pubGet.first,
+      pubGet.skip(1).toList(),
+      workingDirectory: pathlib.join(project.path, package),
+    );
+  }
   return project;
 }
 
@@ -61,8 +63,18 @@ Future<String> diffAgainst(
   String base, {
   int limit = 20000,
 }) async {
-  await git(project, ['add', '-A', '--intent-to-add', '.']);
-  final diff = await git(project, ['diff', base, '--', '.']);
+  await git(project, [
+    'add',
+    '-A',
+    '--intent-to-add',
+    ...taskPackages(project),
+  ]);
+  final diff = await git(project, [
+    'diff',
+    base,
+    '--',
+    ...taskPackages(project),
+  ]);
   return diff.length <= limit
       ? diff
       : '${diff.substring(0, limit)}\n… diff cut at $limit characters';
@@ -70,14 +82,19 @@ Future<String> diffAgainst(
 
 /// `git diff --stat` of [project] against [base], untracked files included.
 Future<String> diffStat(Directory project, String base) async {
-  await git(project, ['add', '-A', '--intent-to-add', '.']);
-  return git(project, ['diff', '--stat', base, '--', '.']);
+  await git(project, [
+    'add',
+    '-A',
+    '--intent-to-add',
+    ...taskPackages(project),
+  ]);
+  return git(project, ['diff', '--stat', base, '--', ...taskPackages(project)]);
 }
 
 /// Commits everything in [project] with [message], under the user's git identity, or Ritual's
 /// when the repository has none.
 Future<void> commitAll(Directory project, String message) async {
-  await git(project, ['add', '-A', '.']);
+  await git(project, ['add', '-A', ...taskPackages(project)]);
   final identity = await Process.run('git', [
     'config',
     'user.email',

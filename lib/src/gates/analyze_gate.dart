@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'package:path/path.dart' as pathlib;
+import 'package:ritual/src/detect/detect.dart';
 import 'package:ritual/src/gates/gate.dart';
 import 'package:ritual/src/toolchain/toolchain.dart';
 
@@ -36,7 +38,11 @@ bool isDeprecationCode(String code) => code.startsWith('deprecated_member_use');
 
 /// Parses machine-format lines (`SEVERITY|TYPE|CODE|FILE|LINE|COL|LENGTH|MESSAGE`); other
 /// lines are ignored. Paths are made relative to [root].
-List<Diagnostic> parseMachineDiagnostics(String output, Directory root) {
+List<Diagnostic> parseMachineDiagnostics(
+  String output,
+  Directory root, {
+  String folder = '',
+}) {
   final prefix = '${root.absolute.path}/';
   final canonicalPrefix = '${root.absolute.resolveSymbolicLinksSync()}/';
   String relative(String path) => path.startsWith(canonicalPrefix)
@@ -61,7 +67,7 @@ List<Diagnostic> parseMachineDiagnostics(String output, Directory root) {
           Diagnostic(
             severity: known,
             code: code.toLowerCase(),
-            file: relative(file),
+            file: '$folder${relative(file)}',
             line: int.parse(row),
             column: int.parse(column),
             message: message.join('|'),
@@ -69,18 +75,32 @@ List<Diagnostic> parseMachineDiagnostics(String output, Directory root) {
   ];
 }
 
-/// Runs `dart analyze --format=machine` on [root] with [toolchain].
+/// Runs `dart analyze --format=machine` on [root] and the task's other packages; their files
+/// are reported as `../name/…`.
 Future<List<Diagnostic>> analyzeProject(
   Directory root,
   Toolchain toolchain,
 ) async {
   final command = [...toolchain.dart, 'analyze', '--format=machine', '.'];
-  final result = await Process.run(
-    command.first,
-    command.skip(1).toList(),
-    workingDirectory: root.path,
-  );
-  return parseMachineDiagnostics('${result.stdout}\n${result.stderr}', root);
+  final diagnostics = <Diagnostic>[];
+  for (final package in taskPackages(root)) {
+    final directory = package == '.'
+        ? root
+        : Directory(pathlib.normalize(pathlib.join(root.path, package)));
+    final result = await Process.run(
+      command.first,
+      command.skip(1).toList(),
+      workingDirectory: directory.path,
+    );
+    diagnostics.addAll(
+      parseMachineDiagnostics(
+        '${result.stdout}\n${result.stderr}',
+        directory,
+        folder: package == '.' ? '' : '$package/',
+      ),
+    );
+  }
+  return diagnostics;
 }
 
 /// Diagnostics present before a change, as a multiset of [DiagnosticKey] (spike S4).

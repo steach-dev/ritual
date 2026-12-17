@@ -4,6 +4,7 @@ import 'package:path/path.dart' as pathlib;
 import 'package:ritual/src/contract/contract.dart';
 import 'package:ritual/src/contract/contract_check.dart';
 import 'package:ritual/src/design/design_system.dart';
+import 'package:ritual/src/detect/detect.dart';
 import 'package:ritual/src/gates/analyze_gate.dart';
 import 'package:ritual/src/gates/changes.dart';
 import 'package:ritual/src/gates/codegen_gate.dart';
@@ -96,7 +97,7 @@ Future<List<GateResult>> runGatesOn(
 /// The change against [base]; git's complaint (not a repository, unknown ref) as an error.
 Future<ChangeSet> _changes(Directory root, String base) async {
   try {
-    return await ChangeSet.fromGit(root, base);
+    return await ChangeSet.fromGit(root, base, packages: taskPackages(root));
   } on ProcessException catch (error) {
     throw ProjectUnavailable(
       'git: ${error.message.trim().split('\n').first}',

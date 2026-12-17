@@ -4,9 +4,10 @@
 - Last updated: 2026-12-17
 - Phase: MVP built except the eval results; P1 in progress. All on branch feat-020-eval-suite.
 - feat-020 eval suite: in progress, parked until the user approves paid runs.
+- feat-024: task scope now covers sibling client/flutter packages (changes, G0, G4, commit). Left: G6 in siblings, index of siblings, fixture and done-criterion run.
 - feat-022 live gate (G12): done. Real `ritual verify` run caught a seeded StateError and wrote a readable screenshot; bundle copy covered by test.
 - feat-025 Jaspr: server mode in G9 + `body_contains` probes + `fixtures/jaspr_app`; a seeded wrong text fails G9. Static/client modes need jaspr_cli (not supported).
-- feat-024 Serverpod (partial): `serverpod generate` trigger and migration check built; G9 brings compose services up and down around the server (tested with a fake docker, not a real Serverpod app). G6 tests run with the services up too. Left: multi-package task scope, fixture.
+- feat-024 Serverpod (partial): `serverpod generate` trigger and migration check built; G9 brings compose services up and down around the server (tested with a fake docker, not a real Serverpod app). G6 tests run with the services up too. Left: fixture.
 
 ## Done
 - Harness: AGENTS.md, CLAUDE.md, init.sh, feature_list.json, progress.md
@@ -46,7 +47,7 @@
 ## Next
 1. Human review of the blueprint; answer PLAN §5 "Unresolved questions".
 2. Fold in research-agent findings (items marked [R]).
-3. Finish feat-024 (multi-package scope, fixture), then feat-020's paid runs and keep/cut decisions; code review and merge to main (the branch now holds four features).
+3. Finish feat-024 (G6 and index for sibling packages, fixture), then feat-020's paid runs and keep/cut decisions; code review and merge to main (the branch now holds four features).
 4. Design systems added to the plan (PRD P-8, ARCHITECTURE §3.12, feat-027 before feat-012): known packages (Mix 2, forui, shadcn_ui, …) and in-house component packages; G11 becomes design-system aware. Material/Cupertino are now also standalone packages (`material_ui`/`cupertino_ui`) and count as the baseline.
 
 ## Blockers / Risks
