@@ -151,6 +151,13 @@ void main() {
     group('When init runs and the Ritual section is accepted', () {
       _whenInitRuns(project, ['', 'y']);
 
+      test('Then the section tells agents to verify before reporting done', () {
+        expect(
+          File('${project().path}/AGENTS.md').readAsStringSync(),
+          contains('until `ritual_verify`'),
+        );
+      });
+
       test('Then AGENTS.md gains the Ritual section', () {
         expect(_agentsMd(project), contains('## Ritual'));
       });

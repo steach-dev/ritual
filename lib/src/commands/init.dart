@@ -176,6 +176,8 @@ This project uses Ritual (`ritual.yaml`). With the `ritual` MCP server (`ritual 
 - Before creating a class or widget, call `ritual_similar` and reuse what exists.
 - Read `ritual_conventions` before changing code; never edit generated files.
 - `ritual_context` packs the context for a goal; `ritual_dependents` lists a file's importers and tests.
+- Do not report a change as done until `ritual_verify` (or `ritual verify`) passes. Fix the cause of
+  a failure; never delete or weaken a test to get past it.
 """;
 
 String _list(List<String> items) => items.isEmpty ? 'none' : items.join(', ');
