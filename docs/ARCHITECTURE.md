@@ -323,6 +323,8 @@ Why Serverpod and Jaspr are P1, not MVP:
 
 Built (feat-023): Shelf start = `dart run bin/server.dart` (else the first `bin/*.dart` calling `serve(`); Dart Frog = `dart_frog build` then `dart build/bin/server.dart`; G1 runs `dart_frog build` when a `routes/` file is added or deleted; init proposes `.dart_frog/**` and `build/**` as generated. A codegen tool that can't start fails G1 with its name.
 
+Built (feat-025): Jaspr server mode only. G9 runs `dart run lib/main.server.dart` (else the first `lib/*.dart` calling `Jaspr.initializeApp(`), so `jaspr_cli` is not needed; static and client modes are not served.
+
 Built (feat-024, partial): G1 runs `serverpod generate` on `*.spy.yaml` or `*_endpoint.dart` changes and fails when a table model changes without a new migration. G9 runs `docker compose up --detach --wait`, starts `dart bin/main.dart --apply-migrations` with `SERVERPOD_API_SERVER_PORT`, and runs `down` (volumes kept) only if it started the services. Not yet: services for G6 tests, multi-package task scope, a fixture.
 
 Server lifecycle in G9 (shared by all frameworks): pick a free port → start the process with `PORT` set
