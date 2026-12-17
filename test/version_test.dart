@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:ritual/src/version.dart';
@@ -14,6 +15,37 @@ void main() {
       late Object? version;
       setUp(() => version = (declared! as YamlMap)['version']);
       test('Then they match', () => expect(ritualVersion, version));
+    });
+  });
+
+  group('Given the plugin manifest', () {
+    late Object? manifest;
+    setUp(() {
+      manifest = jsonDecode(
+        File('plugin/.claude-plugin/plugin.json').readAsStringSync(),
+      );
+    });
+    group('When its version is compared with the reported one', () {
+      late Object? version;
+      setUp(() => version = (manifest! as Map)['version']);
+      test('Then they match', () => expect(version, ritualVersion));
+    });
+  });
+
+  group('Given the README', () {
+    late String readme;
+    setUp(() => readme = File('README.md').readAsStringSync());
+    group('When its status line is read', () {
+      late String? version;
+      setUp(() {
+        version = RegExp(
+          r'^Version (\d+\.\d+\.\d+)\.',
+          multiLine: true,
+        ).firstMatch(readme)?[1];
+      });
+      test('Then it names the reported version', () {
+        expect(version, ritualVersion);
+      });
     });
   });
 }
