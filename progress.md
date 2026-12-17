@@ -36,6 +36,7 @@
 
 ## In Progress
 - feat-020 eval suite. Harness in `eval/` (run.dart, check.dart, report.dart, src/), arms A/B/C1-C4 via the orchestrator's `RunOptions` seam. Phase 2 done: 5 authored repos (`dart_text`, `ledger_cli`, `notes_api`, `habits_app`, `recipes_app`; 31-58 files each) and 30 tasks in the PLAN §4.2 mix (features 12/3 server, fixes 8/2 server, reuse 3, codegen 3, deprecation 2, overflow 2). All 30 pass `eval/check.dart` (hidden tests fail on base, pass with reference, reference keeps the repo suite green). Smoke run (4 dart_text tasks x A,B x 1 seed, $1.29) showed those 4 too easy; the other 26 are multi-file or trap tasks. Next: the full paid run needs user approval, then keep/cut decisions.
+- feat-020 full A/B run (30 tasks x A,B x 3 seeds, `eval/results/full-ab/`, gitignored) is partial: 103 of 180 runs real ($21.09). 77 zero-token rows from the usage limit were removed (backup `results.jsonl.bak`) so a rerun fills them. Fixed since: a usage-limit reply now fails the stage and stops the eval; plan `reuse` entries with members or notes are no longer rejected. `report.md` predates the cleanup: don't cite it. No paid runs until the user says so (user, 2026-12-17). Open: rerun B runs recorded before the reuse fix?
 - `eval/check.dart` runs serially and takes ~6 min a task (two workspaces, three cold test runs); check only the tasks you change.
 - Task rule learned in the smoke run: hidden tests check only what the contract states (text-initials asserted an unstated apostrophe rule and both arms failed it; the contract now states it).
 

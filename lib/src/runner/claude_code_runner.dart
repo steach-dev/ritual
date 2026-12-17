@@ -86,7 +86,14 @@ StageResult parseClaudeResult(
   }
   if (decoded case {'type': 'result', 'subtype': final String subtype}) {
     final result = decoded as Map<String, Object?>;
+    final text = switch (result['result']) {
+      final String text => text,
+      _ => '',
+    };
+    // A usage limit or API error arrives as a "success" flagged is_error, its message as the text.
+    final refused = subtype == 'success' && result['is_error'] == true;
     final outcome = switch (subtype) {
+      'success' when refused => StageOutcome.failed,
       'success' => StageOutcome.completed,
       'error_max_budget_usd' => StageOutcome.budgetExceeded,
       'error_max_turns' => StageOutcome.maxTurns,
@@ -96,13 +103,14 @@ StageResult parseClaudeResult(
       stage: stage,
       outcome: outcome,
       output: result['structured_output'],
-      text: switch (result['result']) {
-        final String text => text,
-        _ => '',
-      },
+      text: text,
       usage: _usage(result),
       permissionDenials: _denials(result['permission_denials']),
-      error: outcome == StageOutcome.completed ? '' : _errors(result, subtype),
+      error: switch (outcome) {
+        StageOutcome.completed => '',
+        _ when refused => text,
+        _ => _errors(result, subtype),
+      },
     );
   }
   return StageResult(

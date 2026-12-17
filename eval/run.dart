@@ -63,7 +63,8 @@ class _Session {
   late final _done = _finished(_results);
   late double _spent = _done.values.fold<double>(0, (sum, cost) => sum + cost);
 
-  /// Runs and records [task] × [arm] × [seed] unless it already ran; false once the cap is hit.
+  /// Runs and records [task] × [arm] × [seed] unless it already ran; false once the cap is hit
+  /// or the agent stops answering.
   Future<bool> runOne(EvalTask task, Arm arm, int seed) async {
     if (_done.containsKey('${task.id}/${arm.id}/$seed')) return true;
     if (_spent + budget > cap) {
@@ -74,6 +75,15 @@ class _Session {
     }
     final record = await _score(task, arm, seed);
     if (record == null) return true;
+    if (record.tokens == 0) {
+      // The agent never ran (usage limit, API outage): not a result, and every later run would
+      // fail the same way.
+      stdout.writeln(
+        'Stopping: ${task.id} ${arm.id} seed $seed used no tokens; the agent is unavailable '
+        '(usage limit?). Rerun the same command later to continue.',
+      );
+      return false;
+    }
     _spent += record.costUsd;
     _results.writeAsStringSync(
       '${jsonEncode(record)}\n',

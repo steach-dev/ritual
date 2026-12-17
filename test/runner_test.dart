@@ -66,6 +66,16 @@ final _budgetTrip = jsonEncode({
   },
 });
 
+/// What claude prints when the account's usage limit is reached: a "success" flagged is_error.
+final _usageLimit = jsonEncode({
+  'type': 'result',
+  'subtype': 'success',
+  'is_error': true,
+  'result': "You've hit your 5-hour limit · resets 12pm",
+  'total_cost_usd': 0,
+  'num_turns': 1,
+});
+
 /// A stand-in `claude` that records its arguments and stdin, then prints [stdout] to stdout,
 /// [stderr] to stderr, and exits with [exitCode].
 File _fakeClaude(
@@ -192,6 +202,26 @@ void main() {
 
       test('Then the tokens spent before the cap are still recorded', () {
         expect(result.usage.inputTokens, 1173);
+      });
+    });
+  });
+
+  group('Given a claude whose account hit its usage limit', () {
+    final dir = tempDirPerTest('ritual_runner_limit_');
+    late StageResult result;
+    setUp(() async {
+      final claude = _fakeClaude(dir(), stdout: _usageLimit);
+      result = await ClaudeCodeRunner(
+        executable: claude.path,
+      ).run(_planRequest(dir()));
+    });
+
+    group('When the stage runs', () {
+      test('Then it failed with the limit message as the reason', () {
+        expect(
+          (result.outcome, result.error),
+          (StageOutcome.failed, "You've hit your 5-hour limit · resets 12pm"),
+        );
       });
     });
   });

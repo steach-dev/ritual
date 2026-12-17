@@ -20,7 +20,7 @@ List<String> checkPlan(Plan plan, Contract contract, ProjectIndex index) {
       if (!allowed.any((glob) => glob.matches(file)))
         '$file: outside the task scope (${contract.scope.allow.join(', ')})',
     for (final reuse in plan.reuse)
-      if (!symbols.contains(reuse.symbol))
+      if (!symbols.contains(_owner(reuse.symbol)))
         'reuse ${reuse.symbol}: no such symbol in the project',
     for (final criterion in contract.acceptance)
       if (criterion.verify.byTest &&
@@ -32,6 +32,12 @@ List<String> checkPlan(Plan plan, Contract contract, ProjectIndex index) {
         "${criterion.id}: no planned test named '${criterion.id}: …'",
   ];
 }
+
+/// The top-level symbol a reuse entry names: `Ledger.query` and `Entry (its tags)` both name
+/// their first identifier. shortcut: members are not indexed, so only the owner is checked;
+/// check members too once the index records them.
+String? _owner(String reference) =>
+    RegExp(r'^\s*([A-Za-z_$][\w$]*)').firstMatch(reference)?.group(1);
 
 const implementerRole = '''
 You are the implementer in Ritual. Carry out the plan exactly, inside the contract scope.
