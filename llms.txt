@@ -1,0 +1,31 @@
+# Ritual
+
+> A Dart CLI and MCP server that runs AI coding agents on Dart and Flutter tasks behind
+> deterministic checks. You agree what done means first and review the evidence at the end.
+
+Install from a checkout with `dart pub global activate --source path .`, then run `ritual init`
+and `ritual verify` in your project. `ritual run` needs Claude Code and costs money.
+
+## How-to guides
+
+- [Set up an existing project](doc/how-to/set-up-a-project.md)
+- [Write a contract](doc/how-to/write-a-contract.md)
+- [Add probes](doc/how-to/add-probes.md)
+- [Review a run](doc/how-to/read-a-bundle.md)
+
+## Reference
+
+- [Commands](doc/reference/commands.md): options, exit codes and files
+- [ritual.yaml](doc/reference/ritual-yaml.md): project settings
+- [Task contract](doc/reference/contract.md): every key of contract.yaml
+- [Gates](doc/reference/gates.md): what each check fails on
+- [MCP tools](doc/reference/mcp-tools.md): what `ritual mcp` serves
+
+## Explanation
+
+- [About the gates](doc/explanation/about-the-gates.md)
+- [About the human at both ends](doc/explanation/about-human-at-both-ends.md)
+
+## Safety
+
+- [What Ritual runs on your machine](doc/safety.md)

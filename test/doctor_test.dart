@@ -59,6 +59,23 @@ void main() {
     });
   });
 
+  group('Given a Dart package and a machine without git or claude', () {
+    group('When it is diagnosed', () {
+      late DoctorReport report;
+      setUp(
+        () async => report = await diagnose(
+          fixtureDir('dart_pkg'),
+          _ReportingToolchain(dart: '3.14.2'),
+          hasTool: (_) => false,
+        ),
+      );
+
+      test('Then only git is reported as a problem', () {
+        expect(report.problems, ['git is not on PATH']);
+      });
+    });
+  });
+
   group('Given a directory without pubspec.yaml', () {
     final project = tempDirPerTest('ritual_doctor_');
     group('When the doctor command runs', () {
@@ -117,7 +134,13 @@ class _ReportingToolchain extends Toolchain {
 /// When-step: diagnoses the [fixture] with [toolchain] before every test of the group.
 DoctorReport Function() _whenDiagnosed(String fixture, Toolchain toolchain) {
   late DoctorReport report;
-  setUp(() async => report = await diagnose(fixtureDir(fixture), toolchain));
+  setUp(
+    () async => report = await diagnose(
+      fixtureDir(fixture),
+      toolchain,
+      hasTool: (_) => true,
+    ),
+  );
   return () => report;
 }
 
@@ -136,6 +159,7 @@ _DoctorRun Function() _whenDoctorRuns(
       ..addCommand(
         DoctorCommand(
           resolveToolchain: (_) => toolchain,
+          hasTool: (_) => true,
           out: output,
           err: errors,
         ),

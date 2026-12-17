@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:path/path.dart' as pathlib;
 
+import 'package:ritual/src/detect/detect.dart';
 import 'package:ritual/src/index/file_parser.dart';
 import 'package:ritual/src/index/index_model.dart';
 
@@ -52,11 +53,10 @@ class ProjectIndex {
   }) {
     var reparsed = 0;
     final indexed = <IndexedFile>[];
-    for (final path in _dartFiles(
-      root,
-      '',
-      parser.localPackages.values.toSet(),
-    )) {
+    for (final path in [
+      ..._dartFiles(root, '', parser.localPackages.values.toSet()),
+      ..._siblingFiles(root),
+    ]) {
       final content = File(pathlib.join(root.path, path)).readAsStringSync();
       final known = previous?.files[path];
       if (known != null && known.hash == contentHash(content)) {
@@ -163,6 +163,14 @@ class ProjectIndex {
 
   Iterable<IndexedSymbol> _ofKind(SymbolKind? kind) =>
       kind == null ? symbols : symbols.where((symbol) => symbol.kind == kind);
+}
+
+/// The `lib/` files of the task's other packages, as `../name/lib/…`.
+Iterable<String> _siblingFiles(Directory root) sync* {
+  for (final package in taskPackages(root).where((name) => name != '.')) {
+    final lib = Directory(pathlib.join(root.path, package, 'lib'));
+    if (lib.existsSync()) yield* _dartFiles(lib, '$package/lib', const {});
+  }
 }
 
 /// Project-relative `.dart` paths under [dir], skipping hidden dirs, `build/` and nested packages.

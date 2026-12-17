@@ -10,6 +10,11 @@ const _composeFiles = [
   'compose.yml',
 ];
 
+/// Whether the project at [root] declares compose services.
+bool hasComposeFile(Directory root) => _composeFiles.any(
+  (name) => File(pathlib.join(root.path, name)).existsSync(),
+);
+
 /// Runs [body] with the project's compose services up, for servers that need a database.
 /// Services that were already running are left running; ones started here are stopped again.
 /// `down` never removes volumes, so local data survives. Returns why the services could not
@@ -19,10 +24,7 @@ Future<String?> withCompose(
   Future<void> Function() body, {
   List<String> docker = const ['docker'],
 }) async {
-  final hasFile = _composeFiles.any(
-    (name) => File(pathlib.join(root.path, name)).existsSync(),
-  );
-  if (!hasFile) {
+  if (!hasComposeFile(root)) {
     await body();
     return null;
   }

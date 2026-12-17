@@ -5,6 +5,7 @@ build/
 
 # Kept in the repository, left out of the package (doc/RELEASE.md).
 .claude/
+.github/
 AGENTS.md
 CLAUDE.md
 progress.md

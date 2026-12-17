@@ -100,3 +100,10 @@ feat-001: pubspec.yaml, analysis_options.yaml, bin/ritual.dart, lib/src/cli.dart
 
 ## Notes for Next Session
 - Next is feat-006; spike results (feat-004) come before building gates on S1–S4 assumptions.
+
+## 2026-12-17: release preparation
+- Release step 2 done: 1.0.0, SDK ^3.14.0, docs/ renamed to doc/, .pubignore; `dart pub publish --dry-run` had 0 warnings.
+- Added: CI workflow (not run yet), doc pages, llms.txt, safety, contributing and security pages, tool check in `ritual doctor`.
+- Fixed: `runner.model` in ritual.yaml was never passed to Claude Code.
+- feat-024: sibling package tests and symbols done; a real Serverpod fixture is left.
+- Next: run CI, clean install on another account, paid runs (need approval).

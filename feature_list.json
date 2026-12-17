@@ -282,7 +282,7 @@
         "feat-015"
       ],
       "status": "in-progress",
-      "evidence": "2026-12-17: codegen trigger and migration check (2eb2818, test/serverpod_gate_test.dart); compose lifecycle in G9 (test/serverpod_probe_test.dart, fake docker). Not done: services for G6 tests, multi-member task scope, a real Serverpod fixture and the done-criterion run."
+      "evidence": "2026-12-17: codegen trigger and migration check (2eb2818, test/serverpod_gate_test.dart); compose lifecycle in G9 (test/serverpod_probe_test.dart, fake docker). Not done: services for G6 tests, multi-member task scope, a real Serverpod fixture and the done-criterion run. 2026-12-17: G6 runs sibling package tests, the index holds sibling lib/ symbols, the analyzer baseline resolves sibling packages (test/task_packages_test.dart). Left: a real Serverpod fixture and done run."
     },
     {
       "id": "feat-025",

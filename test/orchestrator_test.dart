@@ -100,6 +100,48 @@ Future<RunState> _run(
 ).run(resume: resume);
 
 void main() {
+  group('Given a ritual.yaml that names a runner model', () {
+    final project = tempDirPerTest('ritual_model_');
+    setUp(() async {
+      copyFixture('dart_pkg', project());
+      writeFile(project(), '.gitignore', '.dart_tool/\n.ritual/\n');
+      writeFile(
+        project(),
+        'ritual.yaml',
+        'version: 1\nrunner:\n  model: test-model\n',
+      );
+      writeFile(project(), '.ritual/tasks/$_task/contract.yaml', _contract);
+      writeFile(
+        project(),
+        '.ritual/claude',
+        '#!/bin/sh\necho "\$@" >> "\$0.args"\nexit 1\n',
+      );
+      await Process.run('chmod', ['+x', '${project().path}/.ritual/claude']);
+      await resolveAndCommit(project());
+    });
+
+    group('When ritual run starts Claude Code', () {
+      setUp(() async {
+        final out = StringBuffer();
+        await (CommandRunner<int>('ritual', '')..addCommand(
+              RunCommand(
+                claude: '${project().path}/.ritual/claude',
+                out: out,
+                err: out,
+              ),
+            ))
+            .run(['run', _task, '--project', project().path]);
+      });
+
+      test('Then it passes the model', () {
+        expect(
+          readFile(project(), '.ritual/claude.args'),
+          contains('--model test-model'),
+        );
+      });
+    });
+  });
+
   group('Given a committed Dart package with a task contract', () {
     final project = tempDirPerTest('ritual_run_');
     setUp(() async {
