@@ -5,7 +5,7 @@ sidebar:
   order: 5
 ---
 
-You need the [`ritual` command installed](/ritual/get-started/install/).
+You need the [`ritual` command installed](/get-started/install/).
 
 ## Add the plugin
 
@@ -16,7 +16,7 @@ In Claude Code:
 /plugin install ritual@ritual
 ```
 
-It adds Ritual's [MCP tools](/ritual/reference/mcp-tools/) and two skills: one writes a task
+It adds Ritual's [MCP tools](/reference/mcp-tools/) and two skills: one writes a task
 contract with you, the other runs the checks before Claude calls a change done.
 
 In a project with `ritual.yaml`, the plugin also runs the checks when Claude finishes a turn that

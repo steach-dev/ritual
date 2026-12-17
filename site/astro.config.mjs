@@ -23,8 +23,7 @@ const codeTheme = (name, type, [background, text, dim, strong]) => ({
 const group = (label, directory) => ({ label, items: [{ autogenerate: { directory } }] });
 
 export default defineConfig({
-  site: 'https://steach-dev.github.io',
-  base: '/ritual',
+  site: 'https://ritual.steach.dev',
   integrations: [
     starlight({
       title: 'Ritual',

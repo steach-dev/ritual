@@ -30,4 +30,4 @@ Use a skill for team judgement that no gate can check.
 A skill that does not parse is skipped without a message. Check that every key above is present
 and that the body fits `max_tokens`, about four characters per token.
 
-See the [skills reference](/ritual/reference/skills/) for each key.
+See the [skills reference](/reference/skills/) for each key.

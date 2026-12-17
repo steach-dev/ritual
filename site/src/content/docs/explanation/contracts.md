@@ -32,4 +32,4 @@ keeps a small task from turning into a rewrite, and it keeps the diff small enou
 
 If the result is not what you meant, look at the contract first. Add a note with
 `ritual task revise`, or edit the criteria. For when a contract is worth writing at all, see
-[the human at both ends](/ritual/explanation/about-human-at-both-ends/#the-trade-off).
+[the human at both ends](/explanation/about-human-at-both-ends/#the-trade-off).
