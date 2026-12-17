@@ -146,4 +146,18 @@ repository until the site is live.
 - Publisher: `steach.dev`, a verified publisher.
 - 1.0.0 ships now, before the eval results (feat-020).
 
-Still open: is release-please plus a GitHub App acceptable, or should tags be pushed by hand?
+- release-please with a GitHub App.
+
+## 12. One-time setup
+
+1. pub.dev → `ritual_cli` → Admin → Automated publishing: repository `steach-dev/ritual`, tag
+   pattern `v{{version}}`, require environment `pub.dev`.
+2. GitHub → organization settings → Developer settings → GitHub Apps → New: no webhook; repository
+   permissions Contents, Issues and Pull requests (read and write). Install it on `ritual` only.
+3. In the repository's Actions settings, add variable `RELEASE_APP_CLIENT_ID` and secret
+   `RELEASE_APP_PRIVATE_KEY`.
+4. Environment `pub.dev`: required reviewer, deployments limited to tags `v*`.
+5. Tag ruleset for `v*` (bypass: organization admins and the App) and protection for `main`.
+
+macOS runs in `ci-macos.yaml` and is cancelled if no runner has picked it up in 5 minutes. Merging
+and publishing depend on the Linux job only, so read the macOS result when it matters.
