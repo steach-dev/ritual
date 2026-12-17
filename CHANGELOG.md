@@ -12,5 +12,6 @@ First public release.
 - `ritual mcp` and the intake skill for Claude Code.
 - A Claude Code plugin with the intake and verify skills and the MCP server.
 - `ritual doctor`: the project, the SDK constraints and the tools it needs.
+- Analyzer findings and test failures that predate the change do not block.
 - Dart, Flutter, Dart Frog and Jaspr (server mode) projects.
 - Serverpod support is experimental.

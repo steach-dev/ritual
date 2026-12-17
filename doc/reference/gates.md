@@ -11,7 +11,7 @@ Gates run in this order. When a blocking gate fails, the later ones are skipped.
 | G3 | `fix` | no | Warns after applying `dart fix` to changed files. | No changed Dart files. |
 | G4 | `analyze` | yes | The change adds analyzer errors or warnings, or uses deprecated API on new lines. | |
 | G5 | `layers` | yes | A changed file imports a layer it may not. | No layers configured. |
-| G6 | `tests` | yes | A test fails. A test that passes on rerun is reported as flaky. | No `test/` folder. |
+| G6 | `tests` | yes | A test fails. A test that passes on rerun is flaky, and one that fails the same way on the base commit was already broken: both only warn. | No `test/` folder. |
 | G7 | `contract` | yes | A test-verified criterion has no test, or its test failed. | No such criteria, or tests did not run. |
 | G8 | `sweep` | yes | A widget test overflows or breaks a tap-target, label or contrast guideline on a sweep surface. | Not Flutter, no `ui_targets`, or no test covers them. |
 | G9 | `probes` | yes | A command or HTTP probe does not match; the server log shows an uncaught error. | No probes. |
@@ -21,6 +21,8 @@ Gates run in this order. When a blocking gate fails, the later ones are skipped.
 
 ## Limits
 
+- G6 compares failure messages with paths and numbers ignored. A message that changes on every run
+  for another reason still blocks. A suite that does not load always blocks.
 - In a Serverpod server, G6 also runs the tests of the sibling `_client` and `_flutter` packages.
 - G5 judges every import of a changed file, including ones that broke a rule before the change.
 - G1 decides from `part` and `import` lines. A builder that scans annotations across the project

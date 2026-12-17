@@ -72,15 +72,16 @@ void main() {
       final client = Directory('${repo().path}/notes_client')..createSync();
       copyFixture('dart_pkg', client);
       writeFile(client, 'lib/note_client.dart', 'class NoteClient {}\n');
+      writeFile(repo(), '.gitignore', '.dart_tool/\n');
+      await runOrThrow(client, 'dart', ['pub', 'get', '--offline']);
+      await commitAll(repo());
+      // Written after the commit: a test already broken there would only warn.
       writeFile(
         client,
         'test/broken_test.dart',
         "import 'package:test/test.dart';\n"
             "void main() => test('Then the client breaks', () => expect(1, 2));\n",
       );
-      writeFile(repo(), '.gitignore', '.dart_tool/\n');
-      await runOrThrow(client, 'dart', ['pub', 'get', '--offline']);
-      await commitAll(repo());
     });
 
     group('When the server project is opened', () {

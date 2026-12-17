@@ -167,14 +167,21 @@ void main() {
         writeFile(
           project(),
           'test/other_test.dart',
-          "import 'package:test/test.dart';\n\n"
-              "void main() => test('Then other', () => fail('broken'));\n",
+          "import 'dart:io';\n\n"
+              "import 'package:test/test.dart';\n\n"
+              "void main() => test(\n"
+              "  'Then other',\n"
+              "  () => expect(File('flag.txt').readAsStringSync(), 'ok'),\n"
+              ");\n",
         );
+        // The test reads a file, so no import ties it to the change below.
+        writeFile(project(), 'flag.txt', 'ok');
         await runOrThrow(project(), 'git', ['add', '.']);
         await runOrThrow(project(), 'git', [
           '-c', 'user.name=ritual', '-c', 'user.email=ritual@example.com', //
-          'commit', '--quiet', '--no-gpg-sign', '-m', 'broken test',
+          'commit', '--quiet', '--no-gpg-sign', '-m', 'other test',
         ]);
+        writeFile(project(), 'flag.txt', 'broken');
         writeFile(
           project(),
           _slugify,
