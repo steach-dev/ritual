@@ -9,7 +9,8 @@ import 'package:ritual/src/gates/gate.dart';
 import 'package:ritual/src/toolchain/toolchain.dart';
 
 /// The project's codegen command: the configured override, else `dart_frog build` for Dart Frog
-/// (its route graph is generated), else build_runner when the profile uses it, else null.
+/// (its route graph is generated), `serverpod generate` for Serverpod, else build_runner when the
+/// profile uses it, else null.
 List<String>? codegenCommand(
   ProjectProfile profile,
   RitualConfig config,
@@ -20,12 +21,14 @@ List<String>? codegenCommand(
     return override.split(RegExp(r'\s+'));
   }
   if (profile.usesDartFrog) return ['dart_frog', 'build'];
+  if (profile.usesServerpod) return ['serverpod', 'generate'];
   if (!profile.usesCodegen) return null;
   return [...toolchain.dart, 'run', 'build_runner', 'build'];
 }
 
 /// G1: reruns codegen when the change touches a file that owns or imports generated code, or
-/// `build.yaml`; fails with build_runner's first error block.
+/// `build.yaml`; fails with build_runner's first error block, or when a Serverpod table model
+/// changed without a new migration.
 class CodegenGate implements Gate {
   const CodegenGate(this.command);
 
@@ -60,7 +63,7 @@ class CodegenGate implements Gate {
         failures: [(gate: id, file: command.first, code: _failureCode)],
       );
     }
-    if (result.exitCode == 0) return GateResult(id, Verdict.pass);
+    if (result.exitCode == 0) return _migrationCheck(context);
     final errors = _errorBlocks('${result.stdout}\n${result.stderr}');
     return GateResult(
       id,
@@ -77,6 +80,24 @@ class CodegenGate implements Gate {
       ],
     );
   }
+
+  Future<GateResult> _migrationCheck(GateContext context) async {
+    final models = await _unmigratedModels(context);
+    if (models.isEmpty) return GateResult(id, Verdict.pass);
+    return GateResult(
+      id,
+      Verdict.fail,
+      detail: [
+        'GATE codegen FAILED: table model changed without a new migration '
+            '(run `serverpod create-migration`)',
+        for (final model in models) '- $model',
+      ].join('\n'),
+      failures: [
+        for (final model in models)
+          (gate: id, file: model, code: 'missing_migration'),
+      ],
+    );
+  }
 }
 
 /// A part or import directive (the URI) in a Dart file.
@@ -90,6 +111,12 @@ final _directive = RegExp(
 /// file); add an annotation scan when a fixture needs it.
 bool _touchesCodegen(GateContext context) {
   if (context.changes.paths.contains('build.yaml')) return true;
+  // Serverpod generates from model files and endpoint signatures.
+  if (context.changes.paths.any(
+    (path) => path.endsWith(_modelSuffix) || path.endsWith('_endpoint.dart'),
+  )) {
+    return true;
+  }
   // Dart Frog regenerates its route graph when a route file appears or disappears.
   if (context.changes.files.any(
     (file) =>
@@ -117,6 +144,35 @@ bool _touchesCodegen(GateContext context) {
     }
   }
   return false;
+}
+
+const _modelSuffix = '.spy.yaml';
+
+final _tableKey = RegExp(r'^table:', multiLine: true);
+
+/// Changed Serverpod models that back a table, when the change adds nothing under `migrations/`.
+/// shortcut: any edit to such a model asks for a migration, even a comment-only one.
+Future<List<String>> _unmigratedModels(GateContext context) async {
+  final migrated = context.changes.files.any(
+    (file) =>
+        file.kind == ChangeKind.added && file.path.startsWith('migrations/'),
+  );
+  if (migrated) return const [];
+  return [
+    for (final file in context.changes.files)
+      if (file.path.endsWith(_modelSuffix) &&
+          _tableKey.hasMatch(
+            file.kind == ChangeKind.deleted
+                ? await readAtRef(
+                        context.root,
+                        context.changes.baseRef,
+                        file.path,
+                      ) ??
+                      ''
+                : File('${context.root.path}/${file.path}').readAsStringSync(),
+          ))
+        file.path,
+  ];
 }
 
 /// The fingerprint code of a codegen failure (the file says where).
