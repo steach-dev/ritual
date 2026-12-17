@@ -3,6 +3,8 @@
 Ritual runs a coding agent on your Dart or Flutter project and refuses to call the task done until
 your own toolchain agrees.
 
+![An agent says “done”. Ritual’s checks find the screen 302 pixels too wide and send it back. You review only after every check passes.](docs/images/how-ritual-works.png)
+
 Here it is checking a change to a counter screen. The code analyzes clean and the tests pass:
 
 ```text
