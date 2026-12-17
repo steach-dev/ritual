@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.1.0](https://github.com/steach-dev/ritual/compare/v1.0.0...v1.1.0) (2026-12-17)
+
+
+### Features
+
+* **init:** tell agents to verify before reporting done ([536f38c](https://github.com/steach-dev/ritual/commit/536f38ca2128671921dd7ca157fe608db3308832))
+* **init:** tell agents to verify before reporting done ([7290609](https://github.com/steach-dev/ritual/commit/72906093296cf954a0d6946890fe4d334ea79b41)), refs [#24](https://github.com/steach-dev/ritual/issues/24)
+
 ## 1.0.0
 
 First public release, on pub.dev as `ritual_cli`; the command is `ritual`.
