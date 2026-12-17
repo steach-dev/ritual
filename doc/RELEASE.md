@@ -35,7 +35,7 @@ Decided on 2026-12-17.
       folder on the same machine. Still to do: on a machine or user account without this checkout: `dart pub global activate`, then
       `ritual init`, `ritual verify` and one `ritual run`. Skills, the intake skill and the stage
       MCP servers are located at run time, so this can fail where a checkout works.
-- [ ] CI running `./init.sh` on Linux and macOS. The workflow is written; it has not run yet.
+- [x] CI running `./init.sh` on Linux and macOS.
 - [ ] Say which platforms are supported. Only macOS has been used. Windows is untried and probes
       run through `sh`.
 - [x] `ritual doctor` reports missing tools (git, Claude Code, `dart_frog_cli`, `serverpod`,
