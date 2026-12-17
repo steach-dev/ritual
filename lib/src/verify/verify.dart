@@ -173,10 +173,11 @@ List<Gate> _gates(
 /// The analyzer's diagnostics at [base].
 Future<AnalyzerBaseline> analyzerBaselineAt(OpenProject project, String base) {
   final toolchain = Toolchain.resolve(project.root);
-  return withBaseCheckout(
-    project.root,
-    base,
-    toolchain,
-    (copy) async => AnalyzerBaseline(await analyzeProject(copy, toolchain)),
-  );
+  return withBaseCheckout(project.root, base, toolchain, (copy) async {
+    try {
+      return AnalyzerBaseline(await analyzeProject(copy, toolchain));
+    } on ToolRunFailed {
+      return AnalyzerBaseline.empty; // The current run reports the toolchain.
+    }
+  });
 }

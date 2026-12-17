@@ -108,6 +108,25 @@ List<TestOutcome> parseTestEvents(String output, Directory root) {
   return outcomes;
 }
 
+/// `dart test` and `flutter test` exit with this when no test was selected.
+const _noTestsExitCode = 79;
+
+/// The outcomes of a finished test command. An error exit with no failed test means the run
+/// itself broke (SDK constraint, pub get), not that everything passed.
+List<TestOutcome> testOutcomes(
+  List<String> command,
+  ProcessResult result,
+  Directory root,
+) {
+  final outcomes = parseTestEvents('${result.stdout}', root);
+  final broke =
+      result.exitCode != 0 &&
+      result.exitCode != _noTestsExitCode &&
+      outcomes.every((test) => test.passed);
+  if (broke) throw ToolRunFailed(command, result);
+  return outcomes;
+}
+
 /// A test's error, or its printed output: Flutter prints the exception (overflow, failed
 /// expectation) before the error event, which only says "see the logs above".
 ({int id, String text})? _message(Object? event) => switch (event) {
@@ -164,8 +183,7 @@ class TestsGate implements Gate {
     // A Serverpod task also covers its client and app packages, each with its own suite.
     final packages = [
       for (final package in taskPackages(context.root))
-        if (Directory(pathlib.join(context.root.path, package, 'test'))
-            .existsSync())
+        if (_hasTests(pathlib.join(context.root.path, package, 'test')))
           package,
     ];
     if (packages.isEmpty) {
@@ -243,13 +261,16 @@ class TestsGate implements Gate {
     final flaky = <TestOutcome>[];
     final failing = outcomes.where((test) => !test.passed).toList();
     for (final (index, test) in failing.indexed) {
+      final rerun = index < _maxReruns
+          ? await _test(directory, command, [
+              test.file,
+              '--plain-name',
+              test.name,
+            ])
+          : const <TestOutcome>[];
+      // A rerun that selected nothing is no evidence of a flake.
       final passedOnRerun =
-          index < _maxReruns &&
-          (await _test(directory, command, [
-            test.file,
-            '--plain-name',
-            test.name,
-          ])).every((rerun) => rerun.passed);
+          rerun.isNotEmpty && rerun.every((again) => again.passed);
       (passedOnRerun ? flaky : failed).add(test);
     }
     final old = await _failingAtBase(context, package, command, failed);
@@ -288,7 +309,12 @@ class TestsGate implements Gate {
               test.file,
         };
         if (files.isEmpty) return const [];
-        final before = await _test(directory, command, [...files]);
+        final List<TestOutcome> before;
+        try {
+          before = await _test(directory, command, [...files]);
+        } on ToolRunFailed {
+          return const []; // The base can't run, so it excuses nothing.
+        }
         final broken = {
           for (final test in before)
             if (!test.passed) (test.file, test.name, _shape(test)),
@@ -312,8 +338,17 @@ class TestsGate implements Gate {
       command.skip(1).toList(),
       workingDirectory: directory.path,
     );
-    return parseTestEvents('${result.stdout}', directory);
+    return testOutcomes(command, result, directory);
   }
+}
+
+/// `flutter test` errors on a test folder without test files.
+bool _hasTests(String folder) {
+  final directory = Directory(folder);
+  return directory.existsSync() &&
+      directory
+          .listSync(recursive: true)
+          .any((entry) => entry.path.endsWith('_test.dart'));
 }
 
 /// Changed test files plus the tests that (transitively) import a changed file.

@@ -132,7 +132,7 @@ class SweepGate implements Gate {
         command.skip(1).toList(),
         workingDirectory: context.root.path,
       );
-      return parseTestEvents('${result.stdout}', context.root);
+      return testOutcomes(command, result, context.root);
     } finally {
       wrapper.deleteSync();
     }

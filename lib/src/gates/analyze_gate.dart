@@ -92,13 +92,15 @@ Future<List<Diagnostic>> analyzeProject(
       command.skip(1).toList(),
       workingDirectory: directory.path,
     );
-    diagnostics.addAll(
-      parseMachineDiagnostics(
-        '${result.stdout}\n${result.stderr}',
-        directory,
-        folder: package == '.' ? '' : '$package/',
-      ),
+    final found = parseMachineDiagnostics(
+      '${result.stdout}\n${result.stderr}',
+      directory,
+      folder: package == '.' ? '' : '$package/',
     );
+    if (result.exitCode != 0 && found.isEmpty) {
+      throw ToolRunFailed(command, result);
+    }
+    diagnostics.addAll(found);
   }
   return diagnostics;
 }
