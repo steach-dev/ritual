@@ -1,0 +1,54 @@
+# How to write Ritual's documentation
+
+User-facing documentation follows [Diátaxis](https://diataxis.fr/): every page is exactly one of
+four types. When a passage needs another type, link to it instead of embedding it.
+
+## Pick the type
+
+Ask two questions. Does the page guide **action** or inform **understanding**? Is the reader
+**learning** or **working**?
+
+| | Learning | Working |
+|---|---|---|
+| **Action** | Tutorial | How-to guide |
+| **Understanding** | Explanation | Reference |
+
+## Tutorial: a guided lesson
+
+The reader is new and cannot yet judge what to do next.
+
+- State the concrete goal first: "In this tutorial we will run one task on a small app."
+- Give one path, in steps that each produce a visible result. Show the expected output.
+- Point out what to notice. Warn about likely failures.
+- No options, no digressions, no theory.
+
+## How-to guide: steps to a goal
+
+The reader is competent and knows what they want.
+
+- Title it for the goal: "How to add a probe to a contract".
+- Write conditional imperatives: "If the server needs a database, add a compose file."
+- Leave room for judgement. Link to reference for the full option list.
+- No teaching, no background, no tour of every command.
+
+## Reference: facts to look up
+
+The reader is working and wants to confirm something fast.
+
+- Describe, and only describe. Mirror the product: one entry per command, gate or config key.
+- Use the same pattern in every entry. State limits, errors and exit codes plainly.
+- No procedures, no rationale, no persuasion.
+
+## Explanation: why it is this way
+
+The reader is stepping back to understand.
+
+- Answer "why". Give the alternatives and the trade-off. Opinion is welcome.
+- Title it "About …" and keep to one topic.
+- No steps, no option lists.
+
+## Every page
+
+- Use the words the CLI and config files use.
+- Claim only what a test or a recorded run shows. Say what is not supported.
+- Run every command and example before publishing it.
