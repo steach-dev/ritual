@@ -1,0 +1,37 @@
+name: CI macOS
+
+# Kept apart from ci.yaml because a run can only be cancelled as a whole.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions: {}
+
+jobs:
+  macos:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ci.yaml
+    with:
+      os: macos-latest
+
+  # GitHub has no limit on time spent waiting for a runner; timeout-minutes starts with the job.
+  watchdog:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Cancel if macOS has not started in 5 minutes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          for _ in $(seq 30); do
+            sleep 10
+            status=$(gh api "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID/jobs" \
+              --jq '[.jobs[] | select(.name | contains("macos-latest"))][0].status')
+            case "$status" in in_progress | completed) exit 0 ;; esac
+          done
+          echo "::warning::No macOS runner after 5 minutes; cancelled."
+          gh run cancel "$GITHUB_RUN_ID"

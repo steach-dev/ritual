@@ -158,3 +158,6 @@ repository until the site is live.
    `RELEASE_APP_PRIVATE_KEY`.
 4. Environment `pub.dev`: required reviewer, deployments limited to tags `v*`.
 5. Tag ruleset for `v*` (bypass: organization admins and the App) and protection for `main`.
+
+macOS runs in `ci-macos.yaml` and is cancelled if no runner has picked it up in 5 minutes. Merging
+and publishing depend on the Linux job only, so read the macOS result when it matters.
