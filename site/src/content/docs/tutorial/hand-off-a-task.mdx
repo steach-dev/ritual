@@ -122,7 +122,7 @@ If your run says `blocked` instead, the second line gives the reason. See
 
 1. Open `.ritual/runs/slug-limit/1/bundle.md`. Start with the criteria:
 
-   ```text
+   ```text ins=/\bpass(ed)?\b/ del=/\b(fail|FAILED|BLOCKED)\b/
    # slug-limit: GREEN
 
    | Criterion | Verified by | Evidence | Result |
@@ -169,7 +169,7 @@ nothing about inputs no criterion mentions.
    dart test
    ```
 
-   ```text
+   ```text ins=/\bpass(ed)?\b/ del=/\b(fail|FAILED|BLOCKED)\b/
    +4: All tests passed!
    ```
 

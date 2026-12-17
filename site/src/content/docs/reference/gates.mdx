@@ -4,8 +4,12 @@ sidebar:
   order: 4
 ---
 
+import Diagram from '../../../components/Diagram.astro';
+
 Gates run in this order. When a blocking gate fails, the later ones are skipped. Each ends as
 `pass`, `fail`, `warn` or `skip`.
+
+<Diagram name="gates" />
 
 | Gate | Name | Blocks | Fails or warns when | Skips when |
 |---|---|---|---|---|
@@ -39,7 +43,7 @@ Gates run in this order. When a blocking gate fails, the later ones are skipped.
 Checks the shape of the change before anything runs: generated files, task scope and
 dependencies. Scope and dependency checks need `--task`.
 
-```text
+```text ins=/\bpass(ed)?\b/ del=/\b(fail|FAILED|BLOCKED)\b/
 GATE guard FAILED (1)
 - NOTES.md: outside the task scope (lib/**, test/**, example/**)
 ```
@@ -67,7 +71,7 @@ API on a new line counts at any severity.
 
 ## G5 layers
 
-```text
+```text ins=/\bpass(ed)?\b/ del=/\b(fail|FAILED|BLOCKED)\b/
 GATE layers FAILED (1)
 - domain → data: lib/domain/use.dart imports lib/data/store.dart (domain may import: nothing)
 ```
@@ -79,7 +83,7 @@ GATE layers FAILED (1)
 
 Runs the tests affected by the change, then the full suite. Failing tests are rerun by name.
 
-```text
+```text ins=/\bpass(ed)?\b/ del=/\b(fail|FAILED|BLOCKED)\b/
 GATE tests FAILED (1 of 2 tests, affected tests)
 - test/slugify_test.dart: A1: makes a slug
     Expected: 'hello-world'
@@ -90,7 +94,7 @@ GATE tests FAILED (1 of 2 tests, affected tests)
 
 ## G7 contract
 
-```text
+```text ins=/\bpass(ed)?\b/ del=/\b(fail|FAILED|BLOCKED)\b/
 GATE contract FAILED (1 of 1 criteria)
 - A1: no test named 'A1: …' (slugify("Hello, World!") returns "hello-world".)
 ```
@@ -101,7 +105,7 @@ GATE contract FAILED (1 of 1 criteria)
 
 Reruns the widget tests for `ui_targets` on every surface in `ui.sweep.surfaces`, with real fonts.
 
-```text
+```text ins=/\bpass(ed)?\b/ del=/\b(fail|FAILED|BLOCKED)\b/
 GATE sweep FAILED (1 test run(s))
 - [sweep 360x640@2.0] counter page matches golden after one tap: A RenderFlex overflowed by 302 pixels on the right.
 ```

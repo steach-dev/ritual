@@ -27,7 +27,7 @@ Layer rules stop a change from importing code it should not depend on.
 
    A forbidden import in a changed file fails:
 
-   ```text
+   ```text ins=/\bpass(ed)?\b/ del=/\b(fail|FAILED|BLOCKED)\b/
    GATE layers FAILED (1)
    - domain → data: lib/domain/use.dart imports lib/data/store.dart (domain may import: nothing)
    ```

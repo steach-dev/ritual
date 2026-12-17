@@ -24,11 +24,13 @@ const group = (label, directory) => ({ label, items: [{ autogenerate: { director
 
 export default defineConfig({
   site: 'https://ritual.steach.dev',
+  redirects: { '/explanation/how-ritual-works/': '/get-started/how-ritual-works/' },
   integrations: [
     starlight({
       title: 'Ritual',
       logo: { src: './src/assets/logo.svg' },
       favicon: '/favicon.svg',
+      components: { PageTitle: './src/components/PageTitle.astro' },
       customCss: [
         '@fontsource-variable/geist',
         '@fontsource-variable/geist-mono',
@@ -56,6 +58,7 @@ export default defineConfig({
         group('How-to guides', 'how-to'),
         group('Reference', 'reference'),
         group('Help', 'help'),
+        { label: 'Changelog', link: `${repository}/releases` },
       ],
       plugins: [linksValidator()],
     }),

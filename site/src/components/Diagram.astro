@@ -1,0 +1,58 @@
+---
+import { diagrams, type Node } from '../lib/diagrams';
+
+// Colours come from the theme, so every diagram follows light and dark.
+interface Props {
+  name: keyof typeof diagrams;
+}
+
+const { name } = Astro.props;
+const { height, text, nodes, edges, notes = [], dividers } = diagrams[name];
+const size = ({ w = 160, h = 52 }: Node) => ({ w, h });
+const arrow = `arrow-${name}`;
+---
+
+<figure class="diagram not-content">
+  <svg viewBox={`0 0 540 ${height}`} role="img" aria-label={text}>
+    <defs>
+      <marker id={arrow} viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto">
+        <path d="M0 0L8 4L0 8z"></path>
+      </marker>
+    </defs>
+    {dividers && <path class="divider" d={dividers} />}
+    {edges.map((edge) => (
+      <path class:list={['flow', { dashed: edge.dashed }]} d={edge.d} marker-end={`url(#${arrow})`} />
+    ))}
+    {notes.map((note) => (
+      <text class={note.heading ? 'heading' : 'detail'} x={note.x} y={note.y}>{note.text}</text>
+    ))}
+    {nodes.map((node) => {
+      const { w, h } = size(node);
+      const middle = node.y + h / 2;
+      return (
+        <g class={node.kind}>
+          <rect x={node.x - w / 2} y={node.y} width={w} height={h} rx="10" />
+          <text class="title" x={node.x} y={node.detail ? middle - 3 : middle + 5}>{node.title}</text>
+          {node.detail && <text class="detail" x={node.x} y={middle + 15}>{node.detail}</text>}
+        </g>
+      );
+    })}
+  </svg>
+</figure>
+
+<style>
+  .diagram { margin-inline: 0; }
+  svg { width: 100%; max-width: 36rem; height: auto; font-family: var(--sl-font); }
+  rect { fill: var(--sl-color-black); stroke: var(--sl-color-gray-4); stroke-width: 1.5; }
+  .you rect { fill: var(--sl-color-gray-6); }
+  .model rect { stroke-dasharray: 6 4; stroke: var(--sl-color-gray-3); }
+  .code rect { stroke: var(--sl-color-white); }
+  text { fill: var(--sl-color-white); text-anchor: middle; }
+  .title { font-size: 15px; font-weight: 600; }
+  .detail { font-size: 12px; fill: var(--sl-color-gray-3); }
+  .heading { font-size: 11px; fill: var(--sl-color-gray-3); text-transform: uppercase; letter-spacing: 0.06em; }
+  .divider { stroke: var(--sl-color-hairline); stroke-width: 1; }
+  .flow { fill: none; stroke: var(--sl-color-gray-3); stroke-width: 1.5; }
+  .dashed { stroke-dasharray: 4 3; }
+  marker path { fill: var(--sl-color-gray-3); }
+</style>

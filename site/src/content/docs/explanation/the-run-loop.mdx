@@ -6,15 +6,12 @@ sidebar:
   order: 4
 ---
 
+import Diagram from '../../../components/Diagram.astro';
+
 `ritual run` is a fixed sequence that code walks through. Agents do the work inside a step; they do
 not choose the next one.
 
-```text
-plan ─▶ implement ─▶ gates ─▶ review ─▶ commit
-                      ▲  │       │
-                      │  ▼       │ blocking finding
-                      repair ◀───┘
-```
+<Diagram name="runLoop" />
 
 ## The steps
 

@@ -2,53 +2,53 @@
 title: Quickstart
 description: Install Ritual and check your own Dart or Flutter project.
 sidebar:
-  order: 1
+  order: 2
 ---
 
-import { Aside, LinkCard, Steps } from '@astrojs/starlight/components';
+import { Aside, LinkCard } from '@astrojs/starlight/components';
 
 Run Ritual's checks on a project you already have. Nothing here calls a model or costs money.
 
-You need git, Dart 3.14 or later, and a project that is in a git repository with its packages
+You need git, [Dart 3.14 or later](/get-started/install/#requirements), and a
+[supported project](/reference/supported-projects/) that is in a git repository with its packages
 resolved.
 
-<Steps>
+## 1. Install Ritual
 
-1. Install Ritual:
+```bash
+dart pub global activate ritual_cli
+```
 
-   ```bash
-   dart pub global activate ritual_cli
-   ```
+If `ritual` is not found afterwards, add pub's `bin` folder to your `PATH`, as the command's output
+shows. [Install Ritual](/get-started/install/) has the other ways.
 
-   If `ritual` is not found afterwards, add pub's `bin` folder to your `PATH`, as the command's
-   output shows.
+## 2. Write the settings
 
-2. In your project, write the settings:
+```bash
+cd your_project
+ritual init
+```
 
-   ```bash
-   cd your_project
-   ritual init
-   ```
+`init` detects the project, asks a few yes/no questions and writes
+[`ritual.yaml`](/reference/ritual-yaml/).
 
-   `init` detects the project, asks a few yes/no questions and writes `ritual.yaml`.
+## 3. Check a change
 
-3. Change some code, then check it:
+Change some code, then run:
 
-   ```bash
-   ritual verify
-   ```
+```bash
+ritual verify
+```
 
-   ```text
-   G0  guard    pass
-   G4  analyze  pass
-   G6  tests    pass
-   ...
-   Ready for review.
-   ```
+```text ins=/\bpass(ed)?\b/ del=/\b(fail|FAILED|BLOCKED)\b/
+G0  guard    pass
+G4  analyze  pass
+G6  tests    pass
+...
+Ready for review.
+```
 
-   The exit code is `0` when no blocking gate failed and `1` when one did.
-
-</Steps>
+The exit code is `0` when no blocking [gate](/reference/gates/) failed and `1` when one did.
 
 <Aside type="note">
   Without `--task`, `verify` has no contract, so the scope, criteria, sweep and probe checks have

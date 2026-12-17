@@ -106,7 +106,7 @@ More agent runners, browser checks for web apps, and the evaluation results.
 ## Docs
 
 Start with the [quickstart](site/src/content/docs/get-started/quickstart.mdx), the
-[tutorial](site/src/content/docs/tutorial/verify-a-change.mdx) or [how Ritual works](site/src/content/docs/explanation/how-ritual-works.md).
+[tutorial](site/src/content/docs/tutorial/verify-a-change.mdx) or [how Ritual works](site/src/content/docs/get-started/how-ritual-works.mdx).
 Stuck? See [troubleshooting](site/src/content/docs/help/troubleshooting.md).
 
 How to [set up a project](site/src/content/docs/how-to/set-up-a-project.md),
@@ -114,7 +114,7 @@ How to [set up a project](site/src/content/docs/how-to/set-up-a-project.md),
 [review a run](site/src/content/docs/how-to/read-a-bundle.md).
 
 Reference: [commands](site/src/content/docs/reference/commands.md), [ritual.yaml](site/src/content/docs/reference/ritual-yaml.md),
-[contracts](site/src/content/docs/reference/contract.md), [gates](site/src/content/docs/reference/gates.md),
+[contracts](site/src/content/docs/reference/contract.md), [gates](site/src/content/docs/reference/gates.mdx),
 [MCP tools](site/src/content/docs/reference/mcp-tools.md).
 
 Background: [about the gates](site/src/content/docs/explanation/about-the-gates.md) and

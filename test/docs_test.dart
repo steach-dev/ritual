@@ -31,21 +31,37 @@ final _rawLink = RegExp(
   r'https://raw\.githubusercontent\.com/steach-dev/ritual/main/([^)#\s]+)',
 );
 
-String _referencePage(String name) =>
-    File('$_reference/$name.md').readAsStringSync();
+String _referencePage(String name) {
+  final page = File('$_reference/$name.md');
+  return (page.existsSync() ? page : File('${page.path}x')).readAsStringSync();
+}
 
-/// The row or name the commands page needs for [command] and everything under it.
-Iterable<String> _commandEntries(Command<int> command, String path) sync* {
+/// What the commands page lacks for [command] and everything under it: a `### ritual …`
+/// section for each command, naming each of its options.
+Iterable<String> _undocumented(
+  Command<int> command,
+  String path,
+  String page,
+) sync* {
   if (command.subcommands.isEmpty) {
-    yield 'ritual $path';
+    final heading = '### ritual $path\n';
+    final start = page.indexOf(heading);
+    if (start < 0) {
+      yield 'ritual $path';
+      return;
+    }
+    final section = page
+        .substring(start + heading.length)
+        .split(RegExp(r'^##', multiLine: true))
+        .first;
     for (final option in command.argParser.options.keys) {
-      if (option != 'help' && option != 'project') {
-        yield '| `$path` | `--$option';
+      if (option != 'help' && !section.contains('| `--$option')) {
+        yield 'ritual $path --$option';
       }
     }
   }
   for (final sub in command.subcommands.entries) {
-    yield* _commandEntries(sub.value, '$path ${sub.key}');
+    yield* _undocumented(sub.value, '$path ${sub.key}', page);
   }
 }
 
@@ -121,8 +137,7 @@ void main() {
         final page = _referencePage('commands');
         missing = [
           for (final command in buildCli().commands.entries)
-            for (final entry in _commandEntries(command.value, command.key))
-              if (!page.contains(entry)) entry,
+            ..._undocumented(command.value, command.key, page),
         ];
       });
       test('Then every command and option is listed', () {
