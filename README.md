@@ -58,7 +58,7 @@ dart pub global activate --source path .
 In Claude Code, the plugin adds the skills and MCP tools. It needs the `ritual` command above:
 
 ```
-/plugin marketplace add steach-IDE/ritual
+/plugin marketplace add steach-dev/ritual
 /plugin install ritual@ritual
 ```
 
