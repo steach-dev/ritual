@@ -14,6 +14,7 @@ enum ProbeIssue {
   noServer('server_not_started'),
   wrongStatus('wrong_status'),
   jsonMismatch('json_mismatch'),
+  bodyMissing('body_missing'),
   serverError('server_error');
 
   const ProbeIssue(this.code);
@@ -144,30 +145,32 @@ class ProbesGate implements Gate {
       }
       return [...dart, 'build/bin/server.dart'];
     }
-    final entry = _shelfEntry(context.root);
-    if (entry == null) log.write('no bin/*.dart that calls serve(');
+    // shortcut: Jaspr server mode only; static and client modes need jaspr_cli.
+    final (folder, preferred, marker) = profile.usesJaspr
+        ? ('lib', 'main.server.dart', 'Jaspr.initializeApp(')
+        : ('bin', 'server.dart', 'serve(');
+    final entry = _entry(context.root, folder, preferred, marker);
+    if (entry == null) log.write('no $folder/*.dart that calls $marker');
     return entry == null ? null : [...dart, 'run', entry];
   }
 }
 
-/// `bin/server.dart`, else the first `bin/*.dart` that calls `serve(`.
-String? _shelfEntry(Directory root) {
-  final bin = Directory(pathlib.join(root.path, 'bin'));
-  if (!bin.existsSync()) return null;
+/// `<folder>/<name>`, else the first `.dart` file there, that contains [marker].
+String? _entry(Directory root, String folder, String name, String marker) {
+  final directory = Directory(pathlib.join(root.path, folder));
+  if (!directory.existsSync()) return null;
   final files =
-      bin
+      directory
           .listSync()
           .whereType<File>()
           .where((file) => file.path.endsWith('.dart'))
           .toList()
         ..sort((left, right) => left.path.compareTo(right.path));
-  final preferred = files.where(
-    (file) => pathlib.basename(file.path) == 'server.dart',
-  );
+  final preferred = files.where((file) => pathlib.basename(file.path) == name);
   final entry = [
     ...preferred,
     ...files,
-  ].where((file) => file.readAsStringSync().contains('serve(')).firstOrNull;
+  ].where((file) => file.readAsStringSync().contains(marker)).firstOrNull;
   return entry == null ? null : pathlib.relative(entry.path, from: root.path);
 }
 
@@ -244,6 +247,7 @@ Future<List<_Problem>> _request(Uri base, HttpProbe probe) async {
     final response = await request.close();
     final body = await response.transform(utf8.decoder).join();
     final expected = probe.jsonSubset;
+    final text = probe.bodyContains;
     return [
       if (response.statusCode != probe.status)
         (
@@ -256,6 +260,12 @@ Future<List<_Problem>> _request(Uri base, HttpProbe probe) async {
           probe: label,
           issue: ProbeIssue.jsonMismatch,
           message: 'body $body lacks ${jsonEncode(expected)}',
+        ),
+      if (text != null && !body.contains(text))
+        (
+          probe: label,
+          issue: ProbeIssue.bodyMissing,
+          message: "body lacks '$text'",
         ),
     ];
   } finally {

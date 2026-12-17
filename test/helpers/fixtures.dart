@@ -9,6 +9,7 @@ const fixtureNames = [
   'flutter_design_system_app',
   'flutter_mix_app',
   'flutter_riverpod_app',
+  'jaspr_app',
   'shelf_server',
 ];
 

@@ -164,6 +164,11 @@ class ProjectProfile {
   bool get usesDartFrog =>
       frameworks[FrameworkCategory.server] == Framework.dartFrog;
 
+  bool get usesJaspr => frameworks[FrameworkCategory.web] == Framework.jaspr;
+
+  bool get usesServerpod =>
+      frameworks[FrameworkCategory.server] == Framework.serverpod;
+
   bool get usesCodegen =>
       packages.containsKey('build_runner') && builders.isNotEmpty;
 

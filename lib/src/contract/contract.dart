@@ -44,6 +44,7 @@ class HttpProbe {
     this.criterion,
     this.json,
     this.jsonSubset,
+    this.bodyContains,
   });
 
   final HttpMethod method;
@@ -53,12 +54,19 @@ class HttpProbe {
   final Object? json;
   final Object? jsonSubset;
 
+  /// Text the response body must include, e.g. what a server-rendered page shows.
+  final String? bodyContains;
+
   Map<String, Object?> toJson() => {
     'criterion': ?criterion,
     'method': method.name.toUpperCase(),
     'path': path,
     'json': ?json,
-    'expect': {'status': status, 'json_subset': ?jsonSubset},
+    'expect': {
+      'status': status,
+      'json_subset': ?jsonSubset,
+      'body_contains': ?bodyContains,
+    },
   };
 }
 
@@ -325,7 +333,7 @@ HttpProbe? _httpProbe(CheckedNode item) {
   }
   final expect = item['expect'];
   int? status;
-  if (expect.isMappingOf(const {'status', 'json_subset'})) {
+  if (expect.isMappingOf(const {'status', 'json_subset', 'body_contains'})) {
     status = expect['status'].positiveInt(required: true);
   } else {
     expect.fail('required: {status: …}');
@@ -338,6 +346,7 @@ HttpProbe? _httpProbe(CheckedNode item) {
     criterion: item['criterion'].string(),
     json: item['json'].json,
     jsonSubset: expect['json_subset'].json,
+    bodyContains: expect['body_contains'].string(),
   );
 }
 
