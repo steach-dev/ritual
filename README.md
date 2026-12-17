@@ -93,7 +93,7 @@ Serverpod (experimental).
 
 ## Status
 
-Version 1.0.0. It has been used on macOS only. An evaluation against a plain agent is unfinished,
+Version 1.0.0. It has been used on macOS only. An evaluation against a plain agent is unfinished, <!-- x-release-please-version -->
 so there are no performance numbers to quote.
 
 Ritual runs your tests, the shell commands written in a task contract, and your compose services.
