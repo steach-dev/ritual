@@ -49,10 +49,8 @@ agent, which has to fix the row before the run can finish.
 You need git, Dart 3.14, and your project's own Dart or Flutter SDK. Autonomous runs also need
 [Claude Code](https://claude.com/claude-code), billed to your account.
 
-Ritual is not on pub.dev yet. From a checkout of this repository:
-
 ```bash
-dart pub global activate --source path .
+dart pub global activate ritual
 ```
 
 In Claude Code, the plugin adds the skills and MCP tools. It needs the `ritual` command above:
