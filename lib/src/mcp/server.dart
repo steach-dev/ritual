@@ -7,6 +7,7 @@ import 'package:ritual/src/design/design_system.dart';
 import 'package:ritual/src/index/index_model.dart';
 import 'package:ritual/src/project.dart';
 import 'package:ritual/src/verify/verify.dart';
+import 'package:ritual/src/version.dart';
 
 /// The tools `ritual mcp` serves (ARCHITECTURE §3.10).
 enum RitualTool {
@@ -115,7 +116,7 @@ class _BadArgument implements Exception {
 base class RitualMcpServer extends MCPServer with ToolsSupport {
   RitualMcpServer(super.channel, {required this.root})
     : super.fromStreamChannel(
-        implementation: Implementation(name: 'ritual', version: '0.0.1'),
+        implementation: Implementation(name: 'ritual', version: ritualVersion),
         instructions:
             'Ritual knows this Dart/Flutter project: search its symbols before writing '
             'new ones, and read ritual_conventions before changing code.',

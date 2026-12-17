@@ -1,9 +1,14 @@
 import 'dart:io';
 
 import 'package:ritual/src/detect/detect.dart';
+import 'package:ritual/src/gates/analyze_gate.dart';
 import 'package:ritual/src/gates/changes.dart';
+import 'package:ritual/src/gates/gate.dart';
+import 'package:ritual/src/gates/test_gates.dart';
+import 'package:ritual/src/project.dart';
 import 'package:test/test.dart';
 
+import 'helpers/fixtures.dart';
 import 'helpers/git_project.dart';
 import 'helpers/temp_dir.dart';
 
@@ -49,6 +54,61 @@ void main() {
           await readAtRef(server, 'HEAD', '../notes_client/lib/client.dart'),
           '// one\n',
         );
+      });
+    });
+  });
+
+  group('Given a Serverpod server with a client package beside it', () {
+    final repo = tempDirPerTest('ritual_siblings_');
+    late Directory server;
+    setUp(() async {
+      server = Directory('${repo().path}/notes_server');
+      writeFile(
+        server,
+        'pubspec.yaml',
+        'name: notes_server\nenvironment:\n  sdk: ^3.9.0\n'
+            'dependencies:\n  serverpod: ^3.4.0\n',
+      );
+      final client = Directory('${repo().path}/notes_client')..createSync();
+      copyFixture('dart_pkg', client);
+      writeFile(client, 'lib/note_client.dart', 'class NoteClient {}\n');
+      writeFile(
+        client,
+        'test/broken_test.dart',
+        "import 'package:test/test.dart';\n"
+            "void main() => test('Then the client breaks', () => expect(1, 2));\n",
+      );
+      writeFile(repo(), '.gitignore', '.dart_tool/\n');
+      await runOrThrow(client, 'dart', ['pub', 'get', '--offline']);
+      await commitAll(repo());
+    });
+
+    group('When the server project is opened', () {
+      late List<String> files;
+      setUp(
+        () => files = [
+          for (final symbol in openProject(server).index.find('NoteClient'))
+            symbol.file,
+        ],
+      );
+
+      test('Then the index finds the symbols of the client', () {
+        expect(files, ['../notes_client/lib/note_client.dart']);
+      });
+    });
+
+    group('When the tests gate runs', () {
+      late GateResult result;
+      setUp(() async {
+        result = (await runGatesAt(server, [
+          TestsGate(TestRunner.dart, TestReport()),
+        ], baseline: AnalyzerBaseline.empty)).single;
+      });
+
+      test('Then it fails on the failing client test', () {
+        expect(result.failures.map((failure) => (failure.file, failure.code)), [
+          ('../notes_client/test/broken_test.dart', 'Then the client breaks'),
+        ]);
       });
     });
   });

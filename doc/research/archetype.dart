@@ -67,8 +67,7 @@ enum WorkspaceArchetype {
       RitualEffect.pubScoreAndExportsChecks,
       RitualEffect.forbidFlutterImportsCheck,
     },
-    prevents:
-        'Leaking Flutter SDK imports into pure Dart packages or failing pub.dev pana scoring.',
+    prevents: 'Leaking Flutter SDK imports into pure Dart packages or failing pub.dev pana scoring.',
   ),
   dartCli(
     axis: ArchetypeAxis.runtime,
@@ -81,8 +80,7 @@ enum WorkspaceArchetype {
       RitualEffect.cliEntrypointTemplates,
       RitualEffect.forbidFlutterImportsCheck,
     },
-    prevents:
-        'Scaffolding widget/UI boilerplate in a CLI tool or missing executable entrypoints.',
+    prevents: 'Scaffolding widget/UI boilerplate in a CLI tool or missing executable entrypoints.',
   ),
 
   // ---------------------------------------------------------------------------
@@ -97,8 +95,7 @@ enum WorkspaceArchetype {
       RitualEffect.serverSecurityAndDockerChecks,
       RitualEffect.forbidFlutterImportsCheck,
     },
-    prevents:
-        'Client-side assumptions (BuildContext, widget tests) leaking into Shelf middleware and handlers.',
+    prevents: 'Client-side assumptions (BuildContext, widget tests) leaking into Shelf middleware and handlers.',
   ),
   dartFrogBackend(
     axis: ArchetypeAxis.runtime,
@@ -108,8 +105,7 @@ enum WorkspaceArchetype {
       RitualEffect.serverSecurityAndDockerChecks,
       RitualEffect.forbidFlutterImportsCheck,
     },
-    prevents:
-        'Breaking file-based route conventions or middleware scoping in Dart Frog.',
+    prevents: 'Breaking file-based route conventions or middleware scoping in Dart Frog.',
   ),
   serverpodBackend(
     axis: ArchetypeAxis.runtime,
@@ -119,8 +115,7 @@ enum WorkspaceArchetype {
       RitualEffect.serverSecurityAndDockerChecks,
       RitualEffect.forbidFlutterImportsCheck,
     },
-    prevents:
-        'Hand-editing generated Serverpod protocol files or desyncing client/server schemas.',
+    prevents: 'Hand-editing generated Serverpod protocol files or desyncing client/server schemas.',
   ),
 
   // ---------------------------------------------------------------------------
@@ -139,8 +134,7 @@ enum WorkspaceArchetype {
       RitualEffect.jasprComponentTemplates,
       RitualEffect.jasprSsrHydrationChecks,
     },
-    prevents:
-        'Applying Flutter canvas/Material widget patterns to DOM-based Jaspr components or breaking @client hydration.',
+    prevents: 'Applying Flutter canvas/Material widget patterns to DOM-based Jaspr components or breaking @client hydration.',
   ),
 
   // ---------------------------------------------------------------------------
@@ -154,8 +148,7 @@ enum WorkspaceArchetype {
       RitualEffect.forbidNullSafetyAssumptions,
       RitualEffect.disableDart3SyntaxSuggestions,
     },
-    prevents:
-        'Generating null-safe or Dart 3 code that fails to compile on pre-2.12 legacy repositories.',
+    prevents: 'Generating null-safe or Dart 3 code that fails to compile on pre-2.12 legacy repositories.',
   ),
   legacyPreDart3(
     axis: ArchetypeAxis.maintenance,
@@ -164,8 +157,7 @@ enum WorkspaceArchetype {
       RitualEffect.doctorLegacyUpgradePath,
       RitualEffect.disableDart3SyntaxSuggestions,
     },
-    prevents:
-        'Suggesting sealed classes, records, or pattern matching on repositories locked to Dart 2.x.',
+    prevents: 'Suggesting sealed classes, records, or pattern matching on repositories locked to Dart 2.x.',
   ),
 
   // ---------------------------------------------------------------------------
@@ -175,22 +167,19 @@ enum WorkspaceArchetype {
     axis: ArchetypeAxis.state,
     anyPackages: {'flutter_riverpod', 'hooks_riverpod', 'riverpod'},
     effects: {RitualEffect.riverpodProviderTemplates},
-    prevents:
-        'Reading providers outside ProviderScope or mixing incompatible Riverpod APIs.',
+    prevents: 'Reading providers outside ProviderScope or mixing incompatible Riverpod APIs.',
   ),
   blocState(
     axis: ArchetypeAxis.state,
     anyPackages: {'flutter_bloc', 'bloc'},
     effects: {RitualEffect.blocEventStateTemplates},
-    prevents:
-        'Mutating Bloc state in place or calling context.read inside build() instead of BlocBuilder.',
+    prevents: 'Mutating Bloc state in place or calling context.read inside build() instead of BlocBuilder.',
   ),
   providerState(
     axis: ArchetypeAxis.state,
     anyPackages: {'provider'},
     effects: {RitualEffect.providerChangeNotifierTemplates},
-    prevents:
-        'Creating ChangeNotifiers inside build() or triggering ProviderNotFoundException across routes.',
+    prevents: 'Creating ChangeNotifiers inside build() or triggering ProviderNotFoundException across routes.',
   ),
   flutterOfficialMvvm(
     axis: ArchetypeAxis.state,
@@ -215,8 +204,7 @@ enum WorkspaceArchetype {
       'stacked',
     },
     effects: {RitualEffect.flutterOfficialMvvmTemplates},
-    prevents:
-        'Introducing third-party state libraries into teams standardized on Flutter SDK ChangeNotifier/Command MVVM.',
+    prevents: 'Introducing third-party state libraries into teams standardized on Flutter SDK ChangeNotifier/Command MVVM.',
   ),
   signalsState(
     axis: ArchetypeAxis.state,
@@ -229,8 +217,7 @@ enum WorkspaceArchetype {
     axis: ArchetypeAxis.state,
     anyPackages: {'get'},
     effects: {RitualEffect.getxControllerTemplates},
-    prevents:
-        'Leaking GetxController instances or mixing GetX navigation with conflicting Navigator 2.0 routers.',
+    prevents: 'Leaking GetxController instances or mixing GetX navigation with conflicting Navigator 2.0 routers.',
   ),
   mobxState(
     axis: ArchetypeAxis.state,
@@ -242,15 +229,13 @@ enum WorkspaceArchetype {
     axis: ArchetypeAxis.state,
     anyPackages: {'redux', 'flutter_redux', 'async_redux'},
     effects: {RitualEffect.reduxActionReducerTemplates},
-    prevents:
-        'Mutating store state outside pure reducers or bypassing middleware for side effects.',
+    prevents: 'Mutating store state outside pure reducers or bypassing middleware for side effects.',
   ),
   stackedArchitecture(
     axis: ArchetypeAxis.state,
     anyPackages: {'stacked', 'stacked_services'},
     effects: {RitualEffect.stackedViewModelTemplates},
-    prevents:
-        'Breaking locator registration order or bypassing Stacked ViewModel lifecycles.',
+    prevents: 'Breaking locator registration order or bypassing Stacked ViewModel lifecycles.',
   ),
 
   // ---------------------------------------------------------------------------
@@ -262,8 +247,7 @@ enum WorkspaceArchetype {
     anyDirs: {'.android', '.ios'},
     anyPubspecKeys: {'flutter.module'},
     effects: {RitualEffect.addToAppEngineGroupChecks},
-    prevents:
-        'Assuming a standalone Flutter entrypoint and breaking host native AAR/XCFramework builds.',
+    prevents: 'Assuming a standalone Flutter entrypoint and breaking host native AAR/XCFramework builds.',
   ),
   flutterEmbedded(
     axis: ArchetypeAxis.platform,
@@ -271,22 +255,19 @@ enum WorkspaceArchetype {
     anyFiles: {'flutter-pi.conf'},
     anyDirs: {'elinux'},
     effects: {RitualEffect.embeddedFfiAndMemoryChecks},
-    prevents:
-        'Adding mobile-only plugins (iOS/Android channels) to headless or eLinux/flutter-pi targets.',
+    prevents: 'Adding mobile-only plugins (iOS/Android channels) to headless or eLinux/flutter-pi targets.',
   ),
   flameGame(
     axis: ArchetypeAxis.platform,
     requiredPackages: {'flame'},
     effects: {RitualEffect.flameGameLoopTemplates},
-    prevents:
-        'Running game-loop physics or per-frame state updates through standard Flutter setState().',
+    prevents: 'Running game-loop physics or per-frame state updates through standard Flutter setState().',
   ),
   buildRunnerCodegen(
     axis: ArchetypeAxis.tooling,
     requiredPackages: {'build_runner'},
     effects: {RitualEffect.buildRunnerWatchCheck},
-    prevents:
-        'Committing stale .g.dart / .freezed.dart files after editing annotated models or stores.',
+    prevents: 'Committing stale .g.dart / .freezed.dart files after editing annotated models or stores.',
   ),
   melosMonorepo(
     axis: ArchetypeAxis.workspace,
@@ -294,8 +275,7 @@ enum WorkspaceArchetype {
     anyFiles: {'melos.yaml'},
     anyPubspecKeys: {'melos', 'workspace'},
     effects: {RitualEffect.melosWorkspaceChecks},
-    prevents:
-        'Running single-package pub/test commands that miss workspace-linked local packages.',
+    prevents: 'Running single-package pub/test commands that miss workspace-linked local packages.',
   );
 
   const WorkspaceArchetype({

@@ -41,6 +41,14 @@ class TestOutcome {
   final bool passed;
   final String error;
 
+  /// The same outcome with its [file] seen from outside [package].
+  TestOutcome under(String package) => TestOutcome(
+    name: name,
+    file: '$package/$file',
+    passed: passed,
+    error: error,
+  );
+
   /// Name, file and result: the bundle's evidence, without the failure text.
   Map<String, Object?> toJson() => {
     'name': name,
@@ -145,7 +153,14 @@ class TestsGate implements Gate {
 
   @override
   Future<GateResult> run(GateContext context) async {
-    if (!Directory(pathlib.join(context.root.path, 'test')).existsSync()) {
+    // A Serverpod task also covers its client and app packages, each with its own suite.
+    final packages = [
+      for (final package in taskPackages(context.root))
+        if (Directory(pathlib.join(context.root.path, package, 'test'))
+            .existsSync())
+          package,
+    ];
+    if (packages.isEmpty) {
       return GateResult(id, Verdict.skip, detail: 'no test/ folder');
     }
     final affected = _affectedTests(context);
@@ -155,12 +170,15 @@ class TestsGate implements Gate {
       if (first.failed.isNotEmpty) return _result(first, 'affected tests');
       earlierFlaky.addAll(first.flaky);
     }
-    final full = await _runWithRerun(context, const []);
+    final full = [
+      for (final package in packages)
+        await _runWithRerun(context, const [], package: package),
+    ];
     // A flake seen in the affected run stays reported (and stays a failed outcome for G7).
     return _result((
-      outcomes: [...full.outcomes, ...earlierFlaky],
-      failed: full.failed,
-      flaky: [...earlierFlaky, ...full.flaky],
+      outcomes: [for (final run in full) ...run.outcomes, ...earlierFlaky],
+      failed: [for (final run in full) ...run.failed],
+      flaky: [...earlierFlaky, for (final run in full) ...run.flaky],
     ), 'full suite');
   }
 
@@ -194,40 +212,56 @@ class TestsGate implements Gate {
     );
   }
 
-  Future<_Run> _runWithRerun(GateContext context, List<String> files) async {
-    final outcomes = await _test(context, files);
+  /// Runs [files] (all when empty) in [package]; outcome files are relative to the project.
+  Future<_Run> _runWithRerun(
+    GateContext context,
+    List<String> files, {
+    String package = '.',
+  }) async {
+    final directory = package == '.'
+        ? context.root
+        : Directory(
+            pathlib.normalize(pathlib.join(context.root.path, package)),
+          );
+    final command = package == '.'
+        ? runner.command(context.toolchain)
+        : TestRunner.of(detect(directory)).command(context.toolchain);
+    final outcomes = await _test(directory, command, files);
     final failed = <TestOutcome>[];
     final flaky = <TestOutcome>[];
     final failing = outcomes.where((test) => !test.passed).toList();
     for (final (index, test) in failing.indexed) {
       final passedOnRerun =
           index < _maxReruns &&
-          (await _test(context, [
+          (await _test(directory, command, [
             test.file,
             '--plain-name',
             test.name,
           ])).every((rerun) => rerun.passed);
       (passedOnRerun ? flaky : failed).add(test);
     }
-    return (outcomes: outcomes, failed: failed, flaky: flaky);
+    List<TestOutcome> fromProject(List<TestOutcome> tests) => package == '.'
+        ? tests
+        : [for (final test in tests) test.under(package)];
+    return (
+      outcomes: fromProject(outcomes),
+      failed: fromProject(failed),
+      flaky: fromProject(flaky),
+    );
   }
 
   Future<List<TestOutcome>> _test(
-    GateContext context,
+    Directory directory,
+    List<String> testCommand,
     List<String> arguments,
   ) async {
-    final command = [
-      ...runner.command(context.toolchain),
-      '--reporter',
-      'json',
-      ...arguments,
-    ];
+    final command = [...testCommand, '--reporter', 'json', ...arguments];
     final result = await Process.run(
       command.first,
       command.skip(1).toList(),
-      workingDirectory: context.root.path,
+      workingDirectory: directory.path,
     );
-    return parseTestEvents('${result.stdout}', context.root);
+    return parseTestEvents('${result.stdout}', directory);
   }
 }
 

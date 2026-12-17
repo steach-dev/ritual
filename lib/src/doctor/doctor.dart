@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:ritual/src/detect/detect.dart';
+import 'package:ritual/src/doctor/external_tool.dart';
 import 'package:ritual/src/toolchain/toolchain.dart';
 
 /// A project checked against the toolchain that would build it.
@@ -11,6 +12,7 @@ class DoctorReport {
     required this.dartVersion,
     required this.flutterVersion,
     required this.problems,
+    required this.tools,
   });
 
   final ProjectProfile profile;
@@ -24,6 +26,9 @@ class DoctorReport {
   /// projects Ritual can't work on.
   final List<String> problems;
 
+  /// The tools this project needs, and `claude`, each with whether it was found.
+  final Map<ExternalTool, bool> tools;
+
   bool get healthy => problems.isEmpty;
 
   Map<String, Object?> toJson() => {
@@ -35,13 +40,25 @@ class DoctorReport {
       'flutter': flutterVersion,
       'problems': problems,
     },
+    'tools': {
+      for (final MapEntry(:key, :value) in tools.entries) key.executable: value,
+    },
   };
 }
 
 /// Detects the project at [root] and checks [toolchain] against its SDK constraints.
 /// Throws [FileSystemException] if there is no pubspec.yaml.
-Future<DoctorReport> diagnose(Directory root, Toolchain toolchain) async {
+Future<DoctorReport> diagnose(
+  Directory root,
+  Toolchain toolchain, {
+  bool Function(String executable) hasTool = isOnPath,
+}) async {
   final profile = detect(root);
+  final tools = {
+    for (final tool in ExternalTool.values)
+      if (tool == ExternalTool.claude || tool.requiredBy(profile, root))
+        tool: hasTool(tool.executable),
+  };
   final dartVersion = await toolchain.dartVersion(root);
   final flutterVersion = profile.usesFlutter
       ? await toolchain.flutterVersion(root)
@@ -51,7 +68,11 @@ Future<DoctorReport> diagnose(Directory root, Toolchain toolchain) async {
     toolchain: toolchain,
     dartVersion: dartVersion,
     flutterVersion: flutterVersion,
+    tools: tools,
     problems: [
+      for (final MapEntry(:key, value: found) in tools.entries)
+        if (!found && key.requiredBy(profile, root))
+          '${key.executable} is not on PATH',
       ...sdkProblems('Dart', dartVersion, [
         profile.environment.dart,
         profile.lockSdks.dart,

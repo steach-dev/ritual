@@ -4,22 +4,24 @@ import 'dart:io';
 import 'package:args/command_runner.dart';
 
 import 'package:ritual/src/doctor/doctor.dart';
+import 'package:ritual/src/doctor/external_tool.dart';
 import 'package:ritual/src/toolchain/toolchain.dart';
 
 /// `ritual doctor [dir]`: prints the detected profile and toolchain as JSON.
 /// Exits 1 when the toolchain doesn't satisfy the project's pubspec or lockfile SDK constraints.
 class DoctorCommand extends Command<int> {
-  /// [resolveToolchain] and the output sinks are injectable so tests don't depend on the
+  /// [_resolveToolchain], [_hasTool] and the output sinks are injectable so tests don't depend on the
   /// machine's dart/fvm; production uses [Toolchain.resolve], stdout and stderr.
   DoctorCommand({
-    Toolchain Function(Directory root) resolveToolchain = Toolchain.resolve,
+    this._resolveToolchain = Toolchain.resolve,
+    this._hasTool = isOnPath,
     StringSink? out,
     StringSink? err,
-  }) : _resolveToolchain = resolveToolchain,
-       _out = out ?? stdout,
+  }) : _out = out ?? stdout,
        _err = err ?? stderr;
 
   final Toolchain Function(Directory root) _resolveToolchain;
+  final bool Function(String executable) _hasTool;
   final StringSink _out;
   final StringSink _err;
 
@@ -35,7 +37,7 @@ class DoctorCommand extends Command<int> {
     final root = Directory(argResults!.rest.firstOrNull ?? '.');
     final DoctorReport report;
     try {
-      report = await diagnose(root, _resolveToolchain(root));
+      report = await diagnose(root, _resolveToolchain(root), hasTool: _hasTool);
     } on FileSystemException catch (error) {
       _err.writeln('${error.message}: ${error.path}');
       return 66; // EX_NOINPUT

@@ -1,0 +1,25 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      # Fixture tests need Flutter as well as Dart.
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: git config --global user.name CI && git config --global user.email ci@localhost
+      # The Dart Frog fixture tests run its CLI.
+      - run: dart pub global activate dart_frog_cli && echo "$HOME/.pub-cache/bin" >> "$GITHUB_PATH"
+      - run: ./init.sh

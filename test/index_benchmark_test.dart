@@ -30,9 +30,8 @@ void main() {
       late Duration elapsed;
       setUp(() {
         openProject(project());
-        File(
-          pathlib.join(project().path, 'lib/feature_7/widget_7.dart'),
-        ).writeAsStringSync('class Changed {}\n');
+        File(pathlib.join(project().path, 'lib/feature_7/widget_7.dart'))
+            .writeAsStringSync('class Changed {}\n');
         elapsed = _timed(() => openProject(project()));
       });
 
@@ -51,9 +50,8 @@ Duration _timed(void Function() action) {
 
 /// Feature folders of a widget, a model and a provider file, each importing the previous one.
 void _writeProject(Directory root) {
-  File(
-    pathlib.join(root.path, 'pubspec.yaml'),
-  ).writeAsStringSync('name: bench\n');
+  File(pathlib.join(root.path, 'pubspec.yaml'))
+      .writeAsStringSync('name: bench\n');
   for (var number = 0; number < _fileCount; number++) {
     final previous = number == 0
         ? ''

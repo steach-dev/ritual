@@ -115,8 +115,7 @@ Future<List<_Finding>> _dependencyChanges(GateContext context) async {
       (
         file: 'pubspec.lock',
         violation: GuardViolation.lockfileChange,
-        reason:
-            'resolved versions changed; this task does not allow dependency changes',
+        reason: 'resolved versions changed; this task does not allow dependency changes',
       ),
   ];
 }

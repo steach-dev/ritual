@@ -24,9 +24,8 @@ Future<Directory> prepareWorkspace(
 }) async {
   final workspace = await scratch.createTemp('${task.id}_');
   _copy(Directory(pathlib.join(repos.path, task.repo)), workspace);
-  File(
-    pathlib.join(workspace.path, '.gitignore'),
-  ).writeAsStringSync('.dart_tool/\nbuild/\n.ritual/\n');
+  File(pathlib.join(workspace.path, '.gitignore'))
+      .writeAsStringSync('.dart_tool/\nbuild/\n.ritual/\n');
   final toolchain = Toolchain.resolve(workspace);
   final runner = TestRunner.of(detect(workspace));
   await run(workspace, [

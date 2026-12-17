@@ -58,9 +58,8 @@ void main() {
       late String edited;
       setUp(() async {
         await _init(project(), const []);
-        edited = _config(
-          project,
-        ).replaceFirst('repair_rounds: 4', 'repair_rounds: 9');
+        edited = _config(project)
+            .replaceFirst('repair_rounds: 4', 'repair_rounds: 9');
         File('${project().path}/ritual.yaml').writeAsStringSync(edited);
       });
 
@@ -186,9 +185,8 @@ void main() {
 
       test('Then no intake skill is installed', () {
         expect(
-          File(
-            '${project().path}/.claude/skills/ritual-intake/SKILL.md',
-          ).existsSync(),
+          File('${project().path}/.claude/skills/ritual-intake/SKILL.md')
+              .existsSync(),
           isFalse,
         );
       });

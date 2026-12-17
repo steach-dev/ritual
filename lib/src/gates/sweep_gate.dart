@@ -189,9 +189,8 @@ String sweepWrapper(
   return _template
       .replaceFirst(
         '/*imports*/',
-        [
-          for (final (:alias, :file) in aliases) "import '$file' as $alias;",
-        ].join('\n'),
+        [for (final (:alias, :file) in aliases) "import '$file' as $alias;"]
+            .join('\n'),
       )
       .replaceFirst(
         '/*surfaces*/',

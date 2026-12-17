@@ -4,10 +4,10 @@ Ritual is a Dart CLI + MCP server that runs AI coding agents on Dart/Flutter tas
 deterministic gates: human aligns at the start, agents execute, human reviews evidence at the end.
 
 **Phase: planning complete, implementation not started.** The blueprint is the source of truth:
-- `docs/PRD.md` — what and why, MVP scope, non-goals
-- `docs/ARCHITECTURE.md` — components, workflows, agent roles, skills, boundaries
-- `docs/PLAN.md` — roadmap, build order, testing/eval, risks, open questions
-- `docs/RELEASE.md` — public release checklist; `docs/WRITING.md` — how user docs are written (Diátaxis)
+- `doc/PRD.md` — what and why, MVP scope, non-goals
+- `doc/ARCHITECTURE.md` — components, workflows, agent roles, skills, boundaries
+- `doc/PLAN.md` — roadmap, build order, testing/eval, risks, open questions
+- `doc/RELEASE.md` — public release checklist; `doc/WRITING.md` — how user docs are written (Diátaxis)
 
 ## Startup
 1. `pwd` — must be the Ritual repo root.
@@ -62,8 +62,8 @@ Commit once green.
 
 ## Verification
 `./init.sh` = `dart pub get` → `dart format --set-exit-if-changed .` → `dart analyze --fatal-infos`
-→ `dart test`. Eval suite (`eval/`) runs separately: see `docs/PLAN.md` §Testing.
+→ `dart test`. Eval suite (`eval/`) runs separately: see `doc/PLAN.md` §Testing.
 
 ## Escalation
-Unclear requirement or architecture conflict → check `docs/`, then ask the user.
+Unclear requirement or architecture conflict → check `doc/`, then ask the user.
 Same failure after 3 attempts → record in `progress.md` Blockers and stop for human review.

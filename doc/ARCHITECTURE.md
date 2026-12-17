@@ -88,7 +88,7 @@ needs the import graph); theme primitives with the style gate (feat-012).
   bound; `doctor` reports pre-null-safety as unsupported). A trait ships only with a named failure;
   its effects reach agents through existing seams (skills, gate settings, blocked globs, sweep
   surfaces), never as scaffolding. Who the *person* is (seniority, background) is not inferred from
-  code: `ritual init` asks for review style instead. Rationale: `docs/research/` (archetype study).
+  code: `ritual init` asks for review style instead. Rationale: `doc/research/` (archetype study).
 - Tests: `test/` present, goldens (`matchesGoldenFile` usage), `flutter_test_config.dart`, `integration_test/`.
 - Layers (candidates): top-level dirs under `lib/` and `lib/features/*/{data,domain,presentation}`
   patterns, plus the observed import directions between them.
@@ -325,7 +325,7 @@ Built (feat-023): Shelf start = `dart run bin/server.dart` (else the first `bin/
 
 Built (feat-025): Jaspr server mode only. G9 runs `dart run lib/main.server.dart` (else the first `lib/*.dart` calling `Jaspr.initializeApp(`), so `jaspr_cli` is not needed; static and client modes are not served.
 
-Built (feat-024, partial): G1 runs `serverpod generate` on `*.spy.yaml` or `*_endpoint.dart` changes and fails when a table model changes without a new migration. G9 runs `docker compose up --detach --wait`, starts `dart bin/main.dart --apply-migrations` with `SERVERPOD_API_SERVER_PORT`, and runs `down` (volumes kept) only if it started the services. G6 runs inside the same compose lifecycle. A task in a Serverpod server covers the sibling `*_client` and `*_flutter` packages: their files appear as `../name/…` in the diff and the scope globs, and G4, the commit and the diff include them. Not yet: G6 in the sibling packages, their symbols in the index, a fixture.
+Built (feat-024, partial): G1 runs `serverpod generate` on `*.spy.yaml` or `*_endpoint.dart` changes and fails when a table model changes without a new migration. G9 runs `docker compose up --detach --wait`, starts `dart bin/main.dart --apply-migrations` with `SERVERPOD_API_SERVER_PORT`, and runs `down` (volumes kept) only if it started the services. G6 runs inside the same compose lifecycle. A task in a Serverpod server covers the sibling `*_client` and `*_flutter` packages: their files appear as `../name/…` in the diff and the scope globs, and G4, the commit and the diff include them. G6 also runs the sibling packages' test suites, and the index holds their `lib/` symbols. Not yet: a fixture with real Serverpod.
 
 Server lifecycle in G9 (shared by all frameworks): pick a free port → start the process with `PORT` set
 → poll a health path or the first probe path until it answers (timeout 60 s) → run probes → SIGTERM,

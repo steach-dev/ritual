@@ -32,13 +32,13 @@
     {
       "id": "feat-004",
       "name": "Spikes S1-S4",
-      "description": "Sweep feasibility, worktree cost, runner contract, baseline diagnostics (PLAN \u00a72). Done: docs/spikes/*.md each with verdict + evidence; ARCHITECTURE updated for any fallback.",
+      "description": "Sweep feasibility, worktree cost, runner contract, baseline diagnostics (PLAN \u00a72). Done: doc/spikes/*.md each with verdict + evidence; ARCHITECTURE updated for any fallback.",
       "dependencies": [
         "feat-002",
         "feat-003"
       ],
       "status": "done",
-      "evidence": "2026-12-11: docs/spikes/S1-S4 written with verdicts. S1 PASS: generated wrapper test reruns tests per surface; overflow seed caught at 360x640@2.0 (112 px) with real fonts, Ahem gave a false positive @1.0; project flutter_test_config chained. S2 PASS: cold worktree ~45 s for 157 files (24 s is builder AOT compile); reused worktree incremental codegen 1.4 s; --delete-conflicting-outputs removed in build_runner 2.17. S3 PASS (mechanism): 3/3 schema-valid plans via --json-schema, no edits, no denials, $0.24 total; 20/20 moved to feat-014. S4 PASS: (file, code, message) count matching 10/10 vs line matching 6/10."
+      "evidence": "2026-12-11: doc/spikes/S1-S4 written with verdicts. S1 PASS: generated wrapper test reruns tests per surface; overflow seed caught at 360x640@2.0 (112 px) with real fonts, Ahem gave a false positive @1.0; project flutter_test_config chained. S2 PASS: cold worktree ~45 s for 157 files (24 s is builder AOT compile); reused worktree incremental codegen 1.4 s; --delete-conflicting-outputs removed in build_runner 2.17. S3 PASS (mechanism): 3/3 schema-valid plans via --json-schema, no edits, no denials, $0.24 total; 20/20 moved to feat-014. S4 PASS: (file, code, message) count matching 10/10 vs line matching 6/10."
     },
     {
       "id": "feat-005",
@@ -63,7 +63,7 @@
     {
       "id": "feat-026",
       "name": "Project traits",
-      "description": "Typed ProjectTrait + TargetPlatform detection on top of ProjectProfile (add-to-app, FlutterFlow export, publishable package, official MVVM, flame, drift, legacy Dart 2 / pre-null-safety), each with the failure it prevents; Framework gains redux/stacked and more signal packages; doctor flags pre-null-safety as unsupported (ARCHITECTURE \u00a73.2). Research input: docs/research/. Done: per-trait GWT tests, fixture goldens updated, init.sh green.",
+      "description": "Typed ProjectTrait + TargetPlatform detection on top of ProjectProfile (add-to-app, FlutterFlow export, publishable package, official MVVM, flame, drift, legacy Dart 2 / pre-null-safety), each with the failure it prevents; Framework gains redux/stacked and more signal packages; doctor flags pre-null-safety as unsupported (ARCHITECTURE \u00a73.2). Research input: doc/research/. Done: per-trait GWT tests, fixture goldens updated, init.sh green.",
       "dependencies": [
         "feat-003"
       ],
@@ -282,7 +282,7 @@
         "feat-015"
       ],
       "status": "in-progress",
-      "evidence": "2026-12-17: codegen trigger and migration check (2eb2818, test/serverpod_gate_test.dart); compose lifecycle in G9 (test/serverpod_probe_test.dart, fake docker). Not done: services for G6 tests, multi-member task scope, a real Serverpod fixture and the done-criterion run."
+      "evidence": "2026-12-17: codegen trigger and migration check (2eb2818, test/serverpod_gate_test.dart); compose lifecycle in G9 (test/serverpod_probe_test.dart, fake docker). Not done: services for G6 tests, multi-member task scope, a real Serverpod fixture and the done-criterion run. 2026-12-17: G6 runs sibling package tests, the index holds sibling lib/ symbols, the analyzer baseline resolves sibling packages (test/task_packages_test.dart). Left: a real Serverpod fixture and done run."
     },
     {
       "id": "feat-025",

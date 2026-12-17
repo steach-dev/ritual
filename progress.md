@@ -11,7 +11,7 @@
 
 ## Done
 - Harness: AGENTS.md, CLAUDE.md, init.sh, feature_list.json, progress.md
-- Blueprint: docs/PRD.md, docs/ARCHITECTURE.md, docs/PLAN.md
+- Blueprint: doc/PRD.md, doc/ARCHITECTURE.md, doc/PLAN.md
 - feat-001 package skeleton: `ritual` CLI with 9 stub commands (exit 70 = not implemented)
 - feat-002 fixtures: 5 real projects in fixtures/ with locked deps; run by test/fixtures_test.dart (tag `slow`, ~12 s, part of init.sh)
 - feat-003 detector + toolchain: `ProjectProfile` (kind, frameworks, SDK constraints from pubspec and lockfile, codegen, test setup, lints, workspace), FVM-aware `Toolchain`, `ritual doctor`
@@ -29,8 +29,8 @@
 - feat-010 G1 codegen: `codegenCommand` (config override, else `dart run build_runner build` when the profile uses codegen); runs when a changed file has a part/import directive to a generated file, or build.yaml changed; digest = build_runner `E <builder> on <file>:` blocks. A fresh project copy pays ~30 s to compile the builder
 - feat-009 gates: `runGates` (blocking failure skips the rest), failure fingerprint, `ChangeSet.fromGit` (diff + untracked + added lines), G0 guard (generated file only with its source or build.yaml, scope globs, denied deps + lockfile), G2 format / G3 fix (per-file `dart fix`, content-diff detection, warn), G4 analyze (machine format, (file, code, message) multiset baseline, deprecations on added lines at any severity, digest with context capped at 8000 chars)
 - feat-007 `ritual init`: proposal from profile + index (feature-first layers with existing violations shown, platform-based sweep surfaces, trait-protected globs), one question batch with scripted-answer support, diff-and-confirm on rerun, .gitignore runtime paths
-- feat-026 project traits: `ProjectTrait` (8, each with `prevents`) + `AppPlatform` in the profile; Framework gains redux/stacked and more signal packages; doctor reports pre-null-safety projects as unsupported. Archetype research moved to docs/research/
-- feat-004 spikes: all four PASS (docs/spikes/); design updated: sweep = generated wrapper test + real fonts, persistent worktree, runner flags, (file, code, message) baseline
+- feat-026 project traits: `ProjectTrait` (8, each with `prevents`) + `AppPlatform` in the profile; Framework gains redux/stacked and more signal packages; doctor reports pre-null-safety projects as unsupported. Archetype research moved to doc/research/
+- feat-004 spikes: all four PASS (doc/spikes/); design updated: sweep = generated wrapper test + real fonts, persistent worktree, runner flags, (file, code, message) baseline
 - feat-015 orchestrator: `ritual run <task> [--resume] [--base]` (last stub gone): persistent worktree `.ritual/wt` on `ritual/<task>`, plan → code-checked plan (scope globs, reuse symbols exist, `A1:`-named test per by-test criterion; one re-plan with the errors) → implement → gates (`runGatesOn`, analyzer baseline cached per run) → repair loop with breakers (same fingerprint, growth two rounds, repair rounds, USD budget, wall clock, runner failure twice) → single commit; state saved each step, Ctrl-C aborts (exit 130)
 - feat-016 review stage: `Finding` (criterion|null, blocking|note, file, line, text), `findingsSchema`, `parseFindings` (every problem at its path); orchestrator `review` step after the first green gates, one repair round on blocking findings, no second review, invalid answer = failed stage
 - feat-017 bundle: `.ritual/runs/<task>/<n>/bundle.md` (status, goal, branch, criteria → evidence, diff stat, gate table with durations, warnings, review findings, plan decisions, repair rounds + last failure, cost per stage + wall clock) and diff.patch/plan.json/findings.json/stages.json; RunState now typed for it (`StageResult`, `GateRecord`, `TestOutcome` round-trip JSON)
@@ -72,7 +72,7 @@
 - Fixtures live in top-level `fixtures/`, not `test/fixtures/`: `dart test` would otherwise discover the fixtures' own tests. Docs updated.
 - Index is syntactic (`parseString`), not `AnalysisContextCollection`: declarations and import edges need no resolution, each file re-parses alone, and 2k files index in 0.24 s. Cost: widget/provider kinds are name-based (superclass name, `…Provider` initializer), not type-checked. ARCHITECTURE §3.4 updated. Cache entries are reused by hash alone, so `ProjectIndex.formatVersion` must be bumped when parser output changes.
 - Init: no baseline smoke run (PREPARE baselines per run, so an init baseline would go stale); review-style question moved to the bundle feature (feat-017), its only consumer.
-- Repo: pushed to github.com/steach-IDE/ritual (private).
+- Repo: pushed to github.com/steach-dev/ritual (private).
 - Archetypes: profile the project, ask the person. Seniority/background aren't inferable from code (a codebase reflects its team and history) and AI benefit by seniority is inconsistent across studies, so Ritual detects project traits and asks review style at init. The user-supplied archetype.dart was not merged as-is: it duplicated ProjectKind/Framework, its official-MVVM matcher excluded provider (which Flutter's MVVM case study uses), it required the `flutter` SDK dep that the detector deliberately omits, and half its effects were scaffolding (a non-goal). Its `prevents` strings seed future skills.
 - Backends: Shelf + Dart Frog in MVP (single process, HTTP probes reuse the probe gate); Serverpod P1 (Docker DB, `serverpod generate`, migrations, 3-package tasks); Jaspr P1 (needs browser for hydration).
 - Flutter fixtures use `package:material_ui/material_ui.dart`: `package:flutter/material.dart` is deprecated since Flutter 3.47. Found by the analyzer when the fixtures were first written from memory: a live example of PRD problem P-3.
@@ -100,3 +100,10 @@ feat-001: pubspec.yaml, analysis_options.yaml, bin/ritual.dart, lib/src/cli.dart
 
 ## Notes for Next Session
 - Next is feat-006; spike results (feat-004) come before building gates on S1–S4 assumptions.
+
+## 2026-12-17: release preparation
+- Release step 2 done: 1.0.0, SDK ^3.14.0, docs/ renamed to doc/, .pubignore; `dart pub publish --dry-run` had 0 warnings.
+- Added: CI workflow (not run yet), doc pages, llms.txt, safety, contributing and security pages, tool check in `ritual doctor`.
+- Fixed: `runner.model` in ritual.yaml was never passed to Claude Code.
+- feat-024: sibling package tests and symbols done; a real Serverpod fixture is left.
+- Next: run CI, clean install on another account, paid runs (need approval).

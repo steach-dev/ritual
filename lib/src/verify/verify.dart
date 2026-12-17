@@ -186,11 +186,13 @@ Future<AnalyzerBaseline> analyzerBaselineAt(
       ...(project.profile.usesFlutter ? toolchain.flutter : toolchain.dart),
       'pub', 'get', '--offline', //
     ];
-    await Process.run(
-      pubGet.first,
-      pubGet.skip(1).toList(),
-      workingDirectory: copy.path,
-    );
+    for (final package in taskPackages(copy)) {
+      await Process.run(
+        pubGet.first,
+        pubGet.skip(1).toList(),
+        workingDirectory: pathlib.join(copy.path, package),
+      );
+    }
     return AnalyzerBaseline(await analyzeProject(copy, toolchain));
   } finally {
     await Process.run('git', [
