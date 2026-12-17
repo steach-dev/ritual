@@ -1,0 +1,5 @@
+{
+  "mcpServers": {
+    "ritual": { "command": "ritual", "args": ["mcp"] }
+  }
+}

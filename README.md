@@ -55,6 +55,13 @@ Ritual is not on pub.dev yet. From a checkout of this repository:
 dart pub global activate --source path .
 ```
 
+In Claude Code, the plugin adds the skills and MCP tools. It needs the `ritual` command above:
+
+```
+/plugin marketplace add steach-IDE/ritual
+/plugin install ritual@ritual
+```
+
 ## Use it
 
 Check the changes you already have:
