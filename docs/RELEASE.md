@@ -2,18 +2,21 @@
 
 A checklist for the first public release. Writing rules: [WRITING.md](WRITING.md).
 
-Target: `0.1.0`, marked experimental (proposed, not yet confirmed).
+Target: `1.0.0`.
 
 ## 1. Decide
 
+Decided on 2026-12-17.
+
 - [x] License: MIT.
-- [ ] What goes public: the GitHub repository, or only the pub.dev package.
-- [ ] Version label (`0.1.0` experimental proposed).
-- [ ] Internal files: keep, move or remove `AGENTS.md`, `progress.md`, `feature_list.json`,
-      `eval/`, `docs/research/`, `docs/spikes/`.
-- [ ] If the repository goes public: the commit history carries a personal email address.
-      Keep it, or rewrite history before the first public push.
-- [ ] Who answers issues and security reports.
+- [x] What goes public: the GitHub repository and the pub.dev package.
+- [x] Version: `1.0.0`. From this release, a breaking change to the CLI, `ritual.yaml`, the
+      contract format or the MCP tools needs a new major version.
+- [x] Internal files (`AGENTS.md`, `progress.md`, `feature_list.json`, `eval/`, `docs/research/`,
+      `docs/spikes/`): keep in the repository, leave out of the package.
+- [x] Commit history: keep it, including the personal email address.
+- [x] Issues and security reports: the maintainer answers. Bugs in GitHub Issues, security through
+      GitHub's private vulnerability reporting.
 
 ## 2. Make the package publishable
 
