@@ -4,6 +4,8 @@ A checklist for the first public release. Writing rules: [WRITING.md](WRITING.md
 
 Target: `1.0.0`.
 
+Releases after the first one run through CI: [RELEASE_PIPELINE.md](RELEASE_PIPELINE.md).
+
 ## 1. Decide
 
 Decided on 2026-12-17.
