@@ -1,0 +1,8 @@
+{
+  "name": "ritual",
+  "version": "1.0.0",
+  "description": "Write task contracts and run Ritual's checks on Dart and Flutter changes. Needs the ritual command installed.",
+  "author": { "name": "Ayotomide Babalola" },
+  "repository": "https://github.com/steach-dev/ritual",
+  "license": "MIT"
+}

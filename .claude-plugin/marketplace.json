@@ -1,0 +1,12 @@
+{
+  "name": "ritual",
+  "description": "Deterministic checks for AI agents on Dart and Flutter projects.",
+  "owner": { "name": "Ayotomide Babalola" },
+  "plugins": [
+    {
+      "name": "ritual",
+      "source": "./plugin",
+      "description": "Ritual's skills and MCP tools. Needs the ritual command installed."
+    }
+  ]
+}

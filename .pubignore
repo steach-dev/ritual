@@ -5,6 +5,8 @@ build/
 
 # Kept in the repository, left out of the package (doc/RELEASE.md).
 .claude/
+.claude-plugin/
+plugin/
 .github/
 AGENTS.md
 CLAUDE.md
