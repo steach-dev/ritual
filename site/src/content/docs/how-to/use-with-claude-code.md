@@ -19,6 +19,10 @@ In Claude Code:
 It adds Ritual's [MCP tools](/ritual/reference/mcp-tools/) and two skills: one writes a task
 contract with you, the other runs the checks before Claude calls a change done.
 
+In a project with `ritual.yaml`, the plugin also runs the checks when Claude finishes a turn that
+changed Dart files. If they block, Claude gets the report and repairs once; if they still block, you
+are told to run `ritual verify`.
+
 ## Or set up one project
 
 Run `ritual init` and answer yes to the Claude Code question. It writes

@@ -19,6 +19,8 @@ sidebar:
 | `ritual find <query>` | Searches project symbols by name. |
 | `ritual context "<goal>"` | Prints the context an agent stage gets for a goal. |
 | `ritual mcp` | Serves the [MCP tools](/ritual/reference/mcp-tools/) over stdio. |
+| `ritual hook session-start` | Run by the Claude Code plugin when a session starts; records the current commit. |
+| `ritual hook stop` | Run by the plugin when Claude finishes a turn; verifies the changes. |
 | `ritual help` | Lists commands. |
 
 ## Options
