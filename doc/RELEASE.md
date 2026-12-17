@@ -38,8 +38,8 @@ Decided on 2026-12-17.
       `ritual init`, `ritual verify` and one `ritual run`. Skills, the intake skill and the stage
       MCP servers are located at run time, so this can fail where a checkout works.
 - [x] CI running `./init.sh` on Linux and macOS.
-- [ ] Say which platforms are supported. Only macOS has been used. Windows is untried and probes
-      run through `sh`.
+- [x] Say which platforms are supported: macOS (used) and Linux (tested in CI). Windows is
+      untried and probes run through `sh`.
 - [x] `ritual doctor` reports missing tools (git, Claude Code, `dart_frog_cli`, `serverpod`,
       Docker), not only the SDK.
 
@@ -79,6 +79,8 @@ Format: [llmstxt.org](https://llmstxt.org/).
       commands with and without the file. Costs money: needs approval.
 
 ## 5. Back the claims
+
+Decided on 2026-12-17: 1.0.0 ships before the eval.
 
 - [ ] Finish feat-020 (eval) and record the keep/cut decisions. Until then, claim verification
       gates, not better results.

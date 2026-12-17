@@ -3,6 +3,10 @@ description: AI development harness for Dart and Flutter with deterministic veri
 version: 1.0.0
 repository: https://github.com/steach-dev/ritual
 
+platforms:
+  linux:
+  macos:
+
 environment:
   sdk: ^3.14.0
 
