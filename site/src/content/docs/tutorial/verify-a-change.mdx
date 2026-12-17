@@ -115,7 +115,7 @@ You need [Ritual installed](/get-started/install/) and git.
    ritual verify --task slugify
    ```
 
-   ```text
+   ```text ins=/\bpass(ed)?\b/ del=/\b(fail|FAILED|BLOCKED)\b/
    G4  analyze  pass
    G6  tests    pass
    G7  contract fail
@@ -152,7 +152,7 @@ does.
    ritual verify --task slugify
    ```
 
-   ```text
+   ```text ins=/\bpass(ed)?\b/ del=/\b(fail|FAILED|BLOCKED)\b/
    G6  tests    fail
 
    GATE tests FAILED (1 of 2 tests, affected tests)
@@ -185,7 +185,7 @@ The test found a real bug: the `!` at the end became a trailing hyphen.
    ritual verify --task slugify
    ```
 
-   ```text
+   ```text ins=/\bpass(ed)?\b/ del=/\b(fail|FAILED|BLOCKED)\b/
    G0  guard    pass
    G2  format   warn
    G4  analyze  pass

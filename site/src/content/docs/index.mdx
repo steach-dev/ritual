@@ -10,7 +10,7 @@ hero:
       link: /get-started/quickstart/
       icon: right-arrow
     - text: How it works
-      link: /explanation/how-ritual-works/
+      link: /get-started/how-ritual-works/
       variant: minimal
 ---
 
@@ -21,7 +21,7 @@ import { Card, CardGrid, LinkCard } from '@astrojs/starlight/components';
 The code analyzes clean and the tests pass. On a 360-pixel phone with text at 200%, the new row
 still runs off the screen:
 
-```text
+```text ins=/\bpass(ed)?\b/ del=/\b(fail|FAILED|BLOCKED)\b/
 $ ritual verify --task counter
 G0  guard    pass
 G4  analyze  pass

@@ -1,0 +1,55 @@
+---
+import Default from '@astrojs/starlight/components/PageTitle.astro';
+
+const { id, entry, editUrl } = Astro.locals.starlightRoute;
+const isDoc = entry.data.template !== 'splash' && id !== '404';
+const feedback = new URL('https://github.com/steach-dev/ritual/issues/new');
+feedback.searchParams.set('title', `Docs: ${entry.data.title}`);
+feedback.searchParams.set('body', `Page: ${new URL(Astro.url.pathname, Astro.site)}\n\n`);
+---
+
+<Default><slot /></Default>
+{isDoc && (
+  <div class="page-actions not-content">
+    <button type="button" data-markdown={`/${id}.md`}>Copy page as Markdown</button>
+    {editUrl && <a href={editUrl.href}>Edit on GitHub</a>}
+    <a href={feedback.href}>Report a problem</a>
+  </div>
+)}
+
+<script>
+  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-markdown]')) {
+    const label = button.textContent;
+    button.addEventListener('click', async () => {
+      try {
+        const response = await fetch(button.dataset.markdown!);
+        if (!response.ok) throw new Error(`${response.status}`);
+        await navigator.clipboard.writeText(await response.text());
+        button.textContent = 'Copied';
+      } catch {
+        button.textContent = 'Copy failed';
+      }
+      setTimeout(() => (button.textContent = label), 2000);
+    });
+  }
+</script>
+
+<style>
+  .page-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.25rem;
+    margin-top: 0.75rem;
+    font-size: var(--sl-text-xs);
+  }
+  button, a {
+    background: none;
+    border: 0;
+    padding: 0;
+    color: var(--sl-color-gray-3);
+    cursor: pointer;
+    font: inherit;
+    text-decoration: none;
+  }
+  button:hover, a:hover { color: var(--sl-color-white); }
+</style>

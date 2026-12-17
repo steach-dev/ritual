@@ -62,9 +62,9 @@ Not public: `.ritual/` run state, the index format, `lib/src/`.
 ```text
 PR ──▶ ci.yaml: ./init.sh + publish dry run
 merge to main ──▶ release.yaml: release-please opens or updates the release PR
+                  docs.yaml: deploy the site, if site/ changed
 merge release PR ──▶ tag vX.Y.Z + GitHub release
 tag push ──▶ publish.yaml: ./init.sh ──▶ approval ──▶ pub.dev
-                        docs.yaml: deploy the site
 ```
 
 | File | Trigger | Permissions |
@@ -72,7 +72,7 @@ tag push ──▶ publish.yaml: ./init.sh ──▶ approval ──▶ pub.dev
 | `.github/workflows/ci.yaml` (extend) | pull request, `main` | read |
 | `.github/workflows/release.yaml` | `main` | App token: contents, pull requests, issues |
 | `.github/workflows/publish.yaml` | tag `v[0-9]+.[0-9]+.[0-9]+` | `id-token: write` in the publish job only |
-| `.github/workflows/docs.yaml` | tag, manual dispatch | pages |
+| `.github/workflows/docs.yaml` | `main` (site changes), manual dispatch | pages |
 
 `publish.yaml` runs `./init.sh` first. The publish job depends on it and calls
 `dart-lang/setup-dart/.github/workflows/publish.yml@v1` with `environment: pub.dev`.
@@ -89,9 +89,8 @@ to review. A release script run by hand needs no token but depends on one machin
 **D2. A GitHub App token.** Short-lived and not tied to a person. A personal access token is
 quicker to set up but expires and carries one person's rights.
 
-**D3. Deploy docs on release, not on merge.** `main` can be ahead of pub.dev, and the site must
-describe what users can install. Manual dispatch covers urgent wording fixes. This replaces D2 in
-`doc/DOCS_SITE.md`.
+**D3. Deploy docs on merge.** A merged docs change should be readable at once. The cost: `main` can
+be ahead of pub.dev, so the site may describe something not yet released.
 
 **D4. Third-party actions are pinned to a commit SHA** in the two workflows that can publish or
 write to the repository. The pub.dev reusable workflow stays on `@v1`, as dart.dev documents it.

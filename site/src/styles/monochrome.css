@@ -218,3 +218,48 @@ header.header {
 .sl-link-button.minimal {
   border: 1px solid var(--sl-color-hairline);
 }
+
+/* Commands and their output look different: bash is labelled and copyable, text is output. */
+.expressive-code:has(pre[data-language='bash'])::before,
+.expressive-code:has(pre[data-language='text'])::before {
+  display: block;
+  margin-bottom: 0.25rem;
+  font-size: var(--sl-text-2xs);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--sl-color-gray-3);
+}
+
+.expressive-code:has(pre[data-language='bash'])::before {
+  content: 'Terminal';
+}
+
+.expressive-code:has(pre[data-language='text'])::before {
+  content: 'Output';
+}
+
+.expressive-code pre[data-language='text'] {
+  border-style: dashed;
+  background: transparent;
+}
+
+.expressive-code pre[data-language='text'] ~ .copy {
+  display: none;
+}
+
+/* Visible without hovering. */
+.expressive-code .copy button {
+  opacity: 1;
+}
+
+/* Keep `ritual task new <id> "<goal>"` on one line; wide tables scroll. */
+.sl-markdown-content table td:first-child code {
+  white-space: nowrap;
+}
+
+/* The one link outside the groups (Changelog) reads like a page link. */
+.sidebar-content > sl-sidebar-state-persist > ul > li > a,
+.sidebar-content ul.top-level > li > a {
+  font-size: var(--sl-text-sm);
+  font-weight: 400;
+}

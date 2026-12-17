@@ -108,7 +108,7 @@ More agent runners, browser checks for web apps, and the evaluation results.
 The documentation is at [ritual.steach.dev](https://ritual.steach.dev).
 
 Start with the [quickstart](https://ritual.steach.dev/get-started/quickstart/), the
-[tutorial](https://ritual.steach.dev/tutorial/verify-a-change/) or [how Ritual works](https://ritual.steach.dev/explanation/how-ritual-works/).
+[tutorial](https://ritual.steach.dev/tutorial/verify-a-change/) or [how Ritual works](https://ritual.steach.dev/get-started/how-ritual-works/).
 Stuck? See [troubleshooting](https://ritual.steach.dev/help/troubleshooting/).
 
 How to [set up a project](https://ritual.steach.dev/how-to/set-up-a-project/),

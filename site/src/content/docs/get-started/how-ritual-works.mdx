@@ -5,8 +5,14 @@ sidebar:
   order: 1
 ---
 
+import Diagram from '../../../components/Diagram.astro';
+
 Ritual takes a task from a written definition of done to a change you can review, and checks the
 change with your own toolchain on the way.
+
+## The lifecycle
+
+<Diagram name="lifecycle" />
 
 ## Four parts
 
@@ -26,11 +32,13 @@ decide whether the tests passed, whether a file is in scope, or when to stop ret
 
 ## Three ways to use it
 
-- **Checks only.** `ritual verify` on changes you or any tool made.
+- **Checks only.** [`ritual verify`](/tutorial/verify-a-change/) on changes you or any tool made.
 - **Your agent, Ritual's tools.** [`ritual mcp`](/how-to/use-with-claude-code/) gives an
   agent project search, context and the checks.
-- **Autonomous runs.** `ritual run` carries out a contract and stops when the gates pass or a
-  limit is reached.
+- **Autonomous runs.** [`ritual run`](/tutorial/hand-off-a-task/) carries out a contract and stops
+  when the gates pass or a limit is reached.
+
+Start with the [quickstart](/get-started/quickstart/): it needs no agent and costs nothing.
 
 ## What it is not
 

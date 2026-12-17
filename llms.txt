@@ -12,7 +12,7 @@ and `ritual verify` in your project. `ritual run` needs Claude Code and costs mo
 - [Install](https://raw.githubusercontent.com/steach-dev/ritual/main/site/src/content/docs/get-started/install.mdx)
 - [Tutorial: verify a change](https://raw.githubusercontent.com/steach-dev/ritual/main/site/src/content/docs/tutorial/verify-a-change.mdx)
 - [Tutorial: hand a task to the agent](https://raw.githubusercontent.com/steach-dev/ritual/main/site/src/content/docs/tutorial/hand-off-a-task.mdx): paid run
-- [How Ritual works](https://raw.githubusercontent.com/steach-dev/ritual/main/site/src/content/docs/explanation/how-ritual-works.md)
+- [How Ritual works](https://raw.githubusercontent.com/steach-dev/ritual/main/site/src/content/docs/get-started/how-ritual-works.mdx)
 
 ## How-to guides
 
@@ -21,7 +21,7 @@ and `ritual verify` in your project. `ritual run` needs Claude Code and costs mo
 - [Add probes](https://raw.githubusercontent.com/steach-dev/ritual/main/site/src/content/docs/how-to/add-probes.md)
 - [Review a run](https://raw.githubusercontent.com/steach-dev/ritual/main/site/src/content/docs/how-to/read-a-bundle.md)
 
-- [Use with Claude Code](https://raw.githubusercontent.com/steach-dev/ritual/main/site/src/content/docs/how-to/use-with-claude-code.md)
+- [Use with Claude Code](https://raw.githubusercontent.com/steach-dev/ritual/main/site/src/content/docs/how-to/use-with-claude-code.mdx)
 - [Run in CI](https://raw.githubusercontent.com/steach-dev/ritual/main/site/src/content/docs/how-to/run-in-ci.md)
 - [Enforce layer rules](https://raw.githubusercontent.com/steach-dev/ritual/main/site/src/content/docs/how-to/enforce-layer-rules.md)
 - [Use a design system](https://raw.githubusercontent.com/steach-dev/ritual/main/site/src/content/docs/how-to/use-a-design-system.md)
@@ -32,7 +32,7 @@ and `ritual verify` in your project. `ritual run` needs Claude Code and costs mo
 - [Commands](https://raw.githubusercontent.com/steach-dev/ritual/main/site/src/content/docs/reference/commands.md): options, exit codes and files
 - [ritual.yaml](https://raw.githubusercontent.com/steach-dev/ritual/main/site/src/content/docs/reference/ritual-yaml.md): project settings
 - [Task contract](https://raw.githubusercontent.com/steach-dev/ritual/main/site/src/content/docs/reference/contract.md): every key of contract.yaml
-- [Gates](https://raw.githubusercontent.com/steach-dev/ritual/main/site/src/content/docs/reference/gates.md): what each check fails on
+- [Gates](https://raw.githubusercontent.com/steach-dev/ritual/main/site/src/content/docs/reference/gates.mdx): what each check fails on
 - [MCP tools](https://raw.githubusercontent.com/steach-dev/ritual/main/site/src/content/docs/reference/mcp-tools.md): what `ritual mcp` serves
 
 - [Run bundle](https://raw.githubusercontent.com/steach-dev/ritual/main/site/src/content/docs/reference/bundle.md)
@@ -43,8 +43,8 @@ and `ritual verify` in your project. `ritual run` needs Claude Code and costs mo
 ## Explanation
 
 - [Contracts](https://raw.githubusercontent.com/steach-dev/ritual/main/site/src/content/docs/explanation/contracts.md)
-- [The run loop](https://raw.githubusercontent.com/steach-dev/ritual/main/site/src/content/docs/explanation/the-run-loop.md)
-- [Context and skills](https://raw.githubusercontent.com/steach-dev/ritual/main/site/src/content/docs/explanation/context-and-skills.md)
+- [The run loop](https://raw.githubusercontent.com/steach-dev/ritual/main/site/src/content/docs/explanation/the-run-loop.mdx)
+- [Context and skills](https://raw.githubusercontent.com/steach-dev/ritual/main/site/src/content/docs/explanation/context-and-skills.mdx)
 - [About the gates](https://raw.githubusercontent.com/steach-dev/ritual/main/site/src/content/docs/explanation/about-the-gates.md)
 - [About the human at both ends](https://raw.githubusercontent.com/steach-dev/ritual/main/site/src/content/docs/explanation/about-human-at-both-ends.md)
 

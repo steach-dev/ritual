@@ -5,13 +5,15 @@ sidebar:
   order: 5
 ---
 
+import Diagram from '../../../components/Diagram.astro';
+
 You need the [`ritual` command installed](/get-started/install/).
 
 ## Add the plugin
 
 In Claude Code:
 
-```text
+```bash
 /plugin marketplace add steach-dev/ritual
 /plugin install ritual@ritual
 ```
@@ -22,6 +24,8 @@ contract with you, the other runs the checks before Claude calls a change done.
 In a project with `ritual.yaml`, the plugin also runs the checks when Claude finishes a turn that
 changed Dart files. If they block, Claude gets the report and repairs once; if they still block, you
 are told to run `ritual verify`.
+
+<Diagram name="claudeHook" />
 
 ## Or set up one project
 
