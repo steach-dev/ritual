@@ -1,8 +1,8 @@
 import 'dart:io';
 
-import 'package:ritual/src/gates/analyze_gate.dart';
-import 'package:ritual/src/gates/gate.dart';
-import 'package:ritual/src/gates/test_gates.dart';
+import 'package:ritual_cli/src/gates/analyze_gate.dart';
+import 'package:ritual_cli/src/gates/gate.dart';
+import 'package:ritual_cli/src/gates/test_gates.dart';
 import 'package:test/test.dart';
 
 import 'helpers/fixtures.dart';

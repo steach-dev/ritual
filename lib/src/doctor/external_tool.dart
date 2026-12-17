@@ -1,8 +1,8 @@
 import 'dart:io';
 
 import 'package:path/path.dart' as pathlib;
-import 'package:ritual/src/detect/detect.dart';
-import 'package:ritual/src/gates/compose.dart';
+import 'package:ritual_cli/src/detect/detect.dart';
+import 'package:ritual_cli/src/gates/compose.dart';
 
 /// The programs Ritual starts, besides the project's own Dart and Flutter.
 enum ExternalTool {

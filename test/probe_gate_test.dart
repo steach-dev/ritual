@@ -3,11 +3,11 @@ library;
 
 import 'dart:io';
 
-import 'package:ritual/src/contract/contract.dart';
-import 'package:ritual/src/detect/detect.dart';
-import 'package:ritual/src/gates/analyze_gate.dart';
-import 'package:ritual/src/gates/gate.dart';
-import 'package:ritual/src/gates/probe_gate.dart';
+import 'package:ritual_cli/src/contract/contract.dart';
+import 'package:ritual_cli/src/detect/detect.dart';
+import 'package:ritual_cli/src/gates/analyze_gate.dart';
+import 'package:ritual_cli/src/gates/gate.dart';
+import 'package:ritual_cli/src/gates/probe_gate.dart';
 import 'package:test/test.dart';
 
 import 'helpers/fixtures.dart';

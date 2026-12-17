@@ -1,9 +1,9 @@
 import 'dart:io';
 
 import 'package:args/command_runner.dart';
-import 'package:ritual/src/commands/project_option.dart';
-import 'package:ritual/src/project.dart';
-import 'package:ritual/src/verify/verify.dart';
+import 'package:ritual_cli/src/commands/project_option.dart';
+import 'package:ritual_cli/src/project.dart';
+import 'package:ritual_cli/src/verify/verify.dart';
 
 /// `ritual verify`: run the gates on the current changes, print the gate table, exit 1 when a
 /// blocking gate failed.

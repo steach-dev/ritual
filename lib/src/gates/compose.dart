@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:path/path.dart' as pathlib;
-import 'package:ritual/src/gates/gate.dart';
+import 'package:ritual_cli/src/gates/gate.dart';
 
 const _composeFiles = [
   'docker-compose.yaml',

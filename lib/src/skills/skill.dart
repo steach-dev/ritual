@@ -3,10 +3,10 @@ import 'dart:isolate';
 
 import 'package:path/path.dart' as pathlib;
 import 'package:pub_semver/pub_semver.dart';
-import 'package:ritual/src/context/context_pack.dart';
-import 'package:ritual/src/detect/detect.dart';
-import 'package:ritual/src/runner/runner.dart';
-import 'package:ritual/src/yaml/yaml_doc.dart';
+import 'package:ritual_cli/src/context/context_pack.dart';
+import 'package:ritual_cli/src/detect/detect.dart';
+import 'package:ritual_cli/src/runner/runner.dart';
+import 'package:ritual_cli/src/yaml/yaml_doc.dart';
 import 'package:yaml/yaml.dart';
 
 /// When a skill loads: a resolved dependency (optionally within a version range), Flutter
@@ -164,7 +164,7 @@ AppliesWhen _appliesWhen(CheckedNode node) {
 /// `pub global activate`, not in an AOT-compiled binary; embed the files when Ritual ships one.
 Future<Directory> shippedSkillsDir() async {
   final uri = await Isolate.resolvePackageUri(
-    Uri.parse('package:ritual/skills/'),
+    Uri.parse('package:ritual_cli/skills/'),
   );
   return Directory.fromUri(uri!);
 }

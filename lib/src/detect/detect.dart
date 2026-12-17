@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:path/path.dart' as pathlib;
-import 'package:ritual/src/detect/traits.dart';
+import 'package:ritual_cli/src/detect/traits.dart';
 import 'package:yaml/yaml.dart';
 
 export 'traits.dart' show AppPlatform, ProjectTrait;

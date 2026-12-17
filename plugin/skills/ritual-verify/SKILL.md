@@ -17,5 +17,5 @@ Do not report a Dart or Flutter change as done until the checks have run.
    any warnings from `reuse` or `style`.
 
 Without the `ritual_verify` tool, run `ritual verify` in the project folder. If the `ritual`
-command is missing, tell the user to install Dart, run `dart pub global activate ritual` and
+command is missing, tell the user to install Dart, run `dart pub global activate ritual_cli` and
 restart Claude Code. Do not claim the checks ran.

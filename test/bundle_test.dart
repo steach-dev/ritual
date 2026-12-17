@@ -1,12 +1,12 @@
 import 'dart:io';
 
-import 'package:ritual/src/contract/contract.dart';
-import 'package:ritual/src/gates/gate.dart';
-import 'package:ritual/src/gates/test_gates.dart';
-import 'package:ritual/src/run/bundle.dart';
-import 'package:ritual/src/run/run_state.dart';
-import 'package:ritual/src/runner/review.dart';
-import 'package:ritual/src/runner/runner.dart';
+import 'package:ritual_cli/src/contract/contract.dart';
+import 'package:ritual_cli/src/gates/gate.dart';
+import 'package:ritual_cli/src/gates/test_gates.dart';
+import 'package:ritual_cli/src/run/bundle.dart';
+import 'package:ritual_cli/src/run/run_state.dart';
+import 'package:ritual_cli/src/runner/review.dart';
+import 'package:ritual_cli/src/runner/runner.dart';
 import 'package:test/test.dart';
 
 import 'helpers/golden.dart';

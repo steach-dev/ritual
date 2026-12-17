@@ -1,5 +1,5 @@
-import 'package:ritual/src/gates/gate.dart';
-import 'package:ritual/src/layers/layer_check.dart';
+import 'package:ritual_cli/src/gates/gate.dart';
+import 'package:ritual_cli/src/layers/layer_check.dart';
 
 /// G5: no changed file may import a layer its own layer doesn't list in `may_import`.
 ///

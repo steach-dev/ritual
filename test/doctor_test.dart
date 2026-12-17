@@ -1,9 +1,9 @@
 import 'dart:io';
 
 import 'package:args/command_runner.dart';
-import 'package:ritual/src/commands/doctor.dart';
-import 'package:ritual/src/doctor/doctor.dart';
-import 'package:ritual/src/toolchain/toolchain.dart';
+import 'package:ritual_cli/src/commands/doctor.dart';
+import 'package:ritual_cli/src/doctor/doctor.dart';
+import 'package:ritual_cli/src/toolchain/toolchain.dart';
 import 'package:test/test.dart';
 
 import 'helpers/fixtures.dart';

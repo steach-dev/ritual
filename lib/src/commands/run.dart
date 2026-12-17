@@ -2,13 +2,13 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:args/command_runner.dart';
-import 'package:ritual/src/commands/project_option.dart';
-import 'package:ritual/src/project.dart';
-import 'package:ritual/src/run/bundle.dart';
-import 'package:ritual/src/run/orchestrator.dart';
-import 'package:ritual/src/run/run_state.dart';
-import 'package:ritual/src/runner/claude_code_runner.dart';
-import 'package:ritual/src/runner/runner.dart';
+import 'package:ritual_cli/src/commands/project_option.dart';
+import 'package:ritual_cli/src/project.dart';
+import 'package:ritual_cli/src/run/bundle.dart';
+import 'package:ritual_cli/src/run/orchestrator.dart';
+import 'package:ritual_cli/src/run/run_state.dart';
+import 'package:ritual_cli/src/runner/claude_code_runner.dart';
+import 'package:ritual_cli/src/runner/runner.dart';
 
 const _abortedExitCode = 130; // 128 + SIGINT
 

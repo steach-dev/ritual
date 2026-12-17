@@ -3,11 +3,11 @@
 // that fails this measures nothing. The reference must also keep the repo's own tests green. Run: dart run eval/check.dart [task-id ...]
 import 'dart:io';
 
-import 'package:ritual/src/contract/contract_check.dart';
-import 'package:ritual/src/detect/detect.dart';
-import 'package:ritual/src/gates/test_gates.dart';
-import 'package:ritual/src/project.dart';
-import 'package:ritual/src/toolchain/toolchain.dart';
+import 'package:ritual_cli/src/contract/contract_check.dart';
+import 'package:ritual_cli/src/detect/detect.dart';
+import 'package:ritual_cli/src/gates/test_gates.dart';
+import 'package:ritual_cli/src/project.dart';
+import 'package:ritual_cli/src/toolchain/toolchain.dart';
 
 import 'src/eval_task.dart';
 import 'src/score.dart';

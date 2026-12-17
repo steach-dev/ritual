@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:ritual/src/version.dart';
+import 'package:ritual_cli/src/version.dart';
 import 'package:test/test.dart';
 import 'package:yaml/yaml.dart';
 

@@ -1,12 +1,12 @@
 import 'dart:io';
 
 import 'package:path/path.dart' as pathlib;
-import 'package:ritual/src/cli.dart';
-import 'package:ritual/src/config/config.dart';
-import 'package:ritual/src/detect/detect.dart';
-import 'package:ritual/src/index/file_parser.dart';
-import 'package:ritual/src/index/index_model.dart';
-import 'package:ritual/src/index/project_index.dart';
+import 'package:ritual_cli/src/cli.dart';
+import 'package:ritual_cli/src/config/config.dart';
+import 'package:ritual_cli/src/detect/detect.dart';
+import 'package:ritual_cli/src/index/file_parser.dart';
+import 'package:ritual_cli/src/index/index_model.dart';
+import 'package:ritual_cli/src/index/project_index.dart';
 import 'package:test/test.dart';
 
 import 'helpers/fixtures.dart';

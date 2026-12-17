@@ -1,8 +1,8 @@
 import 'dart:io';
 
-import 'package:ritual/src/detect/detect.dart';
-import 'package:ritual/src/doctor/external_tool.dart';
-import 'package:ritual/src/toolchain/toolchain.dart';
+import 'package:ritual_cli/src/detect/detect.dart';
+import 'package:ritual_cli/src/doctor/external_tool.dart';
+import 'package:ritual_cli/src/toolchain/toolchain.dart';
 
 /// A project checked against the toolchain that would build it.
 class DoctorReport {

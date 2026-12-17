@@ -2,7 +2,7 @@
 
 ## 1.0.0
 
-First public release.
+First public release, on pub.dev as `ritual_cli`; the command is `ritual`.
 
 - `ritual init`: detects the project and writes `ritual.yaml`.
 - `ritual verify`: deterministic gates for code generation, format, fix, analysis, layers, tests,

@@ -1,8 +1,8 @@
 import 'dart:io';
 
-import 'package:ritual/src/detect/detect.dart';
-import 'package:ritual/src/runner/runner.dart';
-import 'package:ritual/src/skills/skill.dart';
+import 'package:ritual_cli/src/detect/detect.dart';
+import 'package:ritual_cli/src/runner/runner.dart';
+import 'package:ritual_cli/src/skills/skill.dart';
 import 'package:test/test.dart';
 
 import 'helpers/fixtures.dart';

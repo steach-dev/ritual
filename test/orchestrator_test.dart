@@ -5,11 +5,11 @@ library;
 import 'dart:io';
 
 import 'package:args/command_runner.dart';
-import 'package:ritual/src/commands/run.dart';
-import 'package:ritual/src/run/orchestrator.dart';
-import 'package:ritual/src/run/run_state.dart';
-import 'package:ritual/src/runner/fake_runner.dart';
-import 'package:ritual/src/runner/runner.dart';
+import 'package:ritual_cli/src/commands/run.dart';
+import 'package:ritual_cli/src/run/orchestrator.dart';
+import 'package:ritual_cli/src/run/run_state.dart';
+import 'package:ritual_cli/src/runner/fake_runner.dart';
+import 'package:ritual_cli/src/runner/runner.dart';
 import 'package:test/test.dart';
 
 import 'helpers/fixtures.dart';

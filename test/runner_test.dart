@@ -1,11 +1,11 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:ritual/src/runner/claude_code_runner.dart';
-import 'package:ritual/src/runner/fake_runner.dart';
-import 'package:ritual/src/runner/plan.dart';
-import 'package:ritual/src/runner/review.dart';
-import 'package:ritual/src/runner/runner.dart';
+import 'package:ritual_cli/src/runner/claude_code_runner.dart';
+import 'package:ritual_cli/src/runner/fake_runner.dart';
+import 'package:ritual_cli/src/runner/plan.dart';
+import 'package:ritual_cli/src/runner/review.dart';
+import 'package:ritual_cli/src/runner/runner.dart';
 import 'package:test/test.dart';
 
 import 'helpers/golden.dart';

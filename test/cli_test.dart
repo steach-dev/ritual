@@ -1,4 +1,4 @@
-import 'package:ritual/src/cli.dart';
+import 'package:ritual_cli/src/cli.dart';
 import 'package:test/test.dart';
 
 void main() {

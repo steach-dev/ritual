@@ -3,10 +3,10 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:path/path.dart' as pathlib;
-import 'package:ritual/src/contract/contract.dart';
-import 'package:ritual/src/detect/detect.dart';
-import 'package:ritual/src/gates/compose.dart';
-import 'package:ritual/src/gates/gate.dart';
+import 'package:ritual_cli/src/contract/contract.dart';
+import 'package:ritual_cli/src/detect/detect.dart';
+import 'package:ritual_cli/src/gates/compose.dart';
+import 'package:ritual_cli/src/gates/gate.dart';
 
 /// Why a probe failed, with its fingerprint code.
 enum ProbeIssue {

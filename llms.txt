@@ -3,7 +3,7 @@
 > A Dart CLI and MCP server that runs AI coding agents on Dart and Flutter tasks behind
 > deterministic checks. You agree what done means first and review the evidence at the end.
 
-Install with `dart pub global activate ritual`, then run `ritual init`
+Install with `dart pub global activate ritual_cli`, then run `ritual init`
 and `ritual verify` in your project. `ritual run` needs Claude Code and costs money.
 
 ## Start

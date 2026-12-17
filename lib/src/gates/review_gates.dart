@@ -4,12 +4,12 @@ import 'package:analyzer/dart/analysis/utilities.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:glob/glob.dart';
-import 'package:ritual/src/design/design_system.dart';
-import 'package:ritual/src/detect/detect.dart';
-import 'package:ritual/src/gates/changes.dart';
-import 'package:ritual/src/gates/gate.dart';
-import 'package:ritual/src/index/index_model.dart';
-import 'package:ritual/src/index/project_index.dart';
+import 'package:ritual_cli/src/design/design_system.dart';
+import 'package:ritual_cli/src/detect/detect.dart';
+import 'package:ritual_cli/src/gates/changes.dart';
+import 'package:ritual_cli/src/gates/gate.dart';
+import 'package:ritual_cli/src/index/index_model.dart';
+import 'package:ritual_cli/src/index/project_index.dart';
 
 /// Kinds of new declaration G10 compares against existing code.
 const _reusable = {

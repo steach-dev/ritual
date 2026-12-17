@@ -4,7 +4,7 @@ library;
 import 'dart:io';
 
 import 'package:path/path.dart' as pathlib;
-import 'package:ritual/src/project.dart';
+import 'package:ritual_cli/src/project.dart';
 import 'package:test/test.dart';
 
 import 'helpers/temp_dir.dart';

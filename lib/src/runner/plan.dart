@@ -1,7 +1,7 @@
 import 'dart:io';
 
-import 'package:ritual/src/contract/contract.dart';
-import 'package:ritual/src/runner/runner.dart';
+import 'package:ritual_cli/src/contract/contract.dart';
+import 'package:ritual_cli/src/runner/runner.dart';
 
 /// A symbol the plan reuses instead of writing anew.
 typedef PlanReuse = ({String symbol, String file});

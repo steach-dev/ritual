@@ -1,17 +1,17 @@
 import 'dart:io';
 
 import 'package:path/path.dart' as pathlib;
-import 'package:ritual/src/context/context_pack.dart';
-import 'package:ritual/src/contract/contract.dart';
-import 'package:ritual/src/gates/gate.dart';
-import 'package:ritual/src/project.dart';
-import 'package:ritual/src/run/orchestrator.dart';
-import 'package:ritual/src/run/run_state.dart';
-import 'package:ritual/src/run/stage_prompts.dart';
-import 'package:ritual/src/runner/runner.dart';
-import 'package:ritual/src/skills/skill.dart';
-import 'package:ritual/src/toolchain/toolchain.dart';
-import 'package:ritual/src/verify/verify.dart';
+import 'package:ritual_cli/src/context/context_pack.dart';
+import 'package:ritual_cli/src/contract/contract.dart';
+import 'package:ritual_cli/src/gates/gate.dart';
+import 'package:ritual_cli/src/project.dart';
+import 'package:ritual_cli/src/run/orchestrator.dart';
+import 'package:ritual_cli/src/run/run_state.dart';
+import 'package:ritual_cli/src/run/stage_prompts.dart';
+import 'package:ritual_cli/src/runner/runner.dart';
+import 'package:ritual_cli/src/skills/skill.dart';
+import 'package:ritual_cli/src/toolchain/toolchain.dart';
+import 'package:ritual_cli/src/verify/verify.dart';
 
 import 'eval_task.dart';
 

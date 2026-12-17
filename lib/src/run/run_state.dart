@@ -2,10 +2,10 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:path/path.dart' as pathlib;
-import 'package:ritual/src/gates/gate.dart';
-import 'package:ritual/src/gates/test_gates.dart';
-import 'package:ritual/src/runner/review.dart';
-import 'package:ritual/src/runner/runner.dart';
+import 'package:ritual_cli/src/gates/gate.dart';
+import 'package:ritual_cli/src/gates/test_gates.dart';
+import 'package:ritual_cli/src/runner/review.dart';
+import 'package:ritual_cli/src/runner/runner.dart';
 
 /// Where a run is (ARCHITECTURE §4.3); a resumed run continues from here.
 enum RunStep { plan, implement, gates, review, repair, finish, done }

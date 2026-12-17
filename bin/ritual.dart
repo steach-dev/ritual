@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:args/command_runner.dart';
-import 'package:ritual/src/cli.dart';
+import 'package:ritual_cli/src/cli.dart';
 
 Future<void> main(List<String> args) async {
   try {

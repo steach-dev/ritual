@@ -1,5 +1,5 @@
 import 'package:dart_mcp/client.dart';
-import 'package:ritual/src/gates/live_launcher.dart';
+import 'package:ritual_cli/src/gates/live_launcher.dart';
 import 'package:test/test.dart';
 
 /// The shape a real `get_runtime_errors` reply has, cut down.

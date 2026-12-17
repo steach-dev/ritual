@@ -1,12 +1,12 @@
 @Tags(['slow'])
 library;
 
-import 'package:ritual/src/config/config.dart';
-import 'package:ritual/src/contract/criterion.dart';
-import 'package:ritual/src/gates/analyze_gate.dart';
-import 'package:ritual/src/gates/gate.dart';
-import 'package:ritual/src/gates/layers_gate.dart';
-import 'package:ritual/src/gates/test_gates.dart';
+import 'package:ritual_cli/src/config/config.dart';
+import 'package:ritual_cli/src/contract/criterion.dart';
+import 'package:ritual_cli/src/gates/analyze_gate.dart';
+import 'package:ritual_cli/src/gates/gate.dart';
+import 'package:ritual_cli/src/gates/layers_gate.dart';
+import 'package:ritual_cli/src/gates/test_gates.dart';
 import 'package:test/test.dart';
 
 import 'helpers/fixtures.dart';

@@ -3,9 +3,9 @@ import 'dart:io';
 
 import 'package:path/path.dart' as pathlib;
 
-import 'package:ritual/src/detect/detect.dart';
-import 'package:ritual/src/index/file_parser.dart';
-import 'package:ritual/src/index/index_model.dart';
+import 'package:ritual_cli/src/detect/detect.dart';
+import 'package:ritual_cli/src/index/file_parser.dart';
+import 'package:ritual_cli/src/index/index_model.dart';
 
 /// Flutter and hooks/riverpod widget bases; project classes extending these (transitively)
 /// are widgets.

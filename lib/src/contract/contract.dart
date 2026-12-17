@@ -1,9 +1,9 @@
 import 'dart:io';
 
 import 'package:path/path.dart' as pathlib;
-import 'package:ritual/src/contract/criterion.dart';
-import 'package:ritual/src/gates/gate.dart';
-import 'package:ritual/src/yaml/yaml_doc.dart';
+import 'package:ritual_cli/src/contract/criterion.dart';
+import 'package:ritual_cli/src/gates/gate.dart';
+import 'package:ritual_cli/src/yaml/yaml_doc.dart';
 import 'package:yaml/yaml.dart';
 
 enum TaskKind { feature, fix }

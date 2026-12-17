@@ -1,12 +1,12 @@
 import 'dart:io';
 
-import 'package:ritual/src/config/config.dart';
-import 'package:ritual/src/contract/criterion.dart';
-import 'package:ritual/src/gates/analyze_gate.dart';
-import 'package:ritual/src/gates/changes.dart';
-import 'package:ritual/src/index/file_parser.dart';
-import 'package:ritual/src/index/project_index.dart';
-import 'package:ritual/src/toolchain/toolchain.dart';
+import 'package:ritual_cli/src/config/config.dart';
+import 'package:ritual_cli/src/contract/criterion.dart';
+import 'package:ritual_cli/src/gates/analyze_gate.dart';
+import 'package:ritual_cli/src/gates/changes.dart';
+import 'package:ritual_cli/src/index/file_parser.dart';
+import 'package:ritual_cli/src/index/project_index.dart';
+import 'package:ritual_cli/src/toolchain/toolchain.dart';
 
 /// The gates implemented so far, in run order (ARCHITECTURE §3.8). A blocking failure
 /// skips every later gate; non-blocking gates auto-fix and report what they changed.

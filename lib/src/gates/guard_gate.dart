@@ -2,8 +2,8 @@ import 'dart:io';
 
 import 'package:glob/glob.dart';
 import 'package:path/path.dart' as pathlib;
-import 'package:ritual/src/gates/changes.dart';
-import 'package:ritual/src/gates/gate.dart';
+import 'package:ritual_cli/src/gates/changes.dart';
+import 'package:ritual_cli/src/gates/gate.dart';
 import 'package:yaml/yaml.dart';
 
 /// What G0 refuses, with the code that enters the failure fingerprint.
