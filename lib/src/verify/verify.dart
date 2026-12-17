@@ -10,6 +10,8 @@ import 'package:ritual/src/gates/codegen_gate.dart';
 import 'package:ritual/src/gates/gate.dart';
 import 'package:ritual/src/gates/guard_gate.dart';
 import 'package:ritual/src/gates/layers_gate.dart';
+import 'package:ritual/src/gates/live_gate.dart';
+import 'package:ritual/src/gates/live_launcher.dart';
 import 'package:ritual/src/gates/probe_gate.dart';
 import 'package:ritual/src/gates/review_gates.dart';
 import 'package:ritual/src/gates/rewrite_gates.dart';
@@ -152,6 +154,7 @@ List<Gate> _gates(
     ),
     ReuseGate(catalog),
     StyleGate(project.profile, catalog),
+    LiveGate(project.profile, contract?.uiTargets ?? const [], launchLiveApp),
   ];
   final chosen = contract?.gates;
   return chosen == null

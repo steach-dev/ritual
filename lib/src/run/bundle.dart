@@ -37,8 +37,9 @@ File writeBundle(
   Directory root,
   RunState state,
   Contract contract,
-  BundleChange change,
-) {
+  BundleChange change, {
+  File? screenshot,
+}) {
   final folder = bundleDir(root, state)..createSync(recursive: true);
   void write(String name, String content) =>
       File(pathlib.join(folder.path, name)).writeAsStringSync(content);
@@ -51,6 +52,13 @@ File writeBundle(
   }
   final bundle = File(pathlib.join(folder.path, 'bundle.md'))
     ..writeAsStringSync(bundleMarkdown(state, contract, change.stat));
+  if (screenshot != null && screenshot.existsSync()) {
+    screenshot.copySync(pathlib.join(folder.path, 'live.png'));
+    bundle.writeAsStringSync(
+      '\n## Screenshot\n\n![Running app](live.png)\n',
+      mode: FileMode.append,
+    );
+  }
   return bundle;
 }
 

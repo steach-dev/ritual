@@ -1,10 +1,12 @@
 import 'dart:io';
 
+import 'package:path/path.dart' as pathlib;
 import 'package:ritual/src/config/config.dart';
 import 'package:ritual/src/context/context_pack.dart';
 import 'package:ritual/src/contract/contract.dart';
 import 'package:ritual/src/gates/analyze_gate.dart';
 import 'package:ritual/src/gates/gate.dart';
+import 'package:ritual/src/gates/live_gate.dart';
 import 'package:ritual/src/gates/test_gates.dart';
 import 'package:ritual/src/project.dart';
 import 'package:ritual/src/run/bundle.dart';
@@ -86,7 +88,7 @@ class Orchestrator {
     writeBundle(root, state, contract, (
       stat: await diffStat(worktree, state.base),
       patch: await diffAgainst(worktree, state.base, limit: 1 << 30),
-    ));
+    ), screenshot: File(pathlib.join(worktree.path, liveScreenshotPath)));
     return state;
   }
 }
