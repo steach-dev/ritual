@@ -3,8 +3,6 @@
 Ritual runs a coding agent on your Dart or Flutter project and refuses to call the task done until
 your own toolchain agrees.
 
-![An agent says “done”. Ritual’s checks find the screen 302 pixels too wide and send it back. You review only after every check passes.](docs/images/how-ritual-works.png)
-
 Here it is checking a change to a counter screen. The code analyzes clean and the tests pass:
 
 ```text
@@ -23,6 +21,10 @@ BLOCKED: fix the failing gates.
 On a 360-pixel phone with text at 200%, the new row runs 302 pixels off the screen. Ritual reran
 the widget test at that size and found it. During an autonomous run, that message goes back to the
 agent, which has to fix the row before the run can finish.
+
+## How it works
+
+![An agent says “done”. Ritual’s checks find the screen 302 pixels too wide and send it back. You review only after every check passes.](docs/images/how-ritual-works.png)
 
 ## What you get
 
