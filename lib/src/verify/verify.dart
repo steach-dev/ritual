@@ -7,6 +7,7 @@ import 'package:ritual/src/design/design_system.dart';
 import 'package:ritual/src/gates/analyze_gate.dart';
 import 'package:ritual/src/gates/changes.dart';
 import 'package:ritual/src/gates/codegen_gate.dart';
+import 'package:ritual/src/gates/compose.dart';
 import 'package:ritual/src/gates/gate.dart';
 import 'package:ritual/src/gates/guard_gate.dart';
 import 'package:ritual/src/gates/layers_gate.dart';
@@ -139,7 +140,10 @@ List<Gate> _gates(
     const FixGate(),
     const AnalyzeGate(),
     const LayersGate(),
-    TestsGate(TestRunner.of(project.profile), report),
+    if (project.profile.usesServerpod)
+      ComposeGate(TestsGate(TestRunner.of(project.profile), report))
+    else
+      TestsGate(TestRunner.of(project.profile), report),
     ContractGate(contract?.acceptance ?? const [], report),
     SweepGate(
       project.profile,

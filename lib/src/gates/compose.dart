@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:path/path.dart' as pathlib;
+import 'package:ritual/src/gates/gate.dart';
 
 const _composeFiles = [
   'docker-compose.yaml',
@@ -45,5 +46,33 @@ Future<String?> withCompose(
     return null;
   } finally {
     if (!wasUp) await compose(['down']);
+  }
+}
+
+/// Runs [gate] with the compose services up: a Serverpod project's tests need its database.
+class ComposeGate implements Gate {
+  const ComposeGate(this.gate, {this.docker = const ['docker']});
+
+  final Gate gate;
+  final List<String> docker;
+
+  @override
+  GateId get id => gate.id;
+
+  @override
+  Future<GateResult> run(GateContext context) async {
+    late GateResult result;
+    final failure = await withCompose(
+      context.root,
+      () async => result = await gate.run(context),
+      docker: docker,
+    );
+    if (failure == null) return result;
+    return GateResult(
+      id,
+      Verdict.fail,
+      detail: 'GATE ${id.name} FAILED: $failure',
+      failures: [(gate: id, file: 'compose', code: 'services_not_started')],
+    );
   }
 }

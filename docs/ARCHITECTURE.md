@@ -325,7 +325,7 @@ Built (feat-023): Shelf start = `dart run bin/server.dart` (else the first `bin/
 
 Built (feat-025): Jaspr server mode only. G9 runs `dart run lib/main.server.dart` (else the first `lib/*.dart` calling `Jaspr.initializeApp(`), so `jaspr_cli` is not needed; static and client modes are not served.
 
-Built (feat-024, partial): G1 runs `serverpod generate` on `*.spy.yaml` or `*_endpoint.dart` changes and fails when a table model changes without a new migration. G9 runs `docker compose up --detach --wait`, starts `dart bin/main.dart --apply-migrations` with `SERVERPOD_API_SERVER_PORT`, and runs `down` (volumes kept) only if it started the services. Not yet: services for G6 tests, multi-package task scope, a fixture.
+Built (feat-024, partial): G1 runs `serverpod generate` on `*.spy.yaml` or `*_endpoint.dart` changes and fails when a table model changes without a new migration. G9 runs `docker compose up --detach --wait`, starts `dart bin/main.dart --apply-migrations` with `SERVERPOD_API_SERVER_PORT`, and runs `down` (volumes kept) only if it started the services. G6 runs inside the same compose lifecycle. Not yet: multi-package task scope, a fixture.
 
 Server lifecycle in G9 (shared by all frameworks): pick a free port → start the process with `PORT` set
 → poll a health path or the first probe path until it answers (timeout 60 s) → run probes → SIGTERM,
