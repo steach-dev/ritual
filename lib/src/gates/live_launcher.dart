@@ -66,15 +66,14 @@ Future<LiveRun> _observe(ServerConnection server, Directory root) async {
   }
   final app = launched.structuredContent!;
   try {
+    await call('dtd', {'command': 'connect', 'uri': app['dtdUri']});
     await Future<void>.delayed(_settle);
-    final target = {'appUri': app['dtdUri']};
+    final target = {'appUri': app['appUri']};
     final errors = await call('get_runtime_errors', target);
-    final shot = await call('vm_service', {
-      'command': 'callMethod',
-      'method': '_flutter.screenshot',
-      ...target,
-    });
-    return (errors: _errors(errors), screenshot: _png(shot));
+    return (
+      errors: _errors(errors),
+      screenshot: await _screenshot(call, target),
+    );
   } finally {
     await call('stop_app', {'pid': app['pid']});
   }
@@ -85,15 +84,55 @@ String _text(CallToolResult result) => [
     if (content.isText) (content as TextContent).text,
 ].join('\n');
 
-List<String> _errors(CallToolResult result) {
-  final text = _text(result);
-  return text.startsWith('No runtime errors') ? const [] : [text];
-}
+/// The message of one error block in a `get_runtime_errors` reply.
+final _summary = RegExp(r'\{description: ([^\n]*?), type: ErrorSummary');
 
-List<int>? _png(CallToolResult result) {
-  if (result.isError ?? false) return null;
-  return switch (jsonDecode(_text(result))) {
-    {'screenshot': final String encoded} => base64Decode(encoded),
-    _ => null,
-  };
+/// The reply is a header ("Found 1 error:") followed by one block per error.
+List<String> _errors(CallToolResult result) => (result.isError ?? false)
+    ? [_text(result)]
+    : [
+        for (final content in result.content.skip(1))
+          if (content.isText)
+            _summary.firstMatch((content as TextContent).text)?.group(1) ??
+                content.text,
+      ];
+
+typedef _Call = Future<CallToolResult> Function(String, Map<String, Object?>);
+
+/// A PNG of the root widget, through the widget inspector: `_flutter.screenshot` cannot capture
+/// on macOS. Null when the app can't be captured.
+Future<List<int>?> _screenshot(_Call call, Map<String, Object?> target) async {
+  Future<Object?> vm(
+    String method, [
+    String? isolate,
+    Map<String, Object?>? arguments,
+  ]) async {
+    final reply = await call('vm_service', {
+      'command': 'callMethod',
+      'method': method,
+      'isolateId': ?isolate,
+      'arguments': ?arguments,
+      ...target,
+    });
+    return (reply.isError ?? false) ? null : jsonDecode(_text(reply));
+  }
+
+  if (await vm('getVM') case {
+    'isolates': [{'id': final String isolate}, ...],
+  }) {
+    final root = await vm('ext.flutter.inspector.getRootWidget', isolate, {
+      'objectGroup': 'ritual',
+    });
+    if (root case {'result': {'valueId': final String widget}}) {
+      final shot = await vm('ext.flutter.inspector.screenshot', isolate, {
+        'id': widget,
+        'width': '800',
+        'height': '600',
+      });
+      if (shot case {'result': final String encoded}) {
+        return base64Decode(encoded);
+      }
+    }
+  }
+  return null;
 }
