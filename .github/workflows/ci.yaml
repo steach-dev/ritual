@@ -20,4 +20,6 @@ jobs:
           channel: stable
           cache: true
       - run: git config --global user.name CI && git config --global user.email ci@localhost
+      # The Dart Frog fixture tests run its CLI.
+      - run: dart pub global activate dart_frog_cli && echo "$HOME/.pub-cache/bin" >> "$GITHUB_PATH"
       - run: ./init.sh

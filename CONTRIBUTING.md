@@ -7,10 +7,11 @@ Bugs and ideas go in GitHub Issues. Security problems go through [SECURITY.md](S
 You need git, Dart 3.14 or later and Flutter.
 
 ```bash
+dart pub global activate dart_frog_cli
 ./init.sh
 ```
 
-It gets packages, then checks format, analysis, metric limits and tests. It must pass before
+It gets packages for Ritual and its fixtures, then checks format, analysis, metric limits and tests. It must pass before
 a pull request.
 
 ## Change the code

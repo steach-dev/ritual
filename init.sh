@@ -10,6 +10,11 @@ done
 
 if [ -f pubspec.yaml ]; then
   dart pub get
+  # Unresolved fixtures are formatted with the newest style, and their tests resolve offline.
+  for spec in fixtures/*/pubspec.yaml; do
+    fixture=${spec%/pubspec.yaml}
+    [ -f "$fixture/.dart_tool/package_config.json" ] || (cd "$fixture" && flutter pub get)
+  done
   dart format --output=none --set-exit-if-changed .
   dart analyze --fatal-infos
   # /dart-review metric limits (complexity, params, nesting, function length) from analysis_options.yaml.
