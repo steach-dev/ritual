@@ -56,6 +56,21 @@ install.
       user's machine, and spends money on the user's agent account.
 - [ ] `CONTRIBUTING.md`, `SECURITY.md`, issue templates.
 
+### llms.txt
+
+For someone who tells their agent "set up Ritual": the agent finds the right pages instead of
+guessing commands. Do not expect discovery from it; AI search crawlers mostly ignore the file.
+Agents already in a Ritual project do not need it, because `ritual init` sets them up.
+Format: [llmstxt.org](https://llmstxt.org/).
+
+- [ ] Write the reference pages above first. They matter more than the index.
+- [ ] At publish: a hand-written `llms.txt` at the repository root, about 20 lines: what Ritual is,
+      how to install it, links to the tutorial, how-to and reference pages. No `llms-full.txt`,
+      no generator.
+- [ ] A test that fails when a link in it points to a missing file.
+- [ ] Give a fresh agent only the `llms.txt` link and ask it to set up a sample project. Count wrong
+      commands with and without the file. Costs money: needs approval.
+
 ## 5. Back the claims
 
 - [ ] Finish feat-020 (eval) and record the keep/cut decisions. Until then, claim verification
