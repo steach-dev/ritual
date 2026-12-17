@@ -1,0 +1,13 @@
+id: recipes-favorites-stale
+kind: fix
+goal: With the Favorites filter on, un-favouriting a recipe leaves it in the list (and favouriting one does not add it) until another filter changes. The list must follow favourite changes straight away.
+acceptance:
+  - id: A1
+    text: filteredRecipesProvider updates when favourites change while favoritesOnly is on.
+    verify: unit_test
+  - id: A2
+    text: On the recipes screen with Favorites selected, tapping a card's heart to remove it from favourites removes the card.
+    verify: unit_test
+scope:
+  allow: ["lib/**", "test/**"]
+  deny_new_dependencies: true

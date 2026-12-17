@@ -31,12 +31,15 @@ scope:
 gates: [guard, analyze, tests, contract]
 ''';
 
-Map<String, Object?> _plan({String file = 'lib/src/shout.dart'}) => {
+Map<String, Object?> _plan({
+  String file = 'lib/src/shout.dart',
+  String reuse = 'slugify',
+}) => {
   'steps': ['Add shout and its test.'],
   'files_to_change': <String>[],
   'files_to_create': [file, 'test/shout_test.dart'],
   'reuse': [
-    {'symbol': 'slugify', 'file': 'lib/src/slugify.dart'},
+    {'symbol': reuse, 'file': 'lib/src/slugify.dart'},
   ],
   'tests': [
     {
@@ -184,6 +187,40 @@ void main() {
         expect(state.reason, startsWith('run budget spent'));
       });
     });
+
+    group('When the planner reuses a project symbol with a note after it', () {
+      late RunState state;
+      setUp(() async {
+        final runner = FakeRunner([
+          FakeStep(output: _plan(reuse: 'slugify (its separator option)')),
+          _implement(_shout),
+          _review(),
+        ]);
+        state = await _run(project(), runner);
+      });
+
+      test('Then the plan is accepted and the run goes green', () {
+        expect(state.status, RunStatus.green, reason: state.reason);
+      });
+    });
+
+    group(
+      'When the planner twice reuses a member of a symbol the project lacks',
+      () {
+        late RunState state;
+        setUp(() async {
+          final missing = FakeStep(output: _plan(reuse: 'Nope.call'));
+          state = await _run(project(), FakeRunner([missing, missing]));
+        });
+
+        test('Then the run is blocked naming the missing symbol', () {
+          expect(
+            state.reason,
+            contains('reuse Nope.call: no such symbol in the project'),
+          );
+        });
+      },
+    );
 
     group('When the planner twice plans a file outside the scope', () {
       late FakeRunner runner;

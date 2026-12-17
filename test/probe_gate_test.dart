@@ -47,7 +47,49 @@ void _seedHandler(Directory root, String replacement) => writeFile(
   readFile(root, _app).replaceFirst(_todoResponse, replacement),
 );
 
+const _page = HttpProbe(
+  method: HttpMethod.get,
+  path: '/',
+  status: 200,
+  criterion: 'A1',
+  bodyContains: 'Hello from Jaspr',
+);
+
 void main() {
+  group('Given a resolved, committed copy of the Jaspr fixture', () {
+    final project = tempDirPerTest('ritual_probe_jaspr_');
+    setUp(() async {
+      copyFixture('jaspr_app', project());
+      await resolveAndCommit(project());
+    });
+
+    group('When a probe asks for the server-rendered page', () {
+      late GateResult result;
+      setUp(() async => result = await _probe(project(), httpProbes: [_page]));
+
+      test('Then G9 passes', () {
+        expect(result.verdict, Verdict.pass, reason: result.detail);
+      });
+    });
+
+    group('When the component is seeded to render the wrong text', () {
+      late GateResult result;
+      setUp(() async {
+        const component = 'lib/greeting.dart';
+        writeFile(
+          project(),
+          component,
+          readFile(project(), component).replaceFirst('Hello', 'Goodbye'),
+        );
+        result = await _probe(project(), httpProbes: [_page]);
+      });
+
+      test('Then G9 fails on the missing text', () {
+        expect(result.failures.single.code, 'body_missing');
+      });
+    });
+  });
+
   group('Given a resolved, committed copy of the Shelf fixture', () {
     final project = tempDirPerTest('ritual_probe_shelf_');
     setUp(() async {
@@ -63,6 +105,28 @@ void main() {
 
       test('Then G9 passes', () {
         expect(result.verdict, Verdict.pass, reason: result.detail);
+      });
+    });
+
+    group('When a probe expects text the response body lacks', () {
+      late GateResult result;
+      setUp(
+        () async => result = await _probe(
+          project(),
+          httpProbes: [
+            const HttpProbe(
+              method: HttpMethod.get,
+              path: '/todos/1',
+              status: 200,
+              criterion: 'A1',
+              bodyContains: 'Groceries',
+            ),
+          ],
+        ),
+      );
+
+      test('Then G9 fails on the missing text', () {
+        expect(result.failures.single.code, 'body_missing');
       });
     });
 

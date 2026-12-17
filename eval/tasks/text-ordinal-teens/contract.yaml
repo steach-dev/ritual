@@ -1,0 +1,13 @@
+id: text-ordinal-teens
+kind: fix
+goal: ordinal() gives 11, 12 and 13 (and 111, 112, 113 ...) the suffix 'th', not 'st', 'nd', 'rd'.
+acceptance:
+  - id: A1
+    text: ordinal(11), ordinal(12) and ordinal(13) return '11th', '12th' and '13th'; ordinal(111) returns '111th'.
+    verify: unit_test
+  - id: A2
+    text: Other numbers keep their suffixes (1st, 2nd, 3rd, 4th, 21st, 102nd).
+    verify: unit_test
+scope:
+  allow: ["lib/src/format/**", "test/format/**"]
+  deny_new_dependencies: true

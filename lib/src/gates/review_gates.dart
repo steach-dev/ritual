@@ -39,21 +39,26 @@ class ReuseGate implements Gate {
     final index = context.currentIndex();
     final added = await _newDeclarations(context, index);
     final addedNames = {for (final symbol in added) symbol.name};
-    final notes = [
+    final flagged = [
       for (final symbol in added)
         if (_lookalikes(symbol, index, addedNames) case final matches
             when matches.isNotEmpty)
-          '- ${symbol.name} (${symbol.location}) is like: ${matches.join(', ')}',
+          (symbol: symbol, matches: matches),
     ];
-    return notes.isEmpty
+    return flagged.isEmpty
         ? GateResult(id, Verdict.pass)
         : GateResult(
             id,
             Verdict.warn,
             detail: [
               'GATE reuse: reuse or extend these instead of adding near-duplicates',
-              ...notes,
+              for (final (:symbol, :matches) in flagged)
+                '- ${symbol.name} (${symbol.location}) is like: ${matches.join(', ')}',
             ].join('\n'),
+            failures: [
+              for (final (:symbol, matches: _) in flagged)
+                (gate: id, file: symbol.file, code: symbol.name),
+            ],
           );
   }
 

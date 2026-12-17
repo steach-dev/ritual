@@ -1,0 +1,13 @@
+id: notes-search
+kind: feature
+goal: "`GET /notes?q=<text>` lists only notes whose title or body contains the text."
+acceptance:
+  - id: A1
+    text: Matching ignores case and looks at title and body; an empty or absent q matches every note.
+    verify: unit_test
+  - id: A2
+    text: q combines with tag, archived, limit and offset; total counts the matching notes.
+    verify: unit_test
+scope:
+  allow: ["lib/**", "routes/**", "test/**"]
+  deny_new_dependencies: true

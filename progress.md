@@ -1,9 +1,13 @@
 # Progress
 
 ## Current State
-- Last updated: 2026-12-12
-- Phase: implementation started (M0)
-- Active feature: none. feat-019 done.
+- Last updated: 2026-12-17
+- Phase: MVP built except the eval results; P1 in progress. All on branch feat-020-eval-suite.
+- feat-020 eval suite: in progress, parked until the user approves paid runs.
+- feat-024: task scope now covers sibling client/flutter packages (changes, G0, G4, commit). Left: G6 in siblings, index of siblings, fixture and done-criterion run.
+- feat-022 live gate (G12): done. Real `ritual verify` run caught a seeded StateError and wrote a readable screenshot; bundle copy covered by test.
+- feat-025 Jaspr: server mode in G9 + `body_contains` probes + `fixtures/jaspr_app`; a seeded wrong text fails G9. Static/client modes need jaspr_cli (not supported).
+- feat-024 Serverpod (partial): `serverpod generate` trigger and migration check built; G9 brings compose services up and down around the server (tested with a fake docker, not a real Serverpod app). G6 tests run with the services up too. Left: fixture.
 
 ## Done
 - Harness: AGENTS.md, CLAUDE.md, init.sh, feature_list.json, progress.md
@@ -35,12 +39,15 @@
 - Docs: Shelf + Dart Frog server support added to MVP (feat-023), Serverpod + Jaspr in P1 (feat-024/025); ARCHITECTURE §3.11
 
 ## In Progress
-- (none)
+- feat-020 eval suite. Harness in `eval/` (run.dart, check.dart, report.dart, src/), arms A/B/C1-C4 via the orchestrator's `RunOptions` seam. Phase 2 done: 5 authored repos (`dart_text`, `ledger_cli`, `notes_api`, `habits_app`, `recipes_app`; 31-58 files each) and 30 tasks in the PLAN §4.2 mix (features 12/3 server, fixes 8/2 server, reuse 3, codegen 3, deprecation 2, overflow 2). All 30 pass `eval/check.dart` (hidden tests fail on base, pass with reference, reference keeps the repo suite green). Smoke run (4 dart_text tasks x A,B x 1 seed, $1.29) showed those 4 too easy; the other 26 are multi-file or trap tasks. Next: the full paid run needs user approval, then keep/cut decisions.
+- feat-020 full A/B run (30 tasks x A,B x 3 seeds, `eval/results/full-ab/`, gitignored) is partial: 103 of 180 runs real ($21.09). 77 zero-token rows from the usage limit were removed (backup `results.jsonl.bak`) so a rerun fills them. Fixed since: a usage-limit reply now fails the stage and stops the eval; plan `reuse` entries with members or notes are no longer rejected. `report.md` predates the cleanup: don't cite it. No paid runs until the user says so (user, 2026-12-17). Open: rerun B runs recorded before the reuse fix?
+- `eval/check.dart` runs serially and takes ~6 min a task (two workspaces, three cold test runs); check only the tasks you change.
+- Task rule learned in the smoke run: hidden tests check only what the contract states (text-initials asserted an unstated apostrophe rule and both arms failed it; the contract now states it).
 
 ## Next
 1. Human review of the blueprint; answer PLAN §5 "Unresolved questions".
 2. Fold in research-agent findings (items marked [R]).
-3. Next by dependencies: feat-020 eval suite (all deps done), then P1: feat-022/024/025.
+3. Finish feat-024 (G6 and index for sibling packages, fixture), then feat-020's paid runs and keep/cut decisions; code review and merge to main (the branch now holds four features).
 4. Design systems added to the plan (PRD P-8, ARCHITECTURE §3.12, feat-027 before feat-012): known packages (Mix 2, forui, shadcn_ui, …) and in-house component packages; G11 becomes design-system aware. Material/Cupertino are now also standalone packages (`material_ui`/`cupertino_ui`) and count as the baseline.
 
 ## Blockers / Risks

@@ -1,0 +1,13 @@
+id: ledger-amount-tenths
+kind: fix
+goal: parseAmount reads a single decimal digit as tenths, so '12.5' is 1250 cents (it is 1205 today) and `ledger spend 12.5 food` records -€12.50.
+acceptance:
+  - id: A1
+    text: parseAmount('12.5') returns 1250 and parseAmount('-0.5') returns -50; two-digit amounts are unchanged ('12.05' -> 1205).
+    verify: unit_test
+  - id: A2
+    text: "`ledger spend 12.5 food` saves an entry of -1250 cents."
+    verify: unit_test
+scope:
+  allow: ["lib/src/parse/**", "test/**"]
+  deny_new_dependencies: true

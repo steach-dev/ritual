@@ -164,7 +164,7 @@ scope:
   deny_new_dependencies: true
 ui_targets: [ProfileScreen, {new: AvatarPicker}]   # widgets the sweep must cover; {new: X} = created by the task
 probes: []                            # dart_cli: [{run: "bin/x.dart --help", exit: 0, stdout_contains: "Usage"}]
-http_probes: []                       # servers: [{criterion: A1, method: POST, path: /todos, json: {title: x}, expect: {status: 201, json_subset: {title: x}}}]
+http_probes: []                       # servers: [{criterion: A1, method: POST, path: /todos, json: {title: x}, expect: {status: 201, json_subset: {title: x}}}]; pages: expect: {status: 200, body_contains: "Hello"}
 gates: default                        # or an explicit subset/extra list
 budget: { repair_rounds: 4 }
 notes: []                             # reviewer feedback appended by `ritual task revise`
@@ -242,11 +242,12 @@ and fake in tests. It is the one deliberate seam.
 | G6 | **tests** | always | yes | Affected tests first (`testsFor` changed files + new tests), then full suite once affected tests pass. `--reporter json`; each failing test (≤ 5) rerun once by `--plain-name`: passing on rerun = flaky → `warn`, not fail, and a flake seen in the affected run stays reported after the full suite |
 | G7 | **coverage-of-contract** | always | yes | Each `widget_test`/`unit_test` criterion maps to ≥ 1 test whose own name starts with the criterion id (`A1: …`, after any group names) and every such test passed in G6 (a flaky one doesn't count); reads G6's outcomes through a shared `TestReport` |
 | G8 | **ui-sweep** (Flutter) | `ui_targets` non-empty | yes | Re-runs the `widget_test` criterion tests (found in G6's outcomes) and the tests covering existing UI targets under every `sweep` size × text scale, with Roboto/MaterialIcons and pubspec fonts loaded; fails on overflow and any test failure; after each widget test's body, evaluates `androidTapTargetGuideline`, `labeledTapTargetGuideline`, `textContrastGuideline` through a binding subclass (`runTest` wraps the body; the guidelines get a stand-in tester that only exposes the binding). Codes `overflow`, `accessibility`, `test_failed` |
-| G9 | **probes** | `probes` / `http_probes` non-empty | yes | CLI: `sh -c <run>` in the project, assert exit code / stdout. Server: start it (§3.11), wait for the port, send each request (`json` = request body), assert status + `json_subset`, fail on `Error thrown by handler`/`Unhandled exception`/`Uncaught` in the server log, stop it; the last 40 log lines go into the digest. Codes `wrong_exit`, `stdout_missing`, `server_not_started`, `wrong_status`, `json_mismatch`, `server_error`. Each probe is criterion evidence (checked by `ritual task check`, not G7) |
+| G9 | **probes** | `probes` / `http_probes` non-empty | yes | CLI: `sh -c <run>` in the project, assert exit code / stdout. Server: start it (§3.11), wait for the port, send each request (`json` = request body), assert status + `json_subset` + `body_contains` (rendered HTML), fail on `Error thrown by handler`/`Unhandled exception`/`Uncaught` in the server log, stop it; the last 40 log lines go into the digest. Codes `wrong_exit`, `stdout_missing`, `server_not_started`, `wrong_status`, `json_mismatch`, `server_error`. Each probe is criterion evidence (checked by `ritual task check`, not G7) |
 | G10 | **reuse** | new public declarations | no (warn → one repair round) | Declarations (class, widget, function, mixin, extension) in changed `lib/` files that the file at the base ref lacks; each listed with ≤ 3 `similar()` matches from the current index (other new names excluded), design-system components first, plus "X (design system; already wraps Y)" when the new widget builds what a component wraps |
 | G11 | **style** (Flutter) | new code outside theme/design-system files | no (warn) | AST checks against the project's design system (§3.12): hard-coded `Color(0x…)`/`Colors.*`, literal `TextStyle(fontSize:)`/`EdgeInsets` values where tokens exist (Mix: literals inside stylers instead of `ColorToken`/`SpaceToken` refs); a raw widget the design system wraps (`FilledButton` when `AppButton` builds one). Built: `Color(…)`, `Colors.*`, literal `TextStyle(fontSize:)` and wrapped widgets, on **added lines** of changed `lib/` files, outside `ui.theme_files` and the design system's component/token globs; advice names a Mix token (`brandPrimary()`), the in-house tokens, or `Theme.of(context)`. Not yet: `EdgeInsets` literals, `const` constructors. Skips non-Flutter projects |
+| G12 | **live** (Flutter, P1) | `ui_targets` non-empty, project has `macos/`, host is macOS | yes | `flutter build macos --debug` first (`launch_app` gives up after 90 s), then `dart mcp-server` `launch_app`, wait 5 s, `get_runtime_errors`, `_flutter.screenshot` via `vm_service`, `stop_app`. Any runtime error fails; the screenshot is copied into the bundle as `live.png` |
 
-`ritual verify [--base <ref>] [--task <id>]` (feat-012) runs G0–G11 on the working tree against `--base` (default `HEAD`), prints the gate table then each non-pass detail, and exits 1 when a blocking gate failed. The G4 baseline comes from analyzing the base in a temporary `git worktree` (removed afterwards). With `--task`, the contract supplies the scope (G0), the criteria (G7), and its `gates` list narrows which gates run. Ritual's own `.ritual/` folder is never part of the change.
+`ritual verify [--base <ref>] [--task <id>]` (feat-012) runs G0–G12 on the working tree against `--base` (default `HEAD`), prints the gate table then each non-pass detail, and exits 1 when a blocking gate failed. The G4 baseline comes from analyzing the base in a temporary `git worktree` (removed afterwards). With `--task`, the contract supplies the scope (G0), the criteria (G7), and its `gates` list narrows which gates run. Ritual's own `.ritual/` folder is never part of the change.
 
 Runner rules (feat-009): after a blocking gate fails, every later gate is `skip`. G2/G3 detect what they rewrote by comparing file contents before and after (not by parsing the tool's summary) and `warn` with the file list. Generated files are never formatted or fixed.
 
@@ -321,6 +322,10 @@ Why Serverpod and Jaspr are P1, not MVP:
   browser check. P1 starts with HTML probes only.
 
 Built (feat-023): Shelf start = `dart run bin/server.dart` (else the first `bin/*.dart` calling `serve(`); Dart Frog = `dart_frog build` then `dart build/bin/server.dart`; G1 runs `dart_frog build` when a `routes/` file is added or deleted; init proposes `.dart_frog/**` and `build/**` as generated. A codegen tool that can't start fails G1 with its name.
+
+Built (feat-025): Jaspr server mode only. G9 runs `dart run lib/main.server.dart` (else the first `lib/*.dart` calling `Jaspr.initializeApp(`), so `jaspr_cli` is not needed; static and client modes are not served.
+
+Built (feat-024, partial): G1 runs `serverpod generate` on `*.spy.yaml` or `*_endpoint.dart` changes and fails when a table model changes without a new migration. G9 runs `docker compose up --detach --wait`, starts `dart bin/main.dart --apply-migrations` with `SERVERPOD_API_SERVER_PORT`, and runs `down` (volumes kept) only if it started the services. G6 runs inside the same compose lifecycle. A task in a Serverpod server covers the sibling `*_client` and `*_flutter` packages: their files appear as `../name/…` in the diff and the scope globs, and G4, the commit and the diff include them. Not yet: G6 in the sibling packages, their symbols in the index, a fixture.
 
 Server lifecycle in G9 (shared by all frameworks): pick a free port → start the process with `PORT` set
 → poll a health path or the first probe path until it answers (timeout 60 s) → run probes → SIGTERM,
@@ -414,7 +419,7 @@ PLAN      fresh session, read-only tools. Output plan.json:
           Invalid → one re-plan with the validation errors → still invalid → blocked.
 IMPLEMENT fresh session, edit tools + ritual/dart MCP. Prompt = pack + plan.json.
           Agent may call ritual_verify itself (cheap inner loop); not trusted as final.
-GATES     G0..G11 in order; first blocking failure → digest.
+GATES     G0..G12 in order; first blocking failure → digest.
 REPAIR    fresh session: contract + plan + current diff + digest + pack(failing files).
           → GATES. Loop until green or a breaker trips.
 REVIEW    fresh, read-only session: contract + diff + gate results + UI images.

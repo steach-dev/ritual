@@ -1,0 +1,13 @@
+id: notes-patch
+kind: feature
+goal: "Add `PATCH /notes/<id>`: update only the fields present in the JSON body (title, body, tags)."
+acceptance:
+  - id: A1
+    text: Fields absent from the body keep their value; present fields are validated and normalised exactly as on create (errors as a 400 problem naming the field).
+    verify: unit_test
+  - id: A2
+    text: The response is the updated note with updatedAt set to now; a missing note is a 404 problem.
+    verify: unit_test
+scope:
+  allow: ["lib/**", "routes/**", "test/**"]
+  deny_new_dependencies: true

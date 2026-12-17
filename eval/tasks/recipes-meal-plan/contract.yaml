@@ -1,0 +1,13 @@
+id: recipes-meal-plan
+kind: feature
+goal: Plan which recipe to cook on which day.
+acceptance:
+  - id: A1
+    text: "A freezed model PlannedMeal in lib/features/meal_plan/domain/planned_meal.dart with `required DateTime day` and `required String recipeId`, with value equality and copyWith."
+    verify: unit_test
+  - id: A2
+    text: "mealPlanProvider in lib/features/meal_plan/application/meal_plan_notifier.dart is a NotifierProvider<MealPlanNotifier, List<PlannedMeal>>, empty at first: plan(day, recipeId) sets the meal for that calendar day (the time of day is dropped; a meal already planned that day is replaced), unplan(day) removes it, and the list is ordered by day."
+    verify: unit_test
+scope:
+  allow: ["lib/**", "test/**"]
+  deny_new_dependencies: true

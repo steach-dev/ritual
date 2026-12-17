@@ -1,0 +1,13 @@
+id: ledger-total
+kind: feature
+goal: Add `ledger total`, which prints the sum of the matching entries.
+acceptance:
+  - id: A1
+    text: "`ledger total` prints one line `Total: <amount>`, the amount in the ledger's currency formatted exactly like the amounts in `ledger list` (symbol, thousands separators, two decimals, leading minus: `Total: -€1,234.50`)."
+    verify: unit_test
+  - id: A2
+    text: "`--category <name>` (any case), `--from` and `--to` narrow the entries summed, as in `ledger list`."
+    verify: unit_test
+scope:
+  allow: ["lib/**", "test/**"]
+  deny_new_dependencies: true

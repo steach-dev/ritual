@@ -164,6 +164,11 @@ class ProjectProfile {
   bool get usesDartFrog =>
       frameworks[FrameworkCategory.server] == Framework.dartFrog;
 
+  bool get usesJaspr => frameworks[FrameworkCategory.web] == Framework.jaspr;
+
+  bool get usesServerpod =>
+      frameworks[FrameworkCategory.server] == Framework.serverpod;
+
   bool get usesCodegen =>
       packages.containsKey('build_runner') && builders.isNotEmpty;
 
@@ -371,3 +376,18 @@ Map<Object?, Object?> _mapOf(Object? value) =>
 
 List<Object?> _listOf(Object? value) =>
     value is List<Object?> ? value : const [];
+
+/// The packages one task may change, relative to [root]: the project itself and, for a
+/// Serverpod server, its generated client and Flutter app next to it.
+List<String> taskPackages(Directory root) {
+  if (!File('${root.path}/pubspec.yaml').existsSync()) return const ['.'];
+  final profile = detect(root);
+  final stem = profile.name.replaceFirst(RegExp(r'_server$'), '');
+  return [
+    '.',
+    if (profile.usesServerpod)
+      for (final suffix in ['client', 'flutter'])
+        if (File('${root.path}/../${stem}_$suffix/pubspec.yaml').existsSync())
+          '../${stem}_$suffix',
+  ];
+}

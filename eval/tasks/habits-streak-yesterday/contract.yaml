@@ -1,0 +1,13 @@
+id: habits-streak-yesterday
+kind: fix
+goal: A streak drops to 0 every morning until the habit is ticked. As documented on currentStreak, a day not yet ticked today must not break the streak; the run may end yesterday.
+acceptance:
+  - id: A1
+    text: With days 12-14 March done and today 15 March not yet ticked, currentStreak is 3 and the habit tile shows '3 days streak'; once today is ticked it is 4.
+    verify: unit_test
+  - id: A2
+    text: A habit last done two or more days ago has no streak (0, 'No streak').
+    verify: unit_test
+scope:
+  allow: ["lib/**", "test/**"]
+  deny_new_dependencies: true

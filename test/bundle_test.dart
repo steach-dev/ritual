@@ -198,6 +198,40 @@ void main() {
     );
   });
 
+  group('Given a run whose live gate left a screenshot', () {
+    final root = tempDirPerTest('ritual_bundle_shot_');
+    late File screenshot;
+    setUp(
+      () =>
+          screenshot = File('${root().path}/live.png')
+            ..writeAsBytesSync([137, 80, 78, 71]),
+    );
+
+    group('When the bundle is written', () {
+      late File bundle;
+      setUp(
+        () => bundle = writeBundle(
+          root(),
+          _green(),
+          (parseContract(_contract) as ContractParsed).contract,
+          (stat: _diffStat, patch: ''),
+          screenshot: screenshot,
+        ),
+      );
+
+      test('Then the bundle shows the copied image', () {
+        final copy = File('${bundle.parent.path}/live.png');
+        expect(
+          (
+            copy.existsSync(),
+            bundle.readAsStringSync().contains('](live.png)'),
+          ),
+          (true, true),
+        );
+      });
+    });
+  });
+
   group('Given a task with bundles 1 and 3 and a stray folder', () {
     final root = tempDirPerTest('ritual_bundle_');
     setUp(() {

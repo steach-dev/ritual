@@ -1,0 +1,13 @@
+id: ledger-report-by-tag
+kind: feature
+goal: Add `ledger report --by tag`, totals per tag.
+acceptance:
+  - id: A1
+    text: It prints a table with columns Tag and Total, one row per tag with the sum of its entries (income and expenses) formatted like the other report amounts; an entry with several tags counts toward each.
+    verify: unit_test
+  - id: A2
+    text: Entries without tags are summed in a '(untagged)' row. Rows are sorted by tag name with '(untagged)' last.
+    verify: unit_test
+scope:
+  allow: ["lib/**", "test/**"]
+  deny_new_dependencies: true

@@ -1,0 +1,13 @@
+id: ledger-search
+kind: feature
+goal: Add `ledger search <text>`, which lists the entries whose note or category contains the text.
+acceptance:
+  - id: A1
+    text: Matching is case-insensitive on the note and the category; matches print, oldest first, in the same table as `ledger list`.
+    verify: unit_test
+  - id: A2
+    text: When nothing matches it prints 'No entries.'; running it without text is a usage error.
+    verify: unit_test
+scope:
+  allow: ["lib/**", "test/**"]
+  deny_new_dependencies: true

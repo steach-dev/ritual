@@ -4,12 +4,16 @@ import 'package:path/path.dart' as pathlib;
 import 'package:ritual/src/contract/contract.dart';
 import 'package:ritual/src/contract/contract_check.dart';
 import 'package:ritual/src/design/design_system.dart';
+import 'package:ritual/src/detect/detect.dart';
 import 'package:ritual/src/gates/analyze_gate.dart';
 import 'package:ritual/src/gates/changes.dart';
 import 'package:ritual/src/gates/codegen_gate.dart';
+import 'package:ritual/src/gates/compose.dart';
 import 'package:ritual/src/gates/gate.dart';
 import 'package:ritual/src/gates/guard_gate.dart';
 import 'package:ritual/src/gates/layers_gate.dart';
+import 'package:ritual/src/gates/live_gate.dart';
+import 'package:ritual/src/gates/live_launcher.dart';
 import 'package:ritual/src/gates/probe_gate.dart';
 import 'package:ritual/src/gates/review_gates.dart';
 import 'package:ritual/src/gates/rewrite_gates.dart';
@@ -93,7 +97,7 @@ Future<List<GateResult>> runGatesOn(
 /// The change against [base]; git's complaint (not a repository, unknown ref) as an error.
 Future<ChangeSet> _changes(Directory root, String base) async {
   try {
-    return await ChangeSet.fromGit(root, base);
+    return await ChangeSet.fromGit(root, base, packages: taskPackages(root));
   } on ProcessException catch (error) {
     throw ProjectUnavailable(
       'git: ${error.message.trim().split('\n').first}',
@@ -137,7 +141,10 @@ List<Gate> _gates(
     const FixGate(),
     const AnalyzeGate(),
     const LayersGate(),
-    TestsGate(TestRunner.of(project.profile), report),
+    if (project.profile.usesServerpod)
+      ComposeGate(TestsGate(TestRunner.of(project.profile), report))
+    else
+      TestsGate(TestRunner.of(project.profile), report),
     ContractGate(contract?.acceptance ?? const [], report),
     SweepGate(
       project.profile,
@@ -152,6 +159,7 @@ List<Gate> _gates(
     ),
     ReuseGate(catalog),
     StyleGate(project.profile, catalog),
+    LiveGate(project.profile, contract?.uiTargets ?? const [], launchLiveApp),
   ];
   final chosen = contract?.gates;
   return chosen == null

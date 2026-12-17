@@ -1,0 +1,13 @@
+id: text-title-case
+kind: feature
+goal: Add titleCase(text), which capitalises each word, exported from package:dart_text.
+acceptance:
+  - id: A1
+    text: titleCase capitalises the first letter of each word and lowercases the rest ('hELLO wORLD' -> 'Hello World').
+    verify: unit_test
+  - id: A2
+    text: titleCase keeps whitespace and punctuation exactly ('  hi,  there! ' -> '  Hi,  There! ') and returns '' for ''.
+    verify: unit_test
+scope:
+  allow: ["lib/**", "test/**"]
+  deny_new_dependencies: true

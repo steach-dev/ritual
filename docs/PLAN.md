@@ -92,6 +92,23 @@ it depends on S1's verdict. If S1 passes, move it into M2.
 - **Decision rule**: a component that doesn't move a metric in ablation (C) gets cut or made opt-in.
   This is how "don't invent features" is enforced after launch too.
 
+**As built (feat-020).** Authored repos, pinned and resolved offline (`eval/repos/`): `dart_text`
+(Dart package, 51 files), `ledger_cli` (args CLI, 58), `notes_api` (Dart Frog, 31), `habits_app`
+(Flutter Bloc, 32), `recipes_app` (Flutter Riverpod + freezed + go_router, 40). Three are below the
+50-file target; tasks were sized to them rather than padding the repos.
+30 tasks in `eval/tasks/<id>/` (`task.yaml` repo + category, `contract.yaml`, `hidden/` tests,
+`reference/` solution incl. regenerated `*.freezed.dart`), in exactly the mix above.
+- `dart run eval/check.dart [ids]` (free): contract valid, hidden tests fail on the base repo, pass
+  with the reference, and the reference keeps the repo's own tests green.
+- `dart run eval/run.dart --tasks … --arms A,B,C1..C4 --seeds N --budget-usd X --max-total-usd Y
+  --out DIR`: resumable (`results.jsonl`), stops at the spending cap; harness errors go to `errors.log`.
+- `dart run eval/report.dart DIR`: `report.md` with PRD §7 targets (B vs A), per-arm table,
+  pass@1 by category and ablation keep/cut suggestions.
+- Ablations use `RunOptions` (`review`, `skills`) on the orchestrator; C3 drops the reuse gate from
+  the contract; C4 is one implement session with pack, skills and Ritual MCP, gates judged once.
+- Smoke run (4 `dart_text` tasks × A, B × 1 seed, $1.29): both arms passed everything, so those
+  tasks did not discriminate; the other 26 were written harder (multi-file, traps).
+
 ## 5. Risks, assumptions, open questions
 
 ### Risks

@@ -237,8 +237,8 @@
         "feat-018",
         "feat-023"
       ],
-      "status": "not-started",
-      "evidence": ""
+      "status": "in-progress",
+      "evidence": "2026-12-17: harness, 30 tasks and arms built (b7cfdf6, 0f0af9c). Full A/B run partial: 103 of 180 runs real. Not done: paid runs (waiting on user), report, keep/cut decisions."
     },
     {
       "id": "feat-021",
@@ -259,8 +259,8 @@
         "feat-021",
         "feat-017"
       ],
-      "status": "not-started",
-      "evidence": ""
+      "status": "done",
+      "evidence": "2026-12-17: ./init.sh green. Real `ritual verify` on a macOS app: seeded StateError failed G12 with \"Bad state: seeded\", fixed app passed and wrote build/ritual/live.png. test/bundle_test.dart: the screenshot is copied into the bundle as live.png. Not exercised: a paid `ritual run`."
     },
     {
       "id": "feat-023",
@@ -281,8 +281,8 @@
         "feat-023",
         "feat-015"
       ],
-      "status": "not-started",
-      "evidence": ""
+      "status": "in-progress",
+      "evidence": "2026-12-17: codegen trigger and migration check (2eb2818, test/serverpod_gate_test.dart); compose lifecycle in G9 (test/serverpod_probe_test.dart, fake docker). Not done: services for G6 tests, multi-member task scope, a real Serverpod fixture and the done-criterion run."
     },
     {
       "id": "feat-025",
@@ -292,8 +292,8 @@
         "feat-023",
         "feat-010"
       ],
-      "status": "not-started",
-      "evidence": ""
+      "status": "done",
+      "evidence": "2026-12-17: ./init.sh green (5705bef). test/probe_gate_test.dart: the Jaspr fixture page passes G9, a component seeded to render the wrong text fails G9 (body_missing). Server mode only; static and client modes need jaspr_cli."
     }
   ]
 }

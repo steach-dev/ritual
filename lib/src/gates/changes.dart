@@ -33,37 +33,17 @@ class ChangeSet {
       files.where((file) => file.path == path).firstOrNull?.addedLines ??
       const {};
 
-  /// Reads the changes of [root] against [baseRef] with git.
-  static Future<ChangeSet> fromGit(Directory root, String baseRef) async {
-    final status = await _git(root, [
-      'diff',
-      '--name-status',
-      '--no-renames',
-      baseRef,
-    ]);
-    final untracked = await _git(root, [
-      'ls-files',
-      '--others',
-      '--exclude-standard',
-    ]);
-    final added = _addedLines(
-      await _git(root, ['diff', '-U0', '--no-renames', baseRef]),
-    );
+  /// Reads the changes of [root] against [baseRef] with git, in each of [packages] (paths
+  /// relative to [root]); files of another package are listed as `../name/…`.
+  static Future<ChangeSet> fromGit(
+    Directory root,
+    String baseRef, {
+    List<String> packages = const ['.'],
+  }) async {
     final files =
         <FileChange>[
-            for (final line in _lines(status))
-              if (line.split('\t') case [final code, final path])
-                FileChange(path, switch (code) {
-                  'A' => ChangeKind.added,
-                  'D' => ChangeKind.deleted,
-                  _ => ChangeKind.modified,
-                }, addedLines: added[path] ?? const {}),
-            for (final path in _lines(untracked))
-              FileChange(
-                path,
-                ChangeKind.added,
-                addedLines: _allLines(File('${root.path}/$path')),
-              ),
+            for (final package in packages)
+              ...await _changesIn(root, baseRef, package),
           ]
           // Ritual's own folder (index, contracts, runs) is never part of the change under review.
           ..removeWhere((file) => file.path.startsWith('.ritual/'))
@@ -72,11 +52,48 @@ class ChangeSet {
   }
 }
 
+/// The changes under [package], with paths as seen from [root]. `--relative` matters when the
+/// project is a subfolder of its repository: git otherwise reports repository paths.
+Future<List<FileChange>> _changesIn(
+  Directory root,
+  String baseRef,
+  String package,
+) async {
+  final directory = package == '.' ? root : Directory('${root.path}/$package');
+  String fromRoot(String path) => package == '.' ? path : '$package/$path';
+  final status = await _git(directory, [
+    'diff', '--name-status', '--no-renames', '--relative', baseRef, //
+  ]);
+  final untracked = await _git(directory, [
+    'ls-files', '--others', '--exclude-standard', //
+  ]);
+  final added = _addedLines(
+    await _git(directory, [
+      'diff', '-U0', '--no-renames', '--relative', baseRef, //
+    ]),
+  );
+  return [
+    for (final line in _lines(status))
+      if (line.split('\t') case [final code, final path])
+        FileChange(fromRoot(path), switch (code) {
+          'A' => ChangeKind.added,
+          'D' => ChangeKind.deleted,
+          _ => ChangeKind.modified,
+        }, addedLines: added[path] ?? const {}),
+    for (final path in _lines(untracked))
+      FileChange(
+        fromRoot(path),
+        ChangeKind.added,
+        addedLines: _allLines(File('${directory.path}/$path')),
+      ),
+  ];
+}
+
 /// Reads a file as it is at [ref], or null when it doesn't exist there.
 Future<String?> readAtRef(Directory root, String ref, String path) async {
   final result = await Process.run('git', [
     'show',
-    '$ref:$path',
+    '$ref:./$path',
   ], workingDirectory: root.path);
   return result.exitCode == 0 ? result.stdout as String : null;
 }

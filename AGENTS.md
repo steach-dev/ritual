@@ -7,6 +7,7 @@ deterministic gates: human aligns at the start, agents execute, human reviews ev
 - `docs/PRD.md` — what and why, MVP scope, non-goals
 - `docs/ARCHITECTURE.md` — components, workflows, agent roles, skills, boundaries
 - `docs/PLAN.md` — roadmap, build order, testing/eval, risks, open questions
+- `docs/RELEASE.md` — public release checklist; `docs/WRITING.md` — how user docs are written (Diátaxis)
 
 ## Startup
 1. `pwd` — must be the Ritual repo root.

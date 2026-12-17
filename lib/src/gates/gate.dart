@@ -22,7 +22,8 @@ enum GateId {
   sweep('G8', blocking: true),
   probes('G9', blocking: true),
   reuse('G10', blocking: false),
-  style('G11', blocking: false);
+  style('G11', blocking: false),
+  live('G12', blocking: true);
 
   const GateId(this.number, {required this.blocking});
 

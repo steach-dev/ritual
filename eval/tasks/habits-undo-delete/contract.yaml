@@ -1,0 +1,13 @@
+id: habits-undo-delete
+kind: feature
+goal: Delete a habit by swiping its tile away, with an undo.
+acceptance:
+  - id: A1
+    text: Swiping a habit tile away removes the habit and shows a SnackBar 'Deleted <name>' with an 'Undo' action.
+    verify: unit_test
+  - id: A2
+    text: HabitsCubit.undoRemove() puts the most recently removed habit back at its old position with its completions; Undo in the SnackBar calls it.
+    verify: unit_test
+scope:
+  allow: ["lib/**", "test/**"]
+  deny_new_dependencies: true

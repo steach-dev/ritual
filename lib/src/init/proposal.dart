@@ -93,6 +93,7 @@ InitProposal propose(ProjectProfile profile, ProjectIndex index) {
     generatedGlobs: {
       ...RitualConfig.defaultGeneratedGlobs,
       if (profile.usesDartFrog) ...['.dart_frog/**', 'build/**'],
+      if (profile.usesServerpod) 'lib/src/generated/**',
       for (final trait in profile.traits) ...trait.protectedGlobs,
     }.toList(),
     designSystem: proposeDesignSystem(profile, index),

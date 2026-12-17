@@ -1,0 +1,13 @@
+id: ledger-list-category
+kind: feature
+goal: Add `--category <name>` to `ledger list` and `ledger report`, keeping only that category's entries.
+acceptance:
+  - id: A1
+    text: "`ledger list --category Food` lists only entries of category food (the name matches in any case) and combines with --from, --to and --tag."
+    verify: unit_test
+  - id: A2
+    text: "`ledger report --category <name>` reports only that category's entries."
+    verify: unit_test
+scope:
+  allow: ["lib/**", "test/**"]
+  deny_new_dependencies: true

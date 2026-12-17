@@ -1,0 +1,13 @@
+id: ledger-csv-quotes
+kind: feature
+goal: Notes may contain commas and double quotes. Today saving such a note throws; the ledger file should quote those fields instead.
+acceptance:
+  - id: A1
+    text: encodeCsvLine wraps a field containing a comma or a double quote in double quotes and doubles the quotes inside it (RFC 4180); other fields stay bare.
+    verify: unit_test
+  - id: A2
+    text: parseCsvLine reads such fields back, so CsvStore round-trips a note like `Dinner, "Luigi's"`.
+    verify: unit_test
+scope:
+  allow: ["lib/**", "test/**"]
+  deny_new_dependencies: true

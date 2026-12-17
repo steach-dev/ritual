@@ -1,0 +1,10 @@
+id: notes-put-keeps-created
+kind: fix
+goal: "`PUT /notes/<id>` resets the note's createdAt to the time of the update; it must keep the original creation time and only move updatedAt."
+acceptance:
+  - id: A1
+    text: After a PUT, createdAt is the time the note was created and updatedAt is the time of the PUT, both in the response and in storage.
+    verify: unit_test
+scope:
+  allow: ["lib/**", "test/**"]
+  deny_new_dependencies: true

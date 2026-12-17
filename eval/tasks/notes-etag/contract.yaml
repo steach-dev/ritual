@@ -1,0 +1,13 @@
+id: notes-etag
+kind: feature
+goal: "`GET /notes/<id>` supports conditional requests with an ETag, so clients can skip unchanged notes."
+acceptance:
+  - id: A1
+    text: The 200 response of GET /notes/<id> carries an ETag header; a GET with If-None-Match equal to that ETag answers 304 Not Modified with an empty body.
+    verify: unit_test
+  - id: A2
+    text: Once the note changes (PUT, archive), its ETag changes, so the old ETag gets a 200 with the new note.
+    verify: unit_test
+scope:
+  allow: ["lib/**", "routes/**", "test/**"]
+  deny_new_dependencies: true

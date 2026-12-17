@@ -44,7 +44,7 @@ scope:
   deny_new_dependencies: true
 ui_targets: [ProfileScreen, {new: AvatarPicker}]   # Flutter only; {new: X} = created by the task
 probes: []        # CLIs: [{run: "dart run bin/x.dart --help", criterion: A3, exit: 0, stdout_contains: "Usage"}]
-http_probes: []   # servers: [{criterion: A1, method: POST, path: /todos, json: {title: x}, expect: {status: 201, json_subset: {title: x}}}]
+http_probes: []   # servers: [{criterion: A1, method: POST, path: /todos, json: {title: x}, expect: {status: 201, json_subset: {title: x}}}]; pages: expect: {status: 200, body_contains: "Hello"}
 ```
 
 ## Rules for good criteria

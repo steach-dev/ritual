@@ -1,0 +1,13 @@
+id: text-wrap-paragraphs
+kind: feature
+goal: wordWrap keeps paragraphs apart instead of running them together.
+acceptance:
+  - id: A1
+    text: "Paragraphs are separated by one or more blank lines (lines holding only whitespace count as blank). Each paragraph is wrapped on its own and the output has exactly one empty line ('') between paragraphs: wordWrap('aaa bbb\n\nccc ddd', 3) is ['aaa', 'bbb', '', 'ccc', 'ddd']."
+    verify: unit_test
+  - id: A2
+    text: A single line break inside a paragraph is ordinary whitespace, and blank lines at the start or end of the text produce no empty lines.
+    verify: unit_test
+scope:
+  allow: ["lib/src/wrap/**", "test/wrap/**"]
+  deny_new_dependencies: true
