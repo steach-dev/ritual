@@ -1,5 +1,8 @@
 ---
 title: "How to set up an existing project"
+sidebar:
+  label: Set up a project
+  order: 1
 ---
 
 You need the project in a git repository with its packages resolved.

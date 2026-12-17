@@ -1,5 +1,8 @@
 ---
 title: "How to write a contract"
+sidebar:
+  label: Write a contract
+  order: 2
 ---
 
 1. Create a draft:

@@ -1,5 +1,7 @@
 ---
 title: "MCP tools"
+sidebar:
+  order: 6
 ---
 
 Served by `ritual mcp` over stdio. The index is refreshed on every call.

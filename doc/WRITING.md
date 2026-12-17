@@ -8,6 +8,10 @@ four types. When a passage needs another type, link to it instead of embedding i
 User pages are in `site/src/content/docs/<type>/`, one folder per type; the sidebar is built from
 the folders. Internal design documents stay in `doc/`.
 
+`get-started/` holds the quickstart and install pages, and `help/` holds troubleshooting, the FAQ
+and the glossary. Use `.mdx` only for a page that needs steps, tabs or cards. Quote error messages
+exactly, and take command output from a real run.
+
 - Start a page with `title` frontmatter, and no `#` heading.
 - Link to another page by its site path, such as `/ritual/reference/gates/`.
 - Build before you push, with Node 22: `cd site && npm ci && npm run build`. A broken link or

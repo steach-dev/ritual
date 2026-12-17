@@ -78,32 +78,22 @@ Agents read Markdown better than rendered pages, so `llms.txt` links to the raw 
 
 ## 5. Information architecture
 
-Sidebar order: Tutorial, How-to, Reference, Explanation. Each group is generated from its folder.
+Modelled on the Codex, Claude Code, Aider and Ruff docs: a landing page with one next step, a
+quickstart apart from the how-tos, concept pages, one reference entry per check, and help organised
+by symptom. Codex and Claude Code use all of these.
 
-| URL under `/ritual/` | Type | State |
+Sidebar groups, each generated from its folder:
+
+| Group | Folder | Holds |
 |---|---|---|
-| `/` | entry | new |
-| `tutorial/first-task/` | tutorial | new, needs one paid run |
-| `how-to/install/` | how-to | new, from the README |
-| `how-to/set-up-a-project/` | how-to | move |
-| `how-to/write-a-contract/` | how-to | move |
-| `how-to/add-probes/` | how-to | move |
-| `how-to/read-a-bundle/` | how-to | move; already covers revise and resume |
-| `how-to/use-with-claude-code/` | how-to | new |
-| `how-to/enforce-layer-rules/` | how-to | new |
-| `how-to/check-before-you-run/` | how-to | new, from "Before you run" in `safety.md` |
-| `reference/commands/` | reference | move |
-| `reference/ritual-yaml/` | reference | move |
-| `reference/contract/` | reference | move |
-| `reference/gates/` | reference | move |
-| `reference/mcp-tools/` | reference | move |
-| `reference/bundle/` | reference | new, with a sample `bundle.md` |
-| `reference/what-ritual-runs/` | reference | the table and billing from `safety.md` |
-| `explanation/about-the-gates/` | explanation | move |
-| `explanation/about-human-at-both-ends/` | explanation | move |
+| Get started | `get-started/` | quickstart, install |
+| Tutorial | `tutorial/` | verify a change (free); a run with an agent is not written, it needs a paid run |
+| Concepts | `explanation/` | how Ritual works, contracts, the run loop, context and skills, gates, the human at both ends |
+| How-to guides | `how-to/` | one goal each |
+| Reference | `reference/` | commands, config, contract, gates, bundle, skills, MCP, supported projects, what Ritual runs |
+| Help | `help/` | troubleshooting, FAQ, glossary |
 
-`safety.md` mixes reference and how-to. Step 1 moves it whole to `reference/what-ritual-runs`; step 4
-splits it.
+`reference/what-ritual-runs` still mixes reference and advice; splitting it is left to feat-031.
 
 A page is done when its commands have been run and their output checked, it is one type, it claims
 only what a test or recorded run shows (`doc/WRITING.md`), and the site build passes.

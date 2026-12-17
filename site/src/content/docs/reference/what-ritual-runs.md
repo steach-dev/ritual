@@ -1,5 +1,8 @@
 ---
 title: "What Ritual runs on your machine"
+sidebar:
+  label: What Ritual runs
+  order: 9
 ---
 
 Ritual runs code with your user account's permissions. It is not a sandbox.

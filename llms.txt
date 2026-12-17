@@ -6,12 +6,25 @@
 Install from a checkout with `dart pub global activate --source path .`, then run `ritual init`
 and `ritual verify` in your project. `ritual run` needs Claude Code and costs money.
 
+## Start
+
+- [Quickstart](https://raw.githubusercontent.com/steach-dev/ritual/main/site/src/content/docs/get-started/quickstart.mdx)
+- [Install](https://raw.githubusercontent.com/steach-dev/ritual/main/site/src/content/docs/get-started/install.mdx)
+- [Tutorial: verify a change](https://raw.githubusercontent.com/steach-dev/ritual/main/site/src/content/docs/tutorial/verify-a-change.mdx)
+- [How Ritual works](https://raw.githubusercontent.com/steach-dev/ritual/main/site/src/content/docs/explanation/how-ritual-works.md)
+
 ## How-to guides
 
 - [Set up an existing project](https://raw.githubusercontent.com/steach-dev/ritual/main/site/src/content/docs/how-to/set-up-a-project.md)
 - [Write a contract](https://raw.githubusercontent.com/steach-dev/ritual/main/site/src/content/docs/how-to/write-a-contract.md)
 - [Add probes](https://raw.githubusercontent.com/steach-dev/ritual/main/site/src/content/docs/how-to/add-probes.md)
 - [Review a run](https://raw.githubusercontent.com/steach-dev/ritual/main/site/src/content/docs/how-to/read-a-bundle.md)
+
+- [Use with Claude Code](https://raw.githubusercontent.com/steach-dev/ritual/main/site/src/content/docs/how-to/use-with-claude-code.md)
+- [Run in CI](https://raw.githubusercontent.com/steach-dev/ritual/main/site/src/content/docs/how-to/run-in-ci.md)
+- [Enforce layer rules](https://raw.githubusercontent.com/steach-dev/ritual/main/site/src/content/docs/how-to/enforce-layer-rules.md)
+- [Use a design system](https://raw.githubusercontent.com/steach-dev/ritual/main/site/src/content/docs/how-to/use-a-design-system.md)
+- [Add skills](https://raw.githubusercontent.com/steach-dev/ritual/main/site/src/content/docs/how-to/add-project-skills.md)
 
 ## Reference
 
@@ -21,8 +34,16 @@ and `ritual verify` in your project. `ritual run` needs Claude Code and costs mo
 - [Gates](https://raw.githubusercontent.com/steach-dev/ritual/main/site/src/content/docs/reference/gates.md): what each check fails on
 - [MCP tools](https://raw.githubusercontent.com/steach-dev/ritual/main/site/src/content/docs/reference/mcp-tools.md): what `ritual mcp` serves
 
+- [Run bundle](https://raw.githubusercontent.com/steach-dev/ritual/main/site/src/content/docs/reference/bundle.md)
+- [Skills](https://raw.githubusercontent.com/steach-dev/ritual/main/site/src/content/docs/reference/skills.md)
+- [Supported projects](https://raw.githubusercontent.com/steach-dev/ritual/main/site/src/content/docs/reference/supported-projects.md)
+- [Troubleshooting](https://raw.githubusercontent.com/steach-dev/ritual/main/site/src/content/docs/help/troubleshooting.md): error messages and fixes
+
 ## Explanation
 
+- [Contracts](https://raw.githubusercontent.com/steach-dev/ritual/main/site/src/content/docs/explanation/contracts.md)
+- [The run loop](https://raw.githubusercontent.com/steach-dev/ritual/main/site/src/content/docs/explanation/the-run-loop.md)
+- [Context and skills](https://raw.githubusercontent.com/steach-dev/ritual/main/site/src/content/docs/explanation/context-and-skills.md)
 - [About the gates](https://raw.githubusercontent.com/steach-dev/ritual/main/site/src/content/docs/explanation/about-the-gates.md)
 - [About the human at both ends](https://raw.githubusercontent.com/steach-dev/ritual/main/site/src/content/docs/explanation/about-human-at-both-ends.md)
 

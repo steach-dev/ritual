@@ -1,0 +1,212 @@
+---
+title: "Tutorial: verify a change"
+description: Build a small package, let the gates catch a real bug, and fix it.
+sidebar:
+  label: Verify a change
+---
+
+import { Aside, LinkCard, Steps } from '@astrojs/starlight/components';
+
+In this tutorial we add a `slugify` function to a new Dart package. We say what done means, and
+watch Ritual refuse the change until it is true. It takes about ten minutes and calls no model.
+
+You need [Ritual installed](/ritual/get-started/install/) and git.
+
+## Set up the package
+
+<Steps>
+
+1. Create a package and put it under git:
+
+   ```bash
+   dart create -t package greeter
+   cd greeter
+   git init
+   git add -A
+   git commit -m "start"
+   ```
+
+2. Set up Ritual. Press Enter to accept each question:
+
+   ```bash
+   ritual init
+   ```
+
+   It reports `Project: greeter (dart_package)` and writes `ritual.yaml`.
+
+3. Commit the settings:
+
+   ```bash
+   git add -A
+   git commit -m "add ritual"
+   ```
+
+</Steps>
+
+## Say what done means
+
+<Steps>
+
+1. Create a draft contract:
+
+   ```bash
+   ritual task new slugify "Turn a title into a URL slug"
+   ```
+
+2. Replace `.ritual/tasks/slugify/contract.yaml` with this:
+
+   ```yaml
+   id: slugify
+   kind: feature
+   goal: Turn a title into a URL slug
+   acceptance:
+     - id: A1
+       text: slugify("Hello, World!") returns "hello-world".
+       verify: unit_test
+     - id: A2
+       text: The example program prints the slug.
+       verify: probe
+   scope:
+     allow: ["lib/**", "test/**", "example/**"]
+     deny_new_dependencies: true
+   probes:
+     - criterion: A2
+       run: "dart run example/greeter_example.dart"
+       exit: 0
+       stdout_contains: "hello-world"
+   ```
+
+3. Check it:
+
+   ```bash
+   ritual task check slugify
+   ```
+
+   ```text
+   Contract slugify is valid.
+   ```
+
+</Steps>
+
+## Write the code
+
+<Steps>
+
+1. Add this to the end of `lib/src/greeter_base.dart`:
+
+   ```dart
+   /// A lowercase, hyphenated form of [title] for use in a URL.
+   String slugify(String title) =>
+       title.toLowerCase().split(RegExp('[^a-z0-9]+')).join('-');
+   ```
+
+2. Replace `example/greeter_example.dart` with:
+
+   ```dart
+   import 'package:greeter/greeter.dart';
+
+   void main() => print(slugify('Hello, World!'));
+   ```
+
+3. Verify against the contract:
+
+   ```bash
+   ritual verify --task slugify
+   ```
+
+   ```text
+   G4  analyze  pass
+   G6  tests    pass
+   G7  contract fail
+
+   GATE contract FAILED (1 of 1 criteria)
+   - A1: no test named 'A1: …' (slugify("Hello, World!") returns "hello-world".)
+   ```
+
+</Steps>
+
+Notice that the existing tests pass. Passing tests do not prove a criterion; a test named after it
+does.
+
+## Add the proof
+
+<Steps>
+
+1. Create `test/slugify_test.dart`. The test name starts with the criterion id:
+
+   ```dart
+   import 'package:greeter/greeter.dart';
+   import 'package:test/test.dart';
+
+   void main() {
+     test('A1: makes a slug', () {
+       expect(slugify('Hello, World!'), 'hello-world');
+     });
+   }
+   ```
+
+2. Verify again:
+
+   ```bash
+   ritual verify --task slugify
+   ```
+
+   ```text
+   G6  tests    fail
+
+   GATE tests FAILED (1 of 2 tests, affected tests)
+   - test/slugify_test.dart: A1: makes a slug
+       Expected: 'hello-world'
+         Actual: 'hello-world-'
+   ```
+
+</Steps>
+
+The test found a real bug: the `!` at the end became a trailing hyphen.
+
+## Fix it
+
+<Steps>
+
+1. Drop the empty words in `slugify`:
+
+   ```dart
+   String slugify(String title) => title
+       .toLowerCase()
+       .split(RegExp('[^a-z0-9]+'))
+       .where((word) => word.isNotEmpty)
+       .join('-');
+   ```
+
+2. Verify once more:
+
+   ```bash
+   ritual verify --task slugify
+   ```
+
+   ```text
+   G0  guard    pass
+   G2  format   warn
+   G4  analyze  pass
+   G6  tests    pass
+   G7  contract pass
+   G9  probes   pass
+
+   Ready for review.
+   ```
+
+</Steps>
+
+<Aside type="note">
+  The outputs above are shortened to the lines that matter. Ritual lists all gates from G0 to G12
+  and says why each skipped one was skipped. `format warn` means it formatted a file for you.
+</Aside>
+
+## What you did
+
+You wrote down two criteria, and Ritual held the change to both: a named test for one and a program
+run for the other. `ritual run` uses the same contract and the same gates, with an agent writing
+the code.
+
+<LinkCard title="About contracts" href="/ritual/explanation/contracts/" description="Why criteria are written this way." />
+<LinkCard title="Write a contract" href="/ritual/how-to/write-a-contract/" description="Do it on your own project." />

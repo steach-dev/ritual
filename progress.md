@@ -113,3 +113,5 @@ feat-001: pubspec.yaml, analysis_options.yaml, bin/ritual.dart, lib/src/cli.dart
 - `./init.sh` green (+320); site build validates links and needs Node 22 (`cd site && npm ci && npm run build`).
 - PR #9 edits commands.md, safety.md and README.md at their old paths: whichever merges second should check git carried the edits to the new paths.
 - Next: feat-030 deploy (needs approval to enable GitHub Pages). It goes before the pub.dev publish.
+- Later the same day: site rebuilt around a landing page, quickstart, free tutorial, concepts, per-gate reference and help (feat-031, modelled on Codex/Claude Code/Aider/Ruff docs). Tutorial outputs come from a real run.
+- Found while writing docs: a project skill in .ritual/skills that fails to parse is skipped silently (lib/src/run/orchestrator.dart `_skills` drops the errors).

@@ -1,5 +1,7 @@
 ---
 title: "Task contract"
+sidebar:
+  order: 3
 ---
 
 `.ritual/tasks/<id>/contract.yaml`: what done means, what may change and how it is proven.

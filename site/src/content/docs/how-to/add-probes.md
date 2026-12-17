@@ -1,5 +1,8 @@
 ---
 title: "How to add probes to a contract"
+sidebar:
+  label: Add probes
+  order: 3
 ---
 
 A probe proves a criterion by running the program. Set the criterion's `verify` to `probe` or

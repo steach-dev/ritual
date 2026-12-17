@@ -1,0 +1,56 @@
+---
+title: Install Ritual
+description: Requirements, install methods and how to check the setup.
+sidebar:
+  order: 2
+---
+
+import { TabItem, Tabs } from '@astrojs/starlight/components';
+
+## Requirements
+
+| Need | For |
+|---|---|
+| git | everything |
+| Dart 3.14 or later | running Ritual |
+| Your project's own Dart or Flutter SDK | checking your project. FVM settings are followed. |
+| [Claude Code](https://claude.com/claude-code) | `ritual run` and `ritual task new --agent`, billed to your account |
+| `dart_frog`, `serverpod`, Docker | only for projects that use them |
+
+## Install
+
+<Tabs>
+  <TabItem label="From GitHub">
+    ```bash
+    dart pub global activate --source git https://github.com/steach-dev/ritual
+    ```
+  </TabItem>
+  <TabItem label="From a checkout">
+    ```bash
+    git clone https://github.com/steach-dev/ritual
+    cd ritual
+    dart pub global activate --source path .
+    ```
+  </TabItem>
+</Tabs>
+
+Ritual is not on pub.dev yet. Compiled binaries are not available.
+
+## Check the setup
+
+In your project:
+
+```bash
+ritual doctor
+```
+
+It prints the detected project, the toolchain and the tools it found as JSON. It exits `1` when
+something listed under `toolchain.problems` would stop Ritual from working.
+
+## Update or remove
+
+To update, run the activate command again. To remove Ritual:
+
+```bash
+dart pub global deactivate ritual
+```

@@ -104,6 +104,10 @@ More agent runners, browser checks for web apps, and the evaluation results.
 
 ## Docs
 
+Start with the [quickstart](site/src/content/docs/get-started/quickstart.mdx), the
+[tutorial](site/src/content/docs/tutorial/verify-a-change.mdx) or [how Ritual works](site/src/content/docs/explanation/how-ritual-works.md).
+Stuck? See [troubleshooting](site/src/content/docs/help/troubleshooting.md).
+
 How to [set up a project](site/src/content/docs/how-to/set-up-a-project.md),
 [write a contract](site/src/content/docs/how-to/write-a-contract.md), [add probes](site/src/content/docs/how-to/add-probes.md) and
 [review a run](site/src/content/docs/how-to/read-a-bundle.md).

@@ -1,5 +1,8 @@
 ---
 title: "About the human at both ends"
+sidebar:
+  label: Human at both ends
+  order: 6
 ---
 
 Ritual asks for your attention twice: before the work, to agree what done means, and after it, to

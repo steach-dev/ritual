@@ -1,0 +1,214 @@
+/* Monochrome theme: neutral greys, black or white as the only accent. */
+
+:root,
+::backdrop {
+  --sl-font: 'Geist Variable';
+  --sl-font-mono: 'Geist Mono Variable';
+
+  --sl-color-white: #fafafa;
+  --sl-color-gray-1: #ededed;
+  --sl-color-gray-2: #b4b4b4;
+  --sl-color-gray-3: #8a8a8a;
+  --sl-color-gray-4: #525252;
+  --sl-color-gray-5: #2a2a2a;
+  --sl-color-gray-6: #141414;
+  --sl-color-black: #0a0a0a;
+
+  --sl-color-accent-low: #222222;
+  --sl-color-accent: #8a8a8a;
+  --sl-color-accent-high: #fafafa;
+  --sl-color-text-invert: #0a0a0a;
+
+  --sl-color-bg-nav: rgb(10 10 10 / 80%);
+  --sl-color-bg-sidebar: var(--sl-color-black);
+  --sl-color-hairline-light: #222222;
+  --sl-color-hairline: #222222;
+  --sl-color-hairline-shade: #222222;
+}
+
+:root[data-theme='light'],
+[data-theme='light'] ::backdrop {
+  --sl-color-white: #0a0a0a;
+  --sl-color-gray-1: #171717;
+  --sl-color-gray-2: #404040;
+  --sl-color-gray-3: #666666;
+  --sl-color-gray-4: #8f8f8f;
+  --sl-color-gray-5: #d4d4d4;
+  --sl-color-gray-6: #f2f2f2;
+  --sl-color-gray-7: #fafafa;
+  --sl-color-black: #ffffff;
+
+  --sl-color-accent-low: #ededed;
+  --sl-color-accent: #171717;
+  --sl-color-accent-high: #0a0a0a;
+  --sl-color-text-accent: #0a0a0a;
+  --sl-color-text-invert: #ffffff;
+  --sl-color-bg-accent: #0a0a0a;
+
+  --sl-color-bg-nav: rgb(255 255 255 / 80%);
+  --sl-color-hairline-light: #eaeaea;
+  --sl-color-hairline: #eaeaea;
+  --sl-color-hairline-shade: #eaeaea;
+}
+
+/* Asides, cards and badges use Starlight's hue variables, so grey those too. */
+:root,
+:root[data-theme='light'] {
+  --sl-color-orange: var(--sl-color-gray-3);
+  --sl-color-green: var(--sl-color-gray-3);
+  --sl-color-blue: var(--sl-color-gray-3);
+  --sl-color-purple: var(--sl-color-gray-3);
+  --sl-color-red: var(--sl-color-gray-3);
+  --sl-color-orange-high: var(--sl-color-white);
+  --sl-color-green-high: var(--sl-color-white);
+  --sl-color-blue-high: var(--sl-color-white);
+  --sl-color-purple-high: var(--sl-color-white);
+  --sl-color-red-high: var(--sl-color-white);
+  --sl-color-orange-low: var(--sl-color-gray-6);
+  --sl-color-green-low: var(--sl-color-gray-6);
+  --sl-color-blue-low: var(--sl-color-gray-6);
+  --sl-color-purple-low: var(--sl-color-gray-6);
+  --sl-color-red-low: var(--sl-color-gray-6);
+}
+
+body {
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: 'ss01', 'cv11';
+}
+
+h1,
+h2,
+h3,
+h4,
+.site-title {
+  letter-spacing: -0.025em;
+}
+
+h1,
+h2,
+h3 {
+  font-weight: 600;
+}
+
+.site-title {
+  color: var(--sl-color-white);
+}
+
+header.header {
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--sl-color-hairline);
+}
+
+/* Current page: a quiet filled row instead of a coloured block. */
+.sidebar-content a[aria-current='page'],
+.sidebar-content a[aria-current='page']:hover,
+.sidebar-content a[aria-current='page']:focus {
+  background: var(--sl-color-gray-6);
+  color: var(--sl-color-white);
+  font-weight: 500;
+}
+
+.sidebar-content summary .large {
+  font-size: var(--sl-text-xs);
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--sl-color-gray-3);
+}
+
+.sl-markdown-content a:not(:where(.not-content *)) {
+  color: var(--sl-color-white);
+  text-decoration-color: var(--sl-color-gray-4);
+  text-underline-offset: 0.2em;
+}
+
+.sl-markdown-content a:not(:where(.not-content *)):hover {
+  text-decoration-color: var(--sl-color-white);
+}
+
+.sl-markdown-content :not(pre) > code {
+  border: 1px solid var(--sl-color-hairline);
+  border-radius: 6px;
+}
+
+.card,
+.sl-link-card,
+.pagination-links a,
+.starlight-aside {
+  border-radius: 12px;
+}
+
+.card,
+.sl-link-card,
+.pagination-links a {
+  border: 1px solid var(--sl-color-hairline);
+  background: transparent;
+  box-shadow: none;
+  transition: border-color 150ms ease;
+}
+
+.sl-link-card:hover,
+.pagination-links a:hover {
+  border-color: var(--sl-color-gray-3);
+  background: transparent;
+}
+
+.card .icon {
+  border: 1px solid var(--sl-color-hairline);
+  border-radius: 8px;
+  background: var(--sl-color-gray-6);
+  color: var(--sl-color-white);
+}
+
+/* Landing page: centred headline over a faint grid. */
+.hero {
+  position: relative;
+  grid-template-columns: 1fr;
+  justify-items: center;
+  text-align: center;
+  padding-block: clamp(4rem, 10vmin, 7rem) clamp(2rem, 6vmin, 4rem);
+}
+
+.hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image:
+    linear-gradient(var(--sl-color-hairline) 1px, transparent 1px),
+    linear-gradient(90deg, var(--sl-color-hairline) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(ellipse 60% 70% at 50% 40%, #000, transparent);
+}
+
+.hero .stack,
+.hero .copy {
+  align-items: center;
+  text-align: center;
+}
+
+.hero h1 {
+  font-size: clamp(2.5rem, 7vw, 4.5rem);
+  line-height: 1.05;
+  letter-spacing: -0.045em;
+  max-width: 14ch;
+}
+
+.hero .tagline {
+  max-width: 34rem;
+  color: var(--sl-color-gray-3);
+}
+
+.hero .actions {
+  justify-content: center;
+}
+
+.sl-link-button {
+  border-radius: 8px;
+  padding: 0.6rem 1.1rem;
+  font-weight: 500;
+}
+
+.sl-link-button.minimal {
+  border: 1px solid var(--sl-color-hairline);
+}

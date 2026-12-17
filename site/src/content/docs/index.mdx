@@ -1,0 +1,64 @@
+---
+title: Ritual
+description: Run coding agents on Dart and Flutter behind deterministic checks.
+template: splash
+hero:
+  title: Done means the checks pass
+  tagline: Ritual runs a coding agent on your Dart or Flutter project and refuses to call the task done until your own toolchain agrees.
+  actions:
+    - text: Quickstart
+      link: /ritual/get-started/quickstart/
+      icon: right-arrow
+    - text: How it works
+      link: /ritual/explanation/how-ritual-works/
+      variant: minimal
+---
+
+import { Card, CardGrid, LinkCard } from '@astrojs/starlight/components';
+
+## What a check looks like
+
+The code analyzes clean and the tests pass. On a 360-pixel phone with text at 200%, the new row
+still runs off the screen:
+
+```text
+$ ritual verify --task counter
+G0  guard    pass
+G4  analyze  pass
+G6  tests    pass
+G8  sweep    fail
+
+GATE sweep FAILED (1 test run(s))
+- [sweep 360x640@2.0] counter page matches golden after one tap: A RenderFlex overflowed by 302 pixels on the right.
+
+BLOCKED: fix the failing gates.
+```
+
+## What you can do
+
+<CardGrid>
+  <Card title="Check any change" icon="approve-check">
+    `ritual verify` runs the gates on your working tree. No agent and no API cost.
+  </Card>
+  <Card title="Hand off a task" icon="rocket">
+    Agree what done means, then `ritual run` works in its own branch until the gates pass or a
+    limit stops it.
+  </Card>
+  <Card title="Keep your own agent" icon="puzzle">
+    `ritual mcp` gives it project search, context and the checks over MCP.
+  </Card>
+  <Card title="Review evidence" icon="document">
+    Each run leaves a bundle: criteria with their proof, gate results, decisions and cost.
+  </Card>
+</CardGrid>
+
+## Start here
+
+<CardGrid>
+  <LinkCard title="Quickstart" href="/ritual/get-started/quickstart/" description="Check your own project in a few commands." />
+  <LinkCard title="Tutorial" href="/ritual/tutorial/verify-a-change/" description="Watch the gates catch a real bug, then fix it." />
+  <LinkCard title="Contracts" href="/ritual/explanation/contracts/" description="How you say what done means." />
+  <LinkCard title="Gates" href="/ritual/reference/gates/" description="Every check, what fails it and how to fix it." />
+  <LinkCard title="Troubleshooting" href="/ritual/help/troubleshooting/" description="Find your error message." />
+  <LinkCard title="What Ritual runs" href="/ritual/reference/what-ritual-runs/" description="Read this before you run it on code you did not write." />
+</CardGrid>

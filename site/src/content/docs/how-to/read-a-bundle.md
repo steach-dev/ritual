@@ -1,5 +1,8 @@
 ---
 title: "How to review a run"
+sidebar:
+  label: Review a run
+  order: 4
 ---
 
 `ritual run` prints the path of `bundle.md`.

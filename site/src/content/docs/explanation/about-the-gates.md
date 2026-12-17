@@ -1,5 +1,8 @@
 ---
 title: "About the gates"
+sidebar:
+  label: Gates
+  order: 3
 ---
 
 An agent that says "done" is reporting what it believes. A gate reports what the project's own
