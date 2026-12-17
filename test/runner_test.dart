@@ -115,6 +115,35 @@ String _read(Directory dir, String name) =>
     File('${dir.path}/$name').readAsStringSync();
 
 void main() {
+  group('Given a claude that exits without reading its prompt', () {
+    final dir = tempDirPerTest('ritual_runner_');
+    late String claude;
+    setUp(() async {
+      claude = '${dir().path}/claude';
+      File(claude).writeAsStringSync('#!/bin/sh\nexit 1\n');
+      await Process.run('chmod', ['+x', claude]);
+    });
+
+    group('When a prompt larger than the pipe buffer is sent', () {
+      late StageResult result;
+      setUp(() async {
+        result = await ClaudeCodeRunner(executable: claude).run(
+          StageRequest(
+            stage: Stage.plan,
+            prompt: 'x' * (4 << 20),
+            role: 'You are the planner.',
+            workingDirectory: dir(),
+            budgetUsd: 0.5,
+          ),
+        );
+      });
+
+      test('Then the stage is reported as failed', () {
+        expect(result.outcome, StageOutcome.failed);
+      });
+    });
+  });
+
   group('Given a claude that answers a plan stage successfully', () {
     final dir = tempDirPerTest('ritual_runner_');
     late StageResult result;

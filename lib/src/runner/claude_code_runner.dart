@@ -31,8 +31,12 @@ class ClaudeCodeRunner implements AgentRunner {
     }
     final stdoutText = process.stdout.transform(utf8.decoder).join();
     final stderrText = process.stderr.transform(utf8.decoder).join();
-    process.stdin.write(request.prompt);
-    await process.stdin.close();
+    try {
+      process.stdin.write(request.prompt);
+      await process.stdin.close();
+    } on IOException {
+      // It exited without reading the prompt; its exit code and stderr say why.
+    }
     final exitCode = await process.exitCode;
     return parseClaudeResult(
       request.stage,
