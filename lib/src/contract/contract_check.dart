@@ -1,12 +1,12 @@
 import 'dart:io';
 
 import 'package:path/path.dart' as pathlib;
-import 'package:ritual/src/contract/contract.dart';
-import 'package:ritual/src/contract/criterion.dart';
-import 'package:ritual/src/detect/detect.dart';
-import 'package:ritual/src/index/index_model.dart';
-import 'package:ritual/src/project.dart';
-import 'package:ritual/src/yaml/yaml_doc.dart';
+import 'package:ritual_cli/src/contract/contract.dart';
+import 'package:ritual_cli/src/contract/criterion.dart';
+import 'package:ritual_cli/src/detect/detect.dart';
+import 'package:ritual_cli/src/index/index_model.dart';
+import 'package:ritual_cli/src/project.dart';
+import 'package:ritual_cli/src/yaml/yaml_doc.dart';
 
 /// Glob characters: a scope glob's folder is the part before the first segment holding one.
 final _wildcard = RegExp(r'[*?\[{]');

@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:dart_mcp/client.dart';
-import 'package:ritual/src/mcp/server.dart';
+import 'package:ritual_cli/src/mcp/server.dart';
 import 'package:stream_channel/stream_channel.dart';
 import 'package:test/test.dart';
 

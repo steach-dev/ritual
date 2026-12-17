@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:args/command_runner.dart';
-import 'package:ritual/src/commands/init.dart';
+import 'package:ritual_cli/src/commands/init.dart';
 import 'package:test/test.dart';
 
 import 'helpers/fixtures.dart';

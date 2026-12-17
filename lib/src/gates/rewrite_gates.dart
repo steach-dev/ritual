@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:glob/glob.dart';
-import 'package:ritual/src/gates/gate.dart';
+import 'package:ritual_cli/src/gates/gate.dart';
 
 /// G2: `dart format` on changed, non-generated Dart files. Never blocks: it fixes and reports.
 class FormatGate implements Gate {

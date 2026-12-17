@@ -1,13 +1,13 @@
 import 'dart:io';
 
-import 'package:ritual/src/config/config.dart';
-import 'package:ritual/src/contract/criterion.dart';
-import 'package:ritual/src/detect/detect.dart';
-import 'package:ritual/src/gates/analyze_gate.dart';
-import 'package:ritual/src/gates/changes.dart';
-import 'package:ritual/src/gates/gate.dart';
-import 'package:ritual/src/index/file_parser.dart';
-import 'package:ritual/src/toolchain/toolchain.dart';
+import 'package:ritual_cli/src/config/config.dart';
+import 'package:ritual_cli/src/contract/criterion.dart';
+import 'package:ritual_cli/src/detect/detect.dart';
+import 'package:ritual_cli/src/gates/analyze_gate.dart';
+import 'package:ritual_cli/src/gates/changes.dart';
+import 'package:ritual_cli/src/gates/gate.dart';
+import 'package:ritual_cli/src/index/file_parser.dart';
+import 'package:ritual_cli/src/toolchain/toolchain.dart';
 
 /// A Dart Frog project at its smallest: the dependency and one route.
 void writeDartFrogProject(Directory root) {

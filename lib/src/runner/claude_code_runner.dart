@@ -1,7 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:ritual/src/runner/runner.dart';
+import 'package:ritual_cli/src/runner/runner.dart';
 
 /// Runs a stage as `claude -p` (flags verified in spike S3). The prompt goes in on stdin, so
 /// large context packs never hit argument-length limits.

@@ -3,10 +3,10 @@ import 'dart:io';
 
 import 'package:args/command_runner.dart';
 import 'package:path/path.dart' as pathlib;
-import 'package:ritual/src/config/config.dart';
-import 'package:ritual/src/gates/changes.dart';
-import 'package:ritual/src/project.dart';
-import 'package:ritual/src/verify/verify.dart';
+import 'package:ritual_cli/src/config/config.dart';
+import 'package:ritual_cli/src/gates/changes.dart';
+import 'package:ritual_cli/src/project.dart';
+import 'package:ritual_cli/src/verify/verify.dart';
 
 /// The exit code with which a Claude Code hook refuses, sending stderr back to Claude.
 const _refuseExitCode = 2;

@@ -1,13 +1,13 @@
 import 'dart:io';
 
 import 'package:path/path.dart' as pathlib;
-import 'package:ritual/src/config/config.dart';
-import 'package:ritual/src/config/config_file.dart';
-import 'package:ritual/src/detect/detect.dart';
-import 'package:ritual/src/gates/test_gates.dart';
-import 'package:ritual/src/init/proposal.dart';
-import 'package:ritual/src/project.dart';
-import 'package:ritual/src/toolchain/toolchain.dart';
+import 'package:ritual_cli/src/config/config.dart';
+import 'package:ritual_cli/src/config/config_file.dart';
+import 'package:ritual_cli/src/detect/detect.dart';
+import 'package:ritual_cli/src/gates/test_gates.dart';
+import 'package:ritual_cli/src/init/proposal.dart';
+import 'package:ritual_cli/src/project.dart';
+import 'package:ritual_cli/src/toolchain/toolchain.dart';
 
 import 'eval_task.dart';
 

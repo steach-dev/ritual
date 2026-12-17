@@ -1,8 +1,8 @@
 import 'package:args/command_runner.dart';
-import 'package:ritual/src/commands/task.dart';
-import 'package:ritual/src/contract/contract.dart';
-import 'package:ritual/src/contract/contract_check.dart';
-import 'package:ritual/src/project.dart';
+import 'package:ritual_cli/src/commands/task.dart';
+import 'package:ritual_cli/src/contract/contract.dart';
+import 'package:ritual_cli/src/contract/contract_check.dart';
+import 'package:ritual_cli/src/project.dart';
 import 'package:test/test.dart';
 
 import 'helpers/fixtures.dart';

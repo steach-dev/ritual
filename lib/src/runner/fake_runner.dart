@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:path/path.dart' as pathlib;
-import 'package:ritual/src/runner/runner.dart';
+import 'package:ritual_cli/src/runner/runner.dart';
 
 /// One scripted stage: the files it writes (null content deletes) and what it answers.
 class FakeStep {

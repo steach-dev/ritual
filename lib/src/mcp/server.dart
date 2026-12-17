@@ -1,13 +1,13 @@
 import 'dart:io';
 
 import 'package:dart_mcp/server.dart';
-import 'package:ritual/src/context/context_pack.dart';
-import 'package:ritual/src/contract/contract_check.dart';
-import 'package:ritual/src/design/design_system.dart';
-import 'package:ritual/src/index/index_model.dart';
-import 'package:ritual/src/project.dart';
-import 'package:ritual/src/verify/verify.dart';
-import 'package:ritual/src/version.dart';
+import 'package:ritual_cli/src/context/context_pack.dart';
+import 'package:ritual_cli/src/contract/contract_check.dart';
+import 'package:ritual_cli/src/design/design_system.dart';
+import 'package:ritual_cli/src/index/index_model.dart';
+import 'package:ritual_cli/src/project.dart';
+import 'package:ritual_cli/src/verify/verify.dart';
+import 'package:ritual_cli/src/version.dart';
 
 /// The tools `ritual mcp` serves (ARCHITECTURE §3.10).
 enum RitualTool {

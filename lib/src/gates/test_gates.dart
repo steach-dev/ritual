@@ -2,11 +2,11 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:path/path.dart' as pathlib;
-import 'package:ritual/src/contract/criterion.dart';
-import 'package:ritual/src/detect/detect.dart';
-import 'package:ritual/src/gates/base_checkout.dart';
-import 'package:ritual/src/gates/gate.dart';
-import 'package:ritual/src/toolchain/toolchain.dart';
+import 'package:ritual_cli/src/contract/criterion.dart';
+import 'package:ritual_cli/src/detect/detect.dart';
+import 'package:ritual_cli/src/gates/base_checkout.dart';
+import 'package:ritual_cli/src/gates/gate.dart';
+import 'package:ritual_cli/src/toolchain/toolchain.dart';
 
 /// Which test command a project uses.
 enum TestRunner {

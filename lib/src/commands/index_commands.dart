@@ -1,11 +1,11 @@
 import 'dart:io';
 
 import 'package:args/command_runner.dart';
-import 'package:ritual/src/commands/project_option.dart';
+import 'package:ritual_cli/src/commands/project_option.dart';
 
-import 'package:ritual/src/index/index_model.dart';
-import 'package:ritual/src/index/project_index.dart';
-import 'package:ritual/src/project.dart';
+import 'package:ritual_cli/src/index/index_model.dart';
+import 'package:ritual_cli/src/index/project_index.dart';
+import 'package:ritual_cli/src/project.dart';
 
 abstract class _IndexedCommand extends Command<int> {
   _IndexedCommand(StringSink? out, StringSink? err)

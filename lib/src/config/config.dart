@@ -1,4 +1,4 @@
-import 'package:ritual/src/detect/detect.dart';
+import 'package:ritual_cli/src/detect/detect.dart';
 
 /// Agent runners Ritual can drive; [id] is the ritual.yaml value.
 enum RunnerKind {

@@ -1,7 +1,7 @@
 import 'dart:io';
 
-import 'package:ritual/src/context/context_pack.dart';
-import 'package:ritual/src/project.dart';
+import 'package:ritual_cli/src/context/context_pack.dart';
+import 'package:ritual_cli/src/project.dart';
 import 'package:test/test.dart';
 
 import 'helpers/fixtures.dart';

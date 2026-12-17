@@ -50,8 +50,10 @@ You need git, Dart 3.14, and your project's own Dart or Flutter SDK. Autonomous 
 [Claude Code](https://claude.com/claude-code), billed to your account.
 
 ```bash
-dart pub global activate ritual
+dart pub global activate ritual_cli
 ```
+
+The package is `ritual_cli`; the command it installs is `ritual`.
 
 In Claude Code, the plugin adds the skills and MCP tools, and runs the checks when Claude finishes
 a change in a project with `ritual.yaml`. It needs the `ritual` command above:

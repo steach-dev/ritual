@@ -4,13 +4,13 @@
 import 'dart:io';
 
 import 'package:path/path.dart' as pathlib;
-import 'package:ritual/src/context/context_pack.dart';
-import 'package:ritual/src/contract/contract.dart';
-import 'package:ritual/src/contract/criterion.dart';
-import 'package:ritual/src/project.dart';
-import 'package:ritual/src/runner/claude_code_runner.dart';
-import 'package:ritual/src/runner/plan.dart';
-import 'package:ritual/src/runner/runner.dart';
+import 'package:ritual_cli/src/context/context_pack.dart';
+import 'package:ritual_cli/src/contract/contract.dart';
+import 'package:ritual_cli/src/contract/criterion.dart';
+import 'package:ritual_cli/src/project.dart';
+import 'package:ritual_cli/src/runner/claude_code_runner.dart';
+import 'package:ritual_cli/src/runner/plan.dart';
+import 'package:ritual_cli/src/runner/runner.dart';
 
 typedef _Task = ({String fixture, Contract contract});
 

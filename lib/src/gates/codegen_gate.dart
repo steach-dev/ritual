@@ -2,11 +2,11 @@ import 'dart:io';
 
 import 'package:glob/glob.dart';
 import 'package:path/path.dart' as pathlib;
-import 'package:ritual/src/config/config.dart';
-import 'package:ritual/src/detect/detect.dart';
-import 'package:ritual/src/gates/changes.dart';
-import 'package:ritual/src/gates/gate.dart';
-import 'package:ritual/src/toolchain/toolchain.dart';
+import 'package:ritual_cli/src/config/config.dart';
+import 'package:ritual_cli/src/detect/detect.dart';
+import 'package:ritual_cli/src/gates/changes.dart';
+import 'package:ritual_cli/src/gates/gate.dart';
+import 'package:ritual_cli/src/toolchain/toolchain.dart';
 
 /// The project's codegen command: the configured override, else `dart_frog build` for Dart Frog
 /// (its route graph is generated), `serverpod generate` for Serverpod, else build_runner when the

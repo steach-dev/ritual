@@ -2,8 +2,8 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:args/command_runner.dart';
-import 'package:ritual/src/commands/task.dart';
-import 'package:ritual/src/intake/intake.dart';
+import 'package:ritual_cli/src/commands/task.dart';
+import 'package:ritual_cli/src/intake/intake.dart';
 import 'package:test/test.dart';
 
 import 'helpers/fixtures.dart';

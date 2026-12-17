@@ -1,13 +1,13 @@
 import 'package:args/command_runner.dart';
 
-import 'package:ritual/src/commands/agent_commands.dart';
-import 'package:ritual/src/commands/doctor.dart';
-import 'package:ritual/src/commands/hook.dart';
-import 'package:ritual/src/commands/index_commands.dart';
-import 'package:ritual/src/commands/init.dart';
-import 'package:ritual/src/commands/run.dart';
-import 'package:ritual/src/commands/task.dart';
-import 'package:ritual/src/commands/verify.dart';
+import 'package:ritual_cli/src/commands/agent_commands.dart';
+import 'package:ritual_cli/src/commands/doctor.dart';
+import 'package:ritual_cli/src/commands/hook.dart';
+import 'package:ritual_cli/src/commands/index_commands.dart';
+import 'package:ritual_cli/src/commands/init.dart';
+import 'package:ritual_cli/src/commands/run.dart';
+import 'package:ritual_cli/src/commands/task.dart';
+import 'package:ritual_cli/src/commands/verify.dart';
 
 /// Builds the `ritual` command tree.
 CommandRunner<int> buildCli() =>

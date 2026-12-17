@@ -1,6 +1,6 @@
-import 'package:ritual/src/config/config.dart';
-import 'package:ritual/src/detect/detect.dart';
-import 'package:ritual/src/yaml/yaml_doc.dart';
+import 'package:ritual_cli/src/config/config.dart';
+import 'package:ritual_cli/src/detect/detect.dart';
+import 'package:ritual_cli/src/yaml/yaml_doc.dart';
 import 'package:yaml/yaml.dart';
 
 /// A problem in ritual.yaml at a [path] such as `layers[1].may_import[0]`.

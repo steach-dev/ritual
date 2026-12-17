@@ -23,7 +23,7 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
-      - run: dart pub global activate ritual
+      - run: dart pub global activate ritual_cli
       - run: echo "$HOME/.pub-cache/bin" >> "$GITHUB_PATH"
       - run: flutter pub get
       - run: ritual verify --base "$(git merge-base origin/${{ github.base_ref }} HEAD)"

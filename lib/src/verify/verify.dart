@@ -1,26 +1,26 @@
 import 'dart:io';
 
-import 'package:ritual/src/contract/contract.dart';
-import 'package:ritual/src/contract/contract_check.dart';
-import 'package:ritual/src/design/design_system.dart';
-import 'package:ritual/src/detect/detect.dart';
-import 'package:ritual/src/gates/analyze_gate.dart';
-import 'package:ritual/src/gates/base_checkout.dart';
-import 'package:ritual/src/gates/changes.dart';
-import 'package:ritual/src/gates/codegen_gate.dart';
-import 'package:ritual/src/gates/compose.dart';
-import 'package:ritual/src/gates/gate.dart';
-import 'package:ritual/src/gates/guard_gate.dart';
-import 'package:ritual/src/gates/layers_gate.dart';
-import 'package:ritual/src/gates/live_gate.dart';
-import 'package:ritual/src/gates/live_launcher.dart';
-import 'package:ritual/src/gates/probe_gate.dart';
-import 'package:ritual/src/gates/review_gates.dart';
-import 'package:ritual/src/gates/rewrite_gates.dart';
-import 'package:ritual/src/gates/sweep_gate.dart';
-import 'package:ritual/src/gates/test_gates.dart';
-import 'package:ritual/src/project.dart';
-import 'package:ritual/src/toolchain/toolchain.dart';
+import 'package:ritual_cli/src/contract/contract.dart';
+import 'package:ritual_cli/src/contract/contract_check.dart';
+import 'package:ritual_cli/src/design/design_system.dart';
+import 'package:ritual_cli/src/detect/detect.dart';
+import 'package:ritual_cli/src/gates/analyze_gate.dart';
+import 'package:ritual_cli/src/gates/base_checkout.dart';
+import 'package:ritual_cli/src/gates/changes.dart';
+import 'package:ritual_cli/src/gates/codegen_gate.dart';
+import 'package:ritual_cli/src/gates/compose.dart';
+import 'package:ritual_cli/src/gates/gate.dart';
+import 'package:ritual_cli/src/gates/guard_gate.dart';
+import 'package:ritual_cli/src/gates/layers_gate.dart';
+import 'package:ritual_cli/src/gates/live_gate.dart';
+import 'package:ritual_cli/src/gates/live_launcher.dart';
+import 'package:ritual_cli/src/gates/probe_gate.dart';
+import 'package:ritual_cli/src/gates/review_gates.dart';
+import 'package:ritual_cli/src/gates/rewrite_gates.dart';
+import 'package:ritual_cli/src/gates/sweep_gate.dart';
+import 'package:ritual_cli/src/gates/test_gates.dart';
+import 'package:ritual_cli/src/project.dart';
+import 'package:ritual_cli/src/toolchain/toolchain.dart';
 
 const _invalidContractExitCode = 65; // EX_DATAERR
 const _noInputExitCode = 66; // EX_NOINPUT

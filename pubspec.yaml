@@ -1,4 +1,4 @@
-name: ritual
+name: ritual_cli
 description: AI development harness for Dart and Flutter with deterministic verification gates.
 version: 1.0.0
 repository: https://github.com/steach-dev/ritual

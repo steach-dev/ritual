@@ -2,11 +2,11 @@ import 'dart:io';
 
 import 'package:args/command_runner.dart';
 import 'package:path/path.dart' as pathlib;
-import 'package:ritual/src/cli.dart';
-import 'package:ritual/src/config/config_reader.dart';
-import 'package:ritual/src/contract/contract.dart';
-import 'package:ritual/src/gates/gate.dart';
-import 'package:ritual/src/mcp/server.dart';
+import 'package:ritual_cli/src/cli.dart';
+import 'package:ritual_cli/src/config/config_reader.dart';
+import 'package:ritual_cli/src/contract/contract.dart';
+import 'package:ritual_cli/src/gates/gate.dart';
+import 'package:ritual_cli/src/mcp/server.dart';
 import 'package:test/test.dart';
 
 const _reference = 'site/src/content/docs/reference';

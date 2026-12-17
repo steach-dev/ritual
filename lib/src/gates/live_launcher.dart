@@ -3,9 +3,9 @@ import 'dart:io';
 
 import 'package:dart_mcp/client.dart';
 import 'package:dart_mcp/stdio.dart';
-import 'package:ritual/src/gates/gate.dart';
-import 'package:ritual/src/gates/live_gate.dart';
-import 'package:ritual/src/version.dart';
+import 'package:ritual_cli/src/gates/gate.dart';
+import 'package:ritual_cli/src/gates/live_gate.dart';
+import 'package:ritual_cli/src/version.dart';
 
 /// How long the first screen gets to build before it is judged.
 const _settle = Duration(seconds: 5);

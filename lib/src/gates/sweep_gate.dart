@@ -1,13 +1,13 @@
 import 'dart:io';
 
 import 'package:path/path.dart' as pathlib;
-import 'package:ritual/src/config/config.dart';
-import 'package:ritual/src/contract/contract.dart';
-import 'package:ritual/src/contract/criterion.dart';
-import 'package:ritual/src/detect/detect.dart';
-import 'package:ritual/src/gates/gate.dart';
-import 'package:ritual/src/gates/test_gates.dart';
-import 'package:ritual/src/index/index_model.dart';
+import 'package:ritual_cli/src/config/config.dart';
+import 'package:ritual_cli/src/contract/contract.dart';
+import 'package:ritual_cli/src/contract/criterion.dart';
+import 'package:ritual_cli/src/detect/detect.dart';
+import 'package:ritual_cli/src/gates/gate.dart';
+import 'package:ritual_cli/src/gates/test_gates.dart';
+import 'package:ritual_cli/src/index/index_model.dart';
 import 'package:yaml/yaml.dart';
 
 /// The wrapper G8 writes into the project for one run, then deletes.

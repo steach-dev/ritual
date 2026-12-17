@@ -1,13 +1,13 @@
 import 'dart:io';
 
 import 'package:args/command_runner.dart';
-import 'package:ritual/src/commands/project_option.dart';
-import 'package:ritual/src/contract/contract.dart';
-import 'package:ritual/src/contract/contract_check.dart';
-import 'package:ritual/src/intake/intake.dart';
-import 'package:ritual/src/project.dart';
-import 'package:ritual/src/run/stage_prompts.dart';
-import 'package:ritual/src/toolchain/toolchain.dart';
+import 'package:ritual_cli/src/commands/project_option.dart';
+import 'package:ritual_cli/src/contract/contract.dart';
+import 'package:ritual_cli/src/contract/contract_check.dart';
+import 'package:ritual_cli/src/intake/intake.dart';
+import 'package:ritual_cli/src/project.dart';
+import 'package:ritual_cli/src/run/stage_prompts.dart';
+import 'package:ritual_cli/src/toolchain/toolchain.dart';
 
 /// Exit codes (sysexits): an invalid contract, a missing one, one that already exists.
 const _invalidExitCode = 65;

@@ -3,14 +3,14 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:path/path.dart' as pathlib;
-import 'package:ritual/src/contract/contract.dart';
-import 'package:ritual/src/contract/criterion.dart';
-import 'package:ritual/src/gates/gate.dart';
-import 'package:ritual/src/gates/test_gates.dart';
-import 'package:ritual/src/run/run_state.dart';
-import 'package:ritual/src/runner/plan.dart';
-import 'package:ritual/src/runner/review.dart';
-import 'package:ritual/src/runner/runner.dart';
+import 'package:ritual_cli/src/contract/contract.dart';
+import 'package:ritual_cli/src/contract/criterion.dart';
+import 'package:ritual_cli/src/gates/gate.dart';
+import 'package:ritual_cli/src/gates/test_gates.dart';
+import 'package:ritual_cli/src/run/run_state.dart';
+import 'package:ritual_cli/src/runner/plan.dart';
+import 'package:ritual_cli/src/runner/review.dart';
+import 'package:ritual_cli/src/runner/runner.dart';
 
 /// The folder of one run's bundle: `.ritual/runs/<task>/<run>/`.
 Directory bundleDir(Directory root, RunState state) => Directory(

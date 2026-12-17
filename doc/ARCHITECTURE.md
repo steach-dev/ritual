@@ -475,7 +475,7 @@ Three tiers, cheapest first. Knowledge moves up a tier only when the lower tier 
 3. **Skills (prose, loaded on demand):** judgment that code can't check: widget decomposition,
    state-management idioms, UI design taste, testing patterns.
 
-Skill file format: `lib/skills/<name>.md` (under `lib/` so `package:ritual/skills/` resolves
+Skill file format: `lib/skills/<name>.md` (under `lib/` so `package:ritual_cli/skills/` resolves
 wherever Ritual is installed) with front matter:
 ```yaml
 name: riverpod-3

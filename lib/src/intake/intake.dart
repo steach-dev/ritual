@@ -3,14 +3,14 @@ import 'dart:io';
 import 'dart:isolate';
 
 import 'package:path/path.dart' as pathlib;
-import 'package:ritual/src/runner/runner.dart';
+import 'package:ritual_cli/src/runner/runner.dart';
 
 const intakeSkillName = 'ritual-intake';
 
 /// The shipped `ritual-intake` skill (ARCHITECTURE §4.2), front matter included.
 Future<String> intakeSkill() async {
   final uri = await Isolate.resolvePackageUri(
-    Uri.parse('package:ritual/agent_skills/$intakeSkillName/SKILL.md'),
+    Uri.parse('package:ritual_cli/agent_skills/$intakeSkillName/SKILL.md'),
   );
   return File.fromUri(uri!).readAsStringSync();
 }

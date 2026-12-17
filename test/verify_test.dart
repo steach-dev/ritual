@@ -2,7 +2,7 @@
 library;
 
 import 'package:args/command_runner.dart';
-import 'package:ritual/src/commands/verify.dart';
+import 'package:ritual_cli/src/commands/verify.dart';
 import 'package:test/test.dart';
 
 import 'helpers/fixtures.dart';

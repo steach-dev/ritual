@@ -30,6 +30,7 @@ Decided on 2026-12-17.
 - [x] `.pubignore` for internal files.
 - [x] `dart pub publish --dry-run` with no errors or warnings. The name `ritual` was free on
       pub.dev on 2026-12-17.
+      The upload then refused it as too similar to `rituals`, so the package is `ritual_cli`.
 
 ## 3. Prove a clean install
 

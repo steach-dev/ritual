@@ -86,7 +86,7 @@ Not targeted: people who don't write Dart; beginners who want an app generated f
 
 ## 6. Non-functional requirements
 
-- Implemented in Dart; installed with `dart pub global activate ritual`. macOS + Linux for MVP.
+- Implemented in Dart; installed with `dart pub global activate ritual_cli`. macOS + Linux for MVP.
 - Uses the **project's** toolchain (FVM-aware); never a bundled SDK.
 - No network calls except the agent runner's own and `pub get`. No telemetry by default.
 - Every deterministic component has fixture-based tests. Gate behavior is reproducible offline.

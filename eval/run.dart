@@ -7,7 +7,7 @@ import 'dart:io';
 
 import 'package:args/args.dart';
 import 'package:path/path.dart' as pathlib;
-import 'package:ritual/src/runner/claude_code_runner.dart';
+import 'package:ritual_cli/src/runner/claude_code_runner.dart';
 
 import 'src/arms.dart';
 import 'src/eval_task.dart';

@@ -1,11 +1,11 @@
 import 'dart:io';
 
 import 'package:glob/glob.dart';
-import 'package:ritual/src/config/config.dart';
-import 'package:ritual/src/design/design_system.dart';
-import 'package:ritual/src/index/index_model.dart';
-import 'package:ritual/src/index/project_index.dart';
-import 'package:ritual/src/project.dart';
+import 'package:ritual_cli/src/config/config.dart';
+import 'package:ritual_cli/src/design/design_system.dart';
+import 'package:ritual_cli/src/index/index_model.dart';
+import 'package:ritual_cli/src/index/project_index.dart';
+import 'package:ritual_cli/src/project.dart';
 
 /// Pack sections in priority order. Trimming drops blocks from the end, so the last
 /// section goes first and the goal is never dropped.

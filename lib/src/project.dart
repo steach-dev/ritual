@@ -1,11 +1,11 @@
 import 'dart:io';
 
-import 'package:ritual/src/config/config.dart';
-import 'package:ritual/src/config/config_file.dart';
-import 'package:ritual/src/config/config_reader.dart';
-import 'package:ritual/src/detect/detect.dart';
-import 'package:ritual/src/index/file_parser.dart';
-import 'package:ritual/src/index/project_index.dart';
+import 'package:ritual_cli/src/config/config.dart';
+import 'package:ritual_cli/src/config/config_file.dart';
+import 'package:ritual_cli/src/config/config_reader.dart';
+import 'package:ritual_cli/src/detect/detect.dart';
+import 'package:ritual_cli/src/index/file_parser.dart';
+import 'package:ritual_cli/src/index/project_index.dart';
 
 /// The project's own agent instruction files, in order of preference.
 const agentDocs = ['AGENTS.md', 'CLAUDE.md'];

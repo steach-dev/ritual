@@ -2,12 +2,12 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:glob/glob.dart';
-import 'package:ritual/src/contract/contract.dart';
-import 'package:ritual/src/index/project_index.dart';
-import 'package:ritual/src/runner/plan.dart';
-import 'package:ritual/src/runner/runner.dart';
-import 'package:ritual/src/skills/skill.dart';
-import 'package:ritual/src/toolchain/toolchain.dart';
+import 'package:ritual_cli/src/contract/contract.dart';
+import 'package:ritual_cli/src/index/project_index.dart';
+import 'package:ritual_cli/src/runner/plan.dart';
+import 'package:ritual_cli/src/runner/runner.dart';
+import 'package:ritual_cli/src/skills/skill.dart';
+import 'package:ritual_cli/src/toolchain/toolchain.dart';
 
 /// What code checks in a plan before anything is edited (ARCHITECTURE §4.3): every file within
 /// the contract scope, every reused symbol real, every test-verified criterion with a planned

@@ -3,12 +3,12 @@
 @Timeout(Duration(minutes: 3))
 library;
 
-import 'package:ritual/src/config/config.dart';
-import 'package:ritual/src/detect/detect.dart';
-import 'package:ritual/src/gates/analyze_gate.dart';
-import 'package:ritual/src/gates/codegen_gate.dart';
-import 'package:ritual/src/gates/gate.dart';
-import 'package:ritual/src/toolchain/toolchain.dart';
+import 'package:ritual_cli/src/config/config.dart';
+import 'package:ritual_cli/src/detect/detect.dart';
+import 'package:ritual_cli/src/gates/analyze_gate.dart';
+import 'package:ritual_cli/src/gates/codegen_gate.dart';
+import 'package:ritual_cli/src/gates/gate.dart';
+import 'package:ritual_cli/src/toolchain/toolchain.dart';
 import 'package:test/test.dart';
 
 import 'helpers/fixtures.dart';

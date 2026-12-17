@@ -31,7 +31,8 @@ From dart.dev (automated publishing) and the release-please documentation, read 
 
 From the repository:
 
-- `ritual` is not on pub.dev (the API returns 404).
+- The package is `ritual_cli`: pub.dev refused `ritual` as too similar to `rituals`, a check it
+  only runs on upload.
 - The version is written in `pubspec.yaml`, `lib/src/version.dart`,
   `plugin/.claude-plugin/plugin.json` and `README.md`. A test ties only the first two.
 - `main` has no protection, and there are no tags.

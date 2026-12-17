@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:args/command_runner.dart';
-import 'package:ritual/src/commands/hook.dart';
+import 'package:ritual_cli/src/commands/hook.dart';
 import 'package:test/test.dart';
 
 import 'helpers/fixtures.dart';

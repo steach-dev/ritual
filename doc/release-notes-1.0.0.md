@@ -6,7 +6,7 @@ agree what done means first, and review the evidence at the end.
 ## Install
 
 ```bash
-dart pub global activate ritual
+dart pub global activate ritual_cli
 cd your_project
 ritual init
 ritual verify

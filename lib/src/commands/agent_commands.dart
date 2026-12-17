@@ -2,10 +2,10 @@ import 'dart:io';
 
 import 'package:args/command_runner.dart';
 import 'package:dart_mcp/stdio.dart';
-import 'package:ritual/src/commands/project_option.dart';
-import 'package:ritual/src/context/context_pack.dart';
-import 'package:ritual/src/mcp/server.dart';
-import 'package:ritual/src/project.dart';
+import 'package:ritual_cli/src/commands/project_option.dart';
+import 'package:ritual_cli/src/context/context_pack.dart';
+import 'package:ritual_cli/src/mcp/server.dart';
+import 'package:ritual_cli/src/project.dart';
 
 /// `ritual context "<goal>"`: prints the context pack an agent stage would get for [goal].
 class ContextCommand extends Command<int> with ProjectOption {
