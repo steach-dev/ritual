@@ -26,6 +26,7 @@ From dart.dev (automated publishing) and the release-please documentation, read 
 | The first version of a package must be published by hand. | 1.0.0 is manual. |
 | pub.dev accepts automated publishing only from a tag push. | No publish on merge or by manual dispatch. |
 | Tags made with `GITHUB_TOKEN` do not start other workflows. | release-please needs a GitHub App token. |
+| A new package can't be published straight to a verified publisher. | Publish from a Google Account, then transfer. The transfer can't be undone. |
 | pub.dev can require a named GitHub environment. | Approval can't be skipped by pushing a tag. |
 
 From the repository:
@@ -110,7 +111,8 @@ write to the repository. The pub.dev reusable workflow stays on `@v1`, as dart.d
 | 0 | Merge PR #11 after resolving its conflict in the commands reference | agent, then you | `main` green |
 | 1 | Publish dry run and four-file version test in CI | agent | a mismatched version fails CI |
 | 2 | Finish the release checklist: clean install on another account, platform statement | you, agent | `doc/RELEASE.md` §3 ticked |
-| 3 | Tag `v1.0.0`, `dart pub publish` from the tag | you | the version is on pub.dev |
+| 3 | Create the verified publisher on pub.dev: prove ownership of a domain with a DNS record in Google Search Console (can take hours) | you | the publisher exists |
+| 3a | Tag `v1.0.0`, `dart pub publish` from the tag, then Admin → Transfer to Publisher | you | the package page shows the publisher |
 | 4 | On pub.dev: enable automated publishing, pattern `v{{version}}`, require environment `pub.dev` | you | setting saved |
 | 5 | Create the App, environment, tag ruleset and branch protection | you, with exact steps from the agent | a test tag push is refused |
 | 6 | Add `release.yaml` and `publish.yaml` | agent | a release PR appears |
@@ -140,6 +142,8 @@ repository until the site is live.
 
 ## 11. Open questions
 
-1. Publish under your account or a verified publisher (needs a domain you control)?
+Decided: publish under a verified publisher.
+
+1. Which domain is the publisher?
 2. Is release-please plus a GitHub App acceptable, or do you prefer to push tags by hand?
 3. Release 1.0.0 now, or after the eval results that back the claims (feat-020)?
