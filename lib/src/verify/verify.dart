@@ -1,11 +1,11 @@
 import 'dart:io';
 
-import 'package:path/path.dart' as pathlib;
 import 'package:ritual/src/contract/contract.dart';
 import 'package:ritual/src/contract/contract_check.dart';
 import 'package:ritual/src/design/design_system.dart';
 import 'package:ritual/src/detect/detect.dart';
 import 'package:ritual/src/gates/analyze_gate.dart';
+import 'package:ritual/src/gates/base_checkout.dart';
 import 'package:ritual/src/gates/changes.dart';
 import 'package:ritual/src/gates/codegen_gate.dart';
 import 'package:ritual/src/gates/compose.dart';
@@ -170,52 +170,13 @@ List<Gate> _gates(
         ];
 }
 
-/// The analyzer's diagnostics at [base], from a temporary git worktree that is always removed.
-Future<AnalyzerBaseline> analyzerBaselineAt(
-  OpenProject project,
-  String base,
-) async {
-  final root = project.root;
-  final toolchain = Toolchain.resolve(root);
-  final prefix = (await _git(root, ['rev-parse', '--show-prefix'])).trim();
-  final worktree = Directory.systemTemp.createTempSync('ritual_base_');
-  try {
-    await _git(root, ['worktree', 'add', '--detach', worktree.path, base]);
-    final copy = Directory(pathlib.join(worktree.path, prefix));
-    final pubGet = [
-      ...(project.profile.usesFlutter ? toolchain.flutter : toolchain.dart),
-      'pub', 'get', '--offline', //
-    ];
-    for (final package in taskPackages(copy)) {
-      await Process.run(
-        pubGet.first,
-        pubGet.skip(1).toList(),
-        workingDirectory: pathlib.join(copy.path, package),
-      );
-    }
-    return AnalyzerBaseline(await analyzeProject(copy, toolchain));
-  } finally {
-    await Process.run('git', [
-      'worktree',
-      'remove',
-      '--force',
-      worktree.path,
-    ], workingDirectory: root.path);
-    if (worktree.existsSync()) worktree.deleteSync(recursive: true);
-  }
-}
-
-Future<String> _git(Directory root, List<String> arguments) async {
-  final result = await Process.run(
-    'git',
-    arguments,
-    workingDirectory: root.path,
+/// The analyzer's diagnostics at [base].
+Future<AnalyzerBaseline> analyzerBaselineAt(OpenProject project, String base) {
+  final toolchain = Toolchain.resolve(project.root);
+  return withBaseCheckout(
+    project.root,
+    base,
+    toolchain,
+    (copy) async => AnalyzerBaseline(await analyzeProject(copy, toolchain)),
   );
-  if (result.exitCode != 0) {
-    throw ProjectUnavailable(
-      'git ${arguments.join(' ')} failed: ${result.stderr}',
-      _noInputExitCode,
-    );
-  }
-  return result.stdout as String;
 }
