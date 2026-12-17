@@ -6,8 +6,8 @@ sidebar:
   order: 5
 ---
 
-A long session fills with stale reading. Ritual gives each step a fresh session and builds what it
-is told from your project.
+Ritual gives each step a fresh session, so nothing read in an earlier step carries over. It builds
+what the step is told from your project.
 
 ## The context pack
 

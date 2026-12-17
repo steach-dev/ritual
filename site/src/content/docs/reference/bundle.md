@@ -55,8 +55,8 @@ An example, from Ritual's test suite:
 Total $0.80 · wall clock 3m 07s
 ```
 
-The numbers are test data, not a measured cost. A full bundle also has **Change**, **Warnings**,
-**Review** and **Decisions** sections.
+The numbers are test data, not a measured cost. A full bundle also has Change, Warnings, Review and
+Decisions sections.
 
 ## Status
 

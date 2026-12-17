@@ -92,6 +92,12 @@ h3 {
 
 .site-title {
   color: var(--sl-color-white);
+  gap: 0.5rem;
+}
+
+/* The logo is drawn in black, so flip it on the dark theme. */
+:root:not([data-theme='light']) .site-title img {
+  filter: invert(1);
 }
 
 header.header {

@@ -5,8 +5,8 @@ sidebar:
   order: 1
 ---
 
-An agent that says "done" is reporting what it believes. Ritual replaces that report with checks
-that your own toolchain runs.
+Ritual takes a task from a written definition of done to a change you can review, and checks the
+change with your own toolchain on the way.
 
 ## Four parts
 
@@ -34,5 +34,5 @@ decide whether the tests passed, whether a file is in scope, or when to stop ret
 
 ## What it is not
 
-Ritual is not a sandbox and not a proof of correctness. A green result means the checks that ran
-have passed. A skipped gate proved nothing.
+Ritual is not a sandbox and not a proof of correctness. See
+[what the gates cannot tell you](/ritual/explanation/about-the-gates/#what-they-cannot-tell-you).

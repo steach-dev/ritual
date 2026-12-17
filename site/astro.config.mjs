@@ -28,6 +28,8 @@ export default defineConfig({
   integrations: [
     starlight({
       title: 'Ritual',
+      logo: { src: './src/assets/logo.svg' },
+      favicon: '/favicon.svg',
       customCss: [
         '@fontsource-variable/geist',
         '@fontsource-variable/geist-mono',

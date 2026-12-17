@@ -27,7 +27,7 @@ Use a skill for team judgement that no gate can check.
 
 3. Commit the file.
 
-A skill that does not parse is skipped **without a message**. Check that every key above is present
+A skill that does not parse is skipped without a message. Check that every key above is present
 and that the body fits `max_tokens`, about four characters per token.
 
 See the [skills reference](/ritual/reference/skills/) for each key.

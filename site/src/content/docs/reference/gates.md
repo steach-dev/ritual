@@ -49,7 +49,9 @@ GATE guard FAILED (1)
 ## G1 codegen
 
 Runs `dart_frog build`, `serverpod generate`, `build_runner build` or your `codegen.command` when
-the change touches generated code. **Fix:** read the builder's error block in the output.
+the change touches generated code.
+
+**Fix:** read the builder's error block in the output.
 
 ## G2 format and G3 fix
 
@@ -59,7 +61,9 @@ block. Review the rewritten files before committing.
 ## G4 analyze
 
 Compares analyzer results with the base commit, so only what the change adds counts. A deprecated
-API on a new line counts at any severity. **Fix:** resolve the listed findings.
+API on a new line counts at any severity.
+
+**Fix:** resolve the listed findings.
 
 ## G5 layers
 
@@ -107,7 +111,9 @@ target, add a label or raise contrast.
 
 ## G9 probes
 
-Runs the contract's commands and HTTP requests. **Fix:** compare the expected and actual result in
+Runs the contract's commands and HTTP requests.
+
+**Fix:** compare the expected and actual result in
 the output; for servers, read the log tail. See [add probes](/ritual/how-to/add-probes/).
 
 ## G10 reuse and G11 style
@@ -117,5 +123,7 @@ your design system wraps. Read them in the output or the bundle and decide.
 
 ## G12 live
 
-Builds and launches a macOS app and fails on runtime errors, keeping a screenshot. **Fix:** start
+Builds and launches a macOS app and fails on runtime errors, keeping a screenshot.
+
+**Fix:** start
 with the first error line listed.
