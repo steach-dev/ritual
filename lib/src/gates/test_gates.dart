@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:path/path.dart' as pathlib;
 import 'package:ritual/src/contract/criterion.dart';
 import 'package:ritual/src/detect/detect.dart';
+import 'package:ritual/src/gates/base_checkout.dart';
 import 'package:ritual/src/gates/gate.dart';
 import 'package:ritual/src/toolchain/toolchain.dart';
 
@@ -138,10 +139,17 @@ typedef _Run = ({
   List<TestOutcome> outcomes,
   List<TestOutcome> failed,
   List<TestOutcome> flaky,
+  List<TestOutcome> old,
 });
 
+/// Absolute paths and numbers differ between two runs of the same failure.
+final _volatile = RegExp(r'(?:file://)?/\S+|\d+');
+
+String _shape(TestOutcome test) => test.error.replaceAll(_volatile, '#');
+
 /// G6: the tests affected by the change first, then the full suite once they pass. A test that
-/// fails and then passes on its rerun is flaky: reported, not failed.
+/// fails and then passes on its rerun is flaky, and one that fails the same way on the base
+/// commit was already broken: both are reported, not failed.
 class TestsGate implements Gate {
   TestsGate(this.runner, this.report);
 
@@ -179,6 +187,7 @@ class TestsGate implements Gate {
       outcomes: [for (final run in full) ...run.outcomes, ...earlierFlaky],
       failed: [for (final run in full) ...run.failed],
       flaky: [...earlierFlaky, for (final run in full) ...run.flaky],
+      old: [for (final run in full) ...run.old],
     ), 'full suite');
   }
 
@@ -202,14 +211,17 @@ class TestsGate implements Gate {
         ],
       );
     }
-    if (run.flaky.isEmpty) return GateResult(id, Verdict.pass);
-    return GateResult(
-      id,
-      Verdict.warn,
-      detail:
-          'flaky (failed, then passed on rerun): '
-          '${run.flaky.map((test) => '${test.file}: ${test.name}').join('; ')}',
-    );
+    String list(List<TestOutcome> tests) =>
+        tests.map((test) => '${test.file}: ${test.name}').join('; ');
+    final notes = [
+      if (run.flaky.isNotEmpty)
+        'flaky (failed, then passed on rerun): ${list(run.flaky)}',
+      if (run.old.isNotEmpty)
+        'already failing before this change: ${list(run.old)}',
+    ];
+    return notes.isEmpty
+        ? GateResult(id, Verdict.pass)
+        : GateResult(id, Verdict.warn, detail: notes.join('\n'));
   }
 
   /// Runs [files] (all when empty) in [package]; outcome files are relative to the project.
@@ -240,6 +252,8 @@ class TestsGate implements Gate {
           ])).every((rerun) => rerun.passed);
       (passedOnRerun ? flaky : failed).add(test);
     }
+    final old = await _failingAtBase(context, package, command, failed);
+    failed.removeWhere(old.contains);
     List<TestOutcome> fromProject(List<TestOutcome> tests) => package == '.'
         ? tests
         : [for (final test in tests) test.under(package)];
@@ -247,6 +261,43 @@ class TestsGate implements Gate {
       outcomes: fromProject(outcomes),
       failed: fromProject(failed),
       flaky: fromProject(flaky),
+      old: fromProject(old),
+    );
+  }
+
+  /// The tests of [failed] that fail the same way without the change. Test files the base
+  /// commit lacks, and suites that don't load, are never excused.
+  Future<List<TestOutcome>> _failingAtBase(
+    GateContext context,
+    String package,
+    List<String> command,
+    List<TestOutcome> failed,
+  ) async {
+    if (failed.isEmpty) return const [];
+    return withBaseCheckout(
+      context.root,
+      context.changes.baseRef,
+      context.toolchain,
+      (copy) async {
+        final directory = Directory(
+          pathlib.normalize(pathlib.join(copy.path, package)),
+        );
+        final files = {
+          for (final test in failed)
+            if (File(pathlib.join(directory.path, test.file)).existsSync())
+              test.file,
+        };
+        if (files.isEmpty) return const [];
+        final before = await _test(directory, command, [...files]);
+        final broken = {
+          for (final test in before)
+            if (!test.passed) (test.file, test.name, _shape(test)),
+        };
+        return [
+          for (final test in failed)
+            if (broken.contains((test.file, test.name, _shape(test)))) test,
+        ];
+      },
     );
   }
 

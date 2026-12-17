@@ -13,5 +13,6 @@ First public release.
 - A Claude Code plugin with the intake and verify skills, the MCP server and a hook that runs the
   checks before Claude calls a change done.
 - `ritual doctor`: the project, the SDK constraints and the tools it needs.
+- Analyzer findings and test failures that predate the change do not block.
 - Dart, Flutter, Dart Frog and Jaspr (server mode) projects.
 - Serverpod support is experimental.

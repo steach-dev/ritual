@@ -13,7 +13,8 @@ the first blocking failure gives a repair one problem to fix.
 ## Why only new problems count
 
 Real projects carry analyzer warnings. Failing on all of them would block every task, and agents
-would start fixing code nobody asked them to change. Ritual compares against the base commit.
+would start fixing code nobody asked them to change. The same holds for a test that was already
+failing. Ritual compares both against the base commit.
 
 ## Why some gates only warn
 
