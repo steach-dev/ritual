@@ -96,6 +96,22 @@ class GateContext {
   }
 }
 
+/// A command that exited with an error and reported no result, so it checked nothing.
+class ToolRunFailed implements Exception {
+  ToolRunFailed(List<String> command, ProcessResult result)
+    : message = [
+        '`${command.join(' ')}` exited ${result.exitCode} without a result',
+        ..._lastLines('${result.stdout}\n${result.stderr}'),
+      ].join('\n');
+
+  final String message;
+
+  static Iterable<String> _lastLines(String output) {
+    final lines = output.trim().split('\n');
+    return lines.skip(lines.length > 12 ? lines.length - 12 : 0);
+  }
+}
+
 abstract interface class Gate {
   GateId get id;
   Future<GateResult> run(GateContext context);
@@ -117,7 +133,7 @@ Future<List<GateResult>> runGates(GateContext context, List<Gate> gates) async {
       continue;
     }
     final clock = Stopwatch()..start();
-    final result = await gate.run(context);
+    final result = await _runGate(gate, context);
     results.add(
       GateResult(
         result.gate,
@@ -130,6 +146,19 @@ Future<List<GateResult>> runGates(GateContext context, List<Gate> gates) async {
     if (result.verdict == Verdict.fail && gate.id.blocking) blockedBy = gate.id;
   }
   return results;
+}
+
+Future<GateResult> _runGate(Gate gate, GateContext context) async {
+  try {
+    return await gate.run(context);
+  } on ToolRunFailed catch (error) {
+    return GateResult(
+      gate.id,
+      Verdict.fail,
+      detail: 'GATE ${gate.id.name} FAILED\n${error.message}',
+      failures: [(gate: gate.id, file: '', code: 'tool_failed')],
+    );
+  }
 }
 
 /// Sorted, de-duplicated failure keys: equal fingerprints across repair rounds mean no progress.

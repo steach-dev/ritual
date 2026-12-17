@@ -79,11 +79,12 @@ Future<List<GateResult>> runGatesAt(
   required AnalyzerBaseline baseline,
   TaskScope? scope,
   RitualConfig config = const RitualConfig(),
+  Toolchain? toolchain,
 }) async => runGates(
   GateContext(
     root: root,
     config: config,
-    toolchain: Toolchain(),
+    toolchain: toolchain ?? Toolchain(),
     changes: await ChangeSet.fromGit(root, 'HEAD'),
     baseline: baseline,
     parser: _parser(root, config),
