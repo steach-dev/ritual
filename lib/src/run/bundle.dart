@@ -141,9 +141,8 @@ String? _decisions(Object? planJson) {
   return [
     '## Decisions',
     '### Plan',
-    [
-      for (final (index, step) in plan.steps.indexed) '${index + 1}. $step',
-    ].join('\n'),
+    [for (final (index, step) in plan.steps.indexed) '${index + 1}. $step']
+        .join('\n'),
     if (plan.reuse.isNotEmpty)
       '### Reused\n\n${[for (final reuse in plan.reuse) '- `${reuse.symbol}` (${reuse.file})'].join('\n')}',
     if (plan.risks.isNotEmpty)

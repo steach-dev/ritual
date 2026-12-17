@@ -197,7 +197,7 @@ String? _ablations(Map<Arm, ArmStats> stats) {
     '|---|---|---|---|---|',
     ...rows,
     '',
-    'Suggestions are mechanical; record the decision in docs/PLAN.md with the run id.',
+    'Suggestions are mechanical; record the decision in doc/PLAN.md with the run id.',
   ].join('\n');
 }
 

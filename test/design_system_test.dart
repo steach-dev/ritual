@@ -45,9 +45,9 @@ void main() {
     group('When the tests covering the app_ui button are looked up', () {
       late Set<String> tests;
       setUp(
-        () => tests = openProject(
-          project(),
-        ).index.testsFor('packages/app_ui/lib/src/widgets/app_button.dart'),
+        () =>
+            tests = openProject(project()).index
+                .testsFor('packages/app_ui/lib/src/widgets/app_button.dart'),
       );
 
       test(

@@ -100,9 +100,9 @@ class _Session {
     this.contract,
     this.state,
     this.worktree, {
-    required Budgets budgets,
+    required this._budgets,
     required this.shipped,
-  }) : _budgets = budgets;
+  });
 
   final Orchestrator orchestrator;
   final Contract contract;
@@ -386,6 +386,5 @@ class _Session {
 
 bool _same(List<String> left, List<String> right) =>
     left.length == right.length &&
-    [
-      for (final (index, key) in left.indexed) key == right[index],
-    ].every((equal) => equal);
+    [for (final (index, key) in left.indexed) key == right[index]]
+        .every((equal) => equal);

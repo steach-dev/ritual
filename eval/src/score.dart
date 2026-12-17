@@ -151,9 +151,9 @@ Future<({int duplicates, int deprecations, int layers})> _judge(
   String base,
   EvalTask task,
 ) async {
-  final contract =
-      (parseContract(task.contractFile.readAsStringSync()) as ContractParsed)
-          .contract;
+  final contract = (parseContract(
+    task.contractFile.readAsStringSync(),
+  ) as ContractParsed).contract;
   final results = await runGatesOn(
     openProject(tree),
     base: base,

@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 python3 -m json.tool feature_list.json >/dev/null || { echo "feature_list.json is not valid JSON"; exit 1; }
-for f in AGENTS.md progress.md docs/PRD.md docs/ARCHITECTURE.md docs/PLAN.md; do
+for f in AGENTS.md progress.md doc/PRD.md doc/ARCHITECTURE.md doc/PLAN.md; do
   [ -f "$f" ] || { echo "missing $f"; exit 1; }
 done
 

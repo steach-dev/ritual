@@ -24,7 +24,7 @@ MVP = M0–M4. Release criterion: PRD §7 metrics met on the eval suite.
 ## 2. Spikes first (de-risk before building on assumptions)
 
 Results (2026-12-11): S1 PASS (wrapper test file, real fonts), S2 PASS (persistent worktree), S3 PASS
-(mechanism; 20/20 deferred to feat-014), S4 PASS (count matching). Details in `docs/spikes/`.
+(mechanism; 20/20 deferred to feat-014), S4 PASS (count matching). Details in `doc/spikes/`.
 
 | Spike | Question | Exit criterion | Fallback |
 |---|---|---|---|
@@ -40,7 +40,7 @@ Each item lists its done criterion; `feature_list.json` mirrors these.
 1. **feat-001 Package skeleton**: `pubspec.yaml` (deps: args, analyzer, yaml, path, glob, dart_mcp, test), `bin/ritual.dart` with subcommand stubs, `analysis_options.yaml` (`lints/recommended` + strict casts). *Done:* `./init.sh` green, `ritual --help` lists commands.
 2. **feat-002 Fixtures**: `fixtures/` with 4 tiny real projects: `flutter_riverpod_app` (freezed, go_router, layers), `flutter_bloc_app` (own `flutter_test_config.dart`, goldens), `dart_pkg`, `dart_cli`, `shelf_server` (router + JSON endpoint). Each has `pub get`-able lockfiles and one passing test. *Done:* each fixture's own tests pass via a test helper.
 3. **feat-003 Toolchain + detector**: `ProjectProfile` from §3.1–3.2. *Done:* golden-file tests of the profile for all 4 fixtures; FVM path covered with a fake `.fvmrc`.
-4. **feat-004 Spikes S1–S4**: results written to `docs/spikes/*.md`; ARCHITECTURE updated where a fallback was chosen. *Done:* each spike has a verdict + evidence.
+4. **feat-004 Spikes S1–S4**: results written to `doc/spikes/*.md`; ARCHITECTURE updated where a fallback was chosen. *Done:* each spike has a verdict + evidence.
 5. **feat-005 Config**: schema, load/validate/write/diff for `ritual.yaml`. *Done:* round-trip tests; invalid configs give path-precise errors.
 6. **feat-006 Index**: analyzer index, generated-file attribution, incremental update, `find/similar/importers/testsFor`. *Done:* tests on fixtures; perf check on a generated 2k-file project meets PRD FR-5.
 7. **feat-007 `ritual init`**: detect → index → layer inference → questions → write config + `.gitignore` + baseline. *Done:* scripted-answer test produces expected `ritual.yaml` for each fixture; rerun shows diff, no overwrite.

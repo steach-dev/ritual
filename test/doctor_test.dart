@@ -10,34 +10,31 @@ import 'helpers/fixtures.dart';
 import 'helpers/temp_dir.dart';
 
 void main() {
-  group(
-    'Given flutter_riverpod_app and a toolchain on Dart 3.12.0 / Flutter 3.44.0',
-    () {
-      final toolchain = _ReportingToolchain(dart: '3.12.0', flutter: '3.44.0');
+  group('Given flutter_riverpod_app and a toolchain on Dart 3.12.0 / Flutter 3.44.0', () {
+    final toolchain = _ReportingToolchain(dart: '3.12.0', flutter: '3.44.0');
 
-      group('When it is diagnosed', () {
-        final report = _whenDiagnosed('flutter_riverpod_app', toolchain);
+    group('When it is diagnosed', () {
+      final report = _whenDiagnosed('flutter_riverpod_app', toolchain);
 
-        test('Then both lockfile SDK violations are reported', () {
-          expect(report().problems, [
-            'Dart 3.12.0 does not satisfy >=3.13.0 <4.0.0',
-            'Flutter 3.44.0 does not satisfy >=3.47.0',
-          ]);
-        });
+      test('Then both lockfile SDK violations are reported', () {
+        expect(report().problems, [
+          'Dart 3.12.0 does not satisfy >=3.13.0 <4.0.0',
+          'Flutter 3.44.0 does not satisfy >=3.47.0',
+        ]);
       });
+    });
 
-      group('When the doctor command runs', () {
-        final run = _whenDoctorRuns(
-          () => fixtureDir('flutter_riverpod_app').path,
-          toolchain,
-        );
+    group('When the doctor command runs', () {
+      final run = _whenDoctorRuns(
+        () => fixtureDir('flutter_riverpod_app').path,
+        toolchain,
+      );
 
-        test('Then it exits 1', () {
-          expect(run().exitCode, 1);
-        });
+      test('Then it exits 1', () {
+        expect(run().exitCode, 1);
       });
-    },
-  );
+    });
+  });
 
   group('Given dart_pkg and a toolchain on Dart 3.14.2', () {
     final toolchain = _ReportingToolchain(dart: '3.14.2', flutter: '0.0.1');
@@ -105,9 +102,7 @@ void main() {
 
 /// A toolchain that reports fixed versions instead of running dart/fvm.
 class _ReportingToolchain extends Toolchain {
-  _ReportingToolchain({required String dart, String? flutter})
-    : _dart = dart,
-      _flutter = flutter;
+  _ReportingToolchain({required this._dart, this._flutter});
 
   final String _dart;
   final String? _flutter;

@@ -1,0 +1,19 @@
+# Replaces .gitignore for `dart pub publish`, so it repeats those entries.
+.dart_tool/
+.ritual/
+build/
+
+# Kept in the repository, left out of the package (doc/RELEASE.md).
+.claude/
+AGENTS.md
+CLAUDE.md
+progress.md
+feature_list.json
+init.sh
+dart_test.yaml
+eval/
+doc/research/
+doc/spikes/
+# Tests need the fixtures, which are too large to ship.
+test/
+fixtures/

@@ -83,9 +83,9 @@ class ProjectIndex {
       return name.startsWith(needle) ? 1 : 2;
     }
 
-    return _ofKind(
-        kind,
-      ).where((symbol) => symbol.name.toLowerCase().contains(needle)).toList()
+    return _ofKind(kind)
+        .where((symbol) => symbol.name.toLowerCase().contains(needle))
+        .toList()
       ..sort(
         (left, right) => switch (rank(left).compareTo(rank(right))) {
           0 => left.name.compareTo(right.name),

@@ -47,9 +47,9 @@ class Toolchain {
   /// Runs `dart --version` through this toolchain; null if it can't be run or parsed.
   Future<String?> dartVersion(Directory root) async {
     final output = await _stdout(dart, ['--version'], root);
-    return RegExp(
-      r'Dart SDK version: (\S+)',
-    ).firstMatch(output ?? '')?.group(1);
+    return RegExp(r'Dart SDK version: (\S+)')
+        .firstMatch(output ?? '')
+        ?.group(1);
   }
 
   /// The FVM pin when there is one (running `fvm flutter` can trigger an SDK download),

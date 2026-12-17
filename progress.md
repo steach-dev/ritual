@@ -11,7 +11,7 @@
 
 ## Done
 - Harness: AGENTS.md, CLAUDE.md, init.sh, feature_list.json, progress.md
-- Blueprint: docs/PRD.md, docs/ARCHITECTURE.md, docs/PLAN.md
+- Blueprint: doc/PRD.md, doc/ARCHITECTURE.md, doc/PLAN.md
 - feat-001 package skeleton: `ritual` CLI with 9 stub commands (exit 70 = not implemented)
 - feat-002 fixtures: 5 real projects in fixtures/ with locked deps; run by test/fixtures_test.dart (tag `slow`, ~12 s, part of init.sh)
 - feat-003 detector + toolchain: `ProjectProfile` (kind, frameworks, SDK constraints from pubspec and lockfile, codegen, test setup, lints, workspace), FVM-aware `Toolchain`, `ritual doctor`
@@ -29,8 +29,8 @@
 - feat-010 G1 codegen: `codegenCommand` (config override, else `dart run build_runner build` when the profile uses codegen); runs when a changed file has a part/import directive to a generated file, or build.yaml changed; digest = build_runner `E <builder> on <file>:` blocks. A fresh project copy pays ~30 s to compile the builder
 - feat-009 gates: `runGates` (blocking failure skips the rest), failure fingerprint, `ChangeSet.fromGit` (diff + untracked + added lines), G0 guard (generated file only with its source or build.yaml, scope globs, denied deps + lockfile), G2 format / G3 fix (per-file `dart fix`, content-diff detection, warn), G4 analyze (machine format, (file, code, message) multiset baseline, deprecations on added lines at any severity, digest with context capped at 8000 chars)
 - feat-007 `ritual init`: proposal from profile + index (feature-first layers with existing violations shown, platform-based sweep surfaces, trait-protected globs), one question batch with scripted-answer support, diff-and-confirm on rerun, .gitignore runtime paths
-- feat-026 project traits: `ProjectTrait` (8, each with `prevents`) + `AppPlatform` in the profile; Framework gains redux/stacked and more signal packages; doctor reports pre-null-safety projects as unsupported. Archetype research moved to docs/research/
-- feat-004 spikes: all four PASS (docs/spikes/); design updated: sweep = generated wrapper test + real fonts, persistent worktree, runner flags, (file, code, message) baseline
+- feat-026 project traits: `ProjectTrait` (8, each with `prevents`) + `AppPlatform` in the profile; Framework gains redux/stacked and more signal packages; doctor reports pre-null-safety projects as unsupported. Archetype research moved to doc/research/
+- feat-004 spikes: all four PASS (doc/spikes/); design updated: sweep = generated wrapper test + real fonts, persistent worktree, runner flags, (file, code, message) baseline
 - feat-015 orchestrator: `ritual run <task> [--resume] [--base]` (last stub gone): persistent worktree `.ritual/wt` on `ritual/<task>`, plan → code-checked plan (scope globs, reuse symbols exist, `A1:`-named test per by-test criterion; one re-plan with the errors) → implement → gates (`runGatesOn`, analyzer baseline cached per run) → repair loop with breakers (same fingerprint, growth two rounds, repair rounds, USD budget, wall clock, runner failure twice) → single commit; state saved each step, Ctrl-C aborts (exit 130)
 - feat-016 review stage: `Finding` (criterion|null, blocking|note, file, line, text), `findingsSchema`, `parseFindings` (every problem at its path); orchestrator `review` step after the first green gates, one repair round on blocking findings, no second review, invalid answer = failed stage
 - feat-017 bundle: `.ritual/runs/<task>/<n>/bundle.md` (status, goal, branch, criteria → evidence, diff stat, gate table with durations, warnings, review findings, plan decisions, repair rounds + last failure, cost per stage + wall clock) and diff.patch/plan.json/findings.json/stages.json; RunState now typed for it (`StageResult`, `GateRecord`, `TestOutcome` round-trip JSON)

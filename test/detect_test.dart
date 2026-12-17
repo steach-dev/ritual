@@ -147,9 +147,8 @@ void main() {
       final root = tempDirPerTest('ritual_fvm_');
       late Directory member;
       setUp(() {
-        File(
-          '${root().path}/.fvmrc',
-        ).writeAsStringSync('{"flutter": "3.50.2"}');
+        File('${root().path}/.fvmrc')
+            .writeAsStringSync('{"flutter": "3.50.2"}');
         member = Directory('${root().path}/packages/app')
           ..createSync(recursive: true);
       });

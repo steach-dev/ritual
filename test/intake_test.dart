@@ -23,11 +23,11 @@ scope:
 ''';
 
 /// A stand-in for `claude`: writes [contract] as the intake agent would, then exits.
-File _fakeAgent(Directory bin, String contract) =>
-    File('${bin.path}/claude')..writeAsStringSync(
-      '#!/bin/sh\nmkdir -p .ritual/tasks/shout\n'
-      "cat > .ritual/tasks/shout/contract.yaml <<'EOF'\n${contract}EOF\n",
-    );
+File _fakeAgent(Directory bin, String contract) => File('${bin.path}/claude')
+  ..writeAsStringSync(
+    '#!/bin/sh\nmkdir -p .ritual/tasks/shout\n'
+    "cat > .ritual/tasks/shout/contract.yaml <<'EOF'\n${contract}EOF\n",
+  );
 
 void main() {
   group('Given a project whose .mcp.json already has another server', () {

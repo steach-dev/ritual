@@ -9,14 +9,13 @@ import 'package:ritual/src/toolchain/toolchain.dart';
 /// `ritual doctor [dir]`: prints the detected profile and toolchain as JSON.
 /// Exits 1 when the toolchain doesn't satisfy the project's pubspec or lockfile SDK constraints.
 class DoctorCommand extends Command<int> {
-  /// [resolveToolchain] and the output sinks are injectable so tests don't depend on the
+  /// [_resolveToolchain] and the output sinks are injectable so tests don't depend on the
   /// machine's dart/fvm; production uses [Toolchain.resolve], stdout and stderr.
   DoctorCommand({
-    Toolchain Function(Directory root) resolveToolchain = Toolchain.resolve,
+    this._resolveToolchain = Toolchain.resolve,
     StringSink? out,
     StringSink? err,
-  }) : _resolveToolchain = resolveToolchain,
-       _out = out ?? stdout,
+  }) : _out = out ?? stdout,
        _err = err ?? stderr;
 
   final Toolchain Function(Directory root) _resolveToolchain;

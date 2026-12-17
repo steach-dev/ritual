@@ -86,8 +86,7 @@ class _NewCommand extends _TaskSubcommand {
       ..addFlag(
         'agent',
         negatable: false,
-        help:
-            'Let Claude Code write the contract with you (ritual-intake skill).',
+        help: 'Let Claude Code write the contract with you (ritual-intake skill).',
       );
   }
 

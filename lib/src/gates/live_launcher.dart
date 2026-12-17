@@ -5,6 +5,7 @@ import 'package:dart_mcp/client.dart';
 import 'package:dart_mcp/stdio.dart';
 import 'package:ritual/src/gates/gate.dart';
 import 'package:ritual/src/gates/live_gate.dart';
+import 'package:ritual/src/version.dart';
 
 /// How long the first screen gets to build before it is judged.
 const _settle = Duration(seconds: 5);
@@ -48,7 +49,7 @@ Future<LiveRun> launchLiveApp(GateContext context) async {
 
 base class _RootedClient extends MCPClient with RootsSupport {
   _RootedClient(Directory root)
-    : super(Implementation(name: 'ritual', version: '0.1.0')) {
+    : super(Implementation(name: 'ritual', version: ritualVersion)) {
     addRoot(Root(uri: root.absolute.uri.toString()));
   }
 }

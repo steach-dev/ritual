@@ -24,7 +24,7 @@ agent, which has to fix the row before the run can finish.
 
 ## How it works
 
-![An agent says “done”. Ritual’s checks find the screen 302 pixels too wide and send it back. You review only after every check passes.](docs/images/how-ritual-works.png)
+![An agent says “done”. Ritual’s checks find the screen 302 pixels too wide and send it back. You review only after every check passes.](doc/images/how-ritual-works.png)
 
 ## What you get
 
@@ -81,11 +81,11 @@ checks over MCP. `ritual help` lists every command.
 ## Works with
 
 Flutter apps and packages, Dart packages and CLIs, Shelf, Dart Frog, Jaspr (server mode) and
-Serverpod (partial).
+Serverpod (experimental).
 
 ## Status
 
-Experimental. It has been used on macOS only. An evaluation against a plain agent is unfinished,
+Version 1.0.0. It has been used on macOS only. An evaluation against a plain agent is unfinished,
 so there are no performance numbers to quote.
 
 Ritual runs your tests, the shell commands written in a task contract, and your compose services.
@@ -97,5 +97,5 @@ More agent runners, browser checks for web apps, and the evaluation results.
 
 ## Docs
 
-[Architecture](docs/ARCHITECTURE.md) · [Requirements](docs/PRD.md) ·
-[Release plan](docs/RELEASE.md) · [Contributing](AGENTS.md) · [MIT license](LICENSE)
+[Architecture](doc/ARCHITECTURE.md) · [Requirements](doc/PRD.md) ·
+[Release plan](doc/RELEASE.md) · [Contributing](AGENTS.md) · [MIT license](LICENSE)

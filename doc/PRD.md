@@ -91,7 +91,7 @@ Not targeted: people who don't write Dart; beginners who want an app generated f
 - No network calls except the agent runner's own and `pub get`. No telemetry by default.
 - Every deterministic component has fixture-based tests. Gate behavior is reproducible offline.
 
-## 7. Success metrics (measured by the eval suite, `docs/PLAN.md` §Testing)
+## 7. Success metrics (measured by the eval suite, `doc/PLAN.md` §Testing)
 
 - **Hidden-acceptance pass rate** ≥ baseline + 20 points (baseline = same agent, no Ritual). **[R]**
 - **False-green rate** (bundle says green, hidden tests fail) ≤ 5%. This is the trust metric.

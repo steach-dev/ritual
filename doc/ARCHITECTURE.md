@@ -88,7 +88,7 @@ needs the import graph); theme primitives with the style gate (feat-012).
   bound; `doctor` reports pre-null-safety as unsupported). A trait ships only with a named failure;
   its effects reach agents through existing seams (skills, gate settings, blocked globs, sweep
   surfaces), never as scaffolding. Who the *person* is (seniority, background) is not inferred from
-  code: `ritual init` asks for review style instead. Rationale: `docs/research/` (archetype study).
+  code: `ritual init` asks for review style instead. Rationale: `doc/research/` (archetype study).
 - Tests: `test/` present, goldens (`matchesGoldenFile` usage), `flutter_test_config.dart`, `integration_test/`.
 - Layers (candidates): top-level dirs under `lib/` and `lib/features/*/{data,domain,presentation}`
   patterns, plus the observed import directions between them.

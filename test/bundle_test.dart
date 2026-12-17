@@ -236,9 +236,8 @@ void main() {
     final root = tempDirPerTest('ritual_bundle_');
     setUp(() {
       for (final name in ['1', '3', 'notes']) {
-        Directory(
-          '${root().path}/.ritual/runs/shout/$name',
-        ).createSync(recursive: true);
+        Directory('${root().path}/.ritual/runs/shout/$name')
+            .createSync(recursive: true);
       }
     });
 

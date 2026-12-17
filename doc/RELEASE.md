@@ -12,8 +12,8 @@ Decided on 2026-12-17.
 - [x] What goes public: the GitHub repository and the pub.dev package.
 - [x] Version: `1.0.0`. From this release, a breaking change to the CLI, `ritual.yaml`, the
       contract format or the MCP tools needs a new major version.
-- [x] Internal files (`AGENTS.md`, `progress.md`, `feature_list.json`, `eval/`, `docs/research/`,
-      `docs/spikes/`): keep in the repository, leave out of the package.
+- [x] Internal files (`AGENTS.md`, `progress.md`, `feature_list.json`, `eval/`, `doc/research/`,
+      `doc/spikes/`): keep in the repository, leave out of the package.
 - [x] Commit history: keep it, including the personal email address.
 - [x] Issues and security reports: the maintainer answers. Bugs in GitHub Issues, security through
       GitHub's private vulnerability reporting.
@@ -24,7 +24,7 @@ Decided on 2026-12-17.
 - [ ] `pubspec.yaml`: remove `publish_to: none`, add `repository`, set the version.
 - [ ] `CHANGELOG.md`.
 - [ ] Settle the minimum SDK: `pubspec.yaml` says 3.9, the lockfile needs 3.14.
-- [ ] Rename `docs/` to `doc/` (pub layout convention) and fix the links.
+- [ ] Rename `doc/` to `doc/` (pub layout convention) and fix the links.
 - [ ] `.pubignore` for internal files.
 - [ ] `dart pub publish --dry-run` with no errors or warnings. The name `ritual` was free on
       pub.dev on 2026-12-17.

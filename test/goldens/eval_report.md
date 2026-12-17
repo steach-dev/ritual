@@ -33,4 +33,4 @@
 |---|---|---|---|---|
 | reuse gate | C3 | +0 | duplicates 4 vs 0 | keep |
 
-Suggestions are mechanical; record the decision in docs/PLAN.md with the run id.
+Suggestions are mechanical; record the decision in doc/PLAN.md with the run id.

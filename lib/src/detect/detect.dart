@@ -69,7 +69,7 @@ enum Framework {
   fluentUi(FrameworkCategory.design, ['fluent_ui'], id: 'fluent_ui'),
   macosUi(FrameworkCategory.design, ['macos_ui'], id: 'macos_ui');
 
-  const Framework(this.category, this.packages, {String? id}) : _id = id;
+  const Framework(this.category, this.packages, {this._id});
 
   final FrameworkCategory category;
 

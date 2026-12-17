@@ -161,9 +161,8 @@ void main() {
     late ProjectIndex updated;
     setUp(() {
       final previous = _build(project());
-      File(
-        pathlib.join(project().path, 'lib/two.dart'),
-      ).writeAsStringSync('class Three {}\n');
+      File(pathlib.join(project().path, 'lib/two.dart'))
+          .writeAsStringSync('class Three {}\n');
       updated = _build(project(), previous: previous);
     });
 
@@ -198,9 +197,8 @@ void main() {
     group('When the cache file is corrupt and then loaded', () {
       late ProjectIndex? loaded;
       setUp(() {
-        File(
-          pathlib.join(project().path, ProjectIndex.cachePath),
-        ).writeAsStringSync('{"version":');
+        File(pathlib.join(project().path, ProjectIndex.cachePath))
+            .writeAsStringSync('{"version":');
         loaded = ProjectIndex.load(project());
       });
 
@@ -217,9 +215,8 @@ void main() {
       () {
         late ProjectIndex? loaded;
         setUp(() {
-          File(
-            pathlib.join(project().path, ProjectIndex.cachePath),
-          ).writeAsStringSync('{"version":0,"files":[]}');
+          File(pathlib.join(project().path, ProjectIndex.cachePath))
+              .writeAsStringSync('{"version":0,"files":[]}');
           loaded = ProjectIndex.load(project());
         });
 
@@ -230,38 +227,29 @@ void main() {
     );
   });
 
-  group(
-    'Given widgets named with the same words in another order or with a noise word',
-    () {
-      final project = _givenProject({
-        'lib/buttons.dart':
-            'class AppPrimaryButton extends StatelessWidget {}\n'
-            'class ButtonPrimary extends StatelessWidget {}\n'
-            'class SecondaryButton extends StatelessWidget {}\n',
-      });
-      group('When widgets similar to PrimaryButton are asked for', () {
-        late List<String> names;
-        setUp(
-          () => names = [
-            for (final symbol in _build(
-              project(),
-            ).similar('PrimaryButton', kind: SymbolKind.widget))
-              symbol.name,
-          ],
-        );
+  group('Given widgets named with the same words in another order or with a noise word', () {
+    final project = _givenProject({
+      'lib/buttons.dart':
+          'class AppPrimaryButton extends StatelessWidget {}\n'
+          'class ButtonPrimary extends StatelessWidget {}\n'
+          'class SecondaryButton extends StatelessWidget {}\n',
+    });
+    group('When widgets similar to PrimaryButton are asked for', () {
+      late List<String> names;
+      setUp(
+        () => names = [
+          for (final symbol in _build(
+            project(),
+          ).similar('PrimaryButton', kind: SymbolKind.widget))
+            symbol.name,
+        ],
+      );
 
-        test(
-          'Then the reorderings and noise-word variants match, other buttons do not',
-          () {
-            expect(
-              names,
-              unorderedEquals(['AppPrimaryButton', 'ButtonPrimary']),
-            );
-          },
-        );
+      test('Then the reorderings and noise-word variants match, other buttons do not', () {
+        expect(names, unorderedEquals(['AppPrimaryButton', 'ButtonPrimary']));
       });
-    },
-  );
+    });
+  });
 
   group('Given symbols that contain a query at different positions', () {
     final project = _givenProject({
