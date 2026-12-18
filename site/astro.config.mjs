@@ -25,7 +25,11 @@ const group = (label, directory) => ({ label, items: [{ autogenerate: { director
 
 export default defineConfig({
   site: 'https://ritual.steach.dev',
-  redirects: { '/explanation/how-ritual-works/': '/get-started/how-ritual-works/' },
+  redirects: {
+    '/explanation/how-ritual-works/': '/get-started/how-ritual-works/',
+    '/how-to/use-with-claude-code/': '/how-to/connect-your-agent/',
+    '/how-to/use-with-other-agents/': '/how-to/connect-your-agent/',
+  },
   integrations: [
     starlight({
       title: 'Ritual',

@@ -21,15 +21,17 @@ Any command exits `64` when it is used wrongly.
 ### ritual init
 
 Every question has a default, taken on an empty answer. It does not overwrite a different
-`ritual.yaml` without asking.
+`ritual.yaml` without asking. The last question asks which coding agent to set up; see
+[connect your agent](/how-to/connect-your-agent/) for the files each one gets.
 
 ```plaintext
-ritual init [--project <dir>]
+ritual init [--project <dir>] [--agent claude|codex|antigravity|cursor]
 ```
 
 | Option | Default | Meaning |
 |---|---|---|
 | `--project <dir>` | `.` | Project directory. The folder may also be given on its own, as in `ritual init ../app`. |
+| `--agent <name>` | asked | Sets up this agent without asking. Repeat it for several agents. |
 
 | Exit code | When |
 |---|---|
@@ -81,8 +83,9 @@ ritual help task new
 
 ### ritual task new
 
-Ids use lowercase letters, digits and hyphens. With `--agent`, Claude Code runs in your terminal
-and is billed to your account; no Ritual budget applies.
+Ids use lowercase letters, digits and hyphens. With `--agent`, the agent named by `runner.kind` in
+[`ritual.yaml`](/reference/ritual-yaml/#runner) runs in your terminal and is billed to your
+account; no Ritual budget applies.
 
 ```plaintext
 ritual task new <id> "<goal>" [--kind fix] [--agent]
@@ -91,7 +94,7 @@ ritual task new <id> "<goal>" [--kind fix] [--agent]
 | Option | Default | Meaning |
 |---|---|---|
 | `--kind feature\|fix` | `feature` | Kind of task. |
-| `--agent` | off | Claude Code writes the contract with you. |
+| `--agent` | off | Your agent writes the contract with you. |
 | `--project <dir>` | `.` | Project directory. |
 
 | Exit code | When |
@@ -99,7 +102,7 @@ ritual task new <id> "<goal>" [--kind fix] [--agent]
 | `0` | Draft written, or the agent’s contract is valid. |
 | `65` | The contract the agent wrote is invalid. |
 | `66` | The agent wrote no contract. |
-| `69` | `--agent` could not start Claude Code. |
+| `69` | `--agent` could not start the agent. |
 | `73` | The contract already exists. |
 
 ```bash
@@ -205,7 +208,8 @@ analyzer's detail to its first line:
 
 ### ritual run
 
-Needs Claude Code and costs money. Limits are set under `budgets` in [`ritual.yaml`](/reference/ritual-yaml/).
+Starts the agent named by `runner.kind` (Claude Code by default) and costs money. Limits are set
+under `budgets` in [`ritual.yaml`](/reference/ritual-yaml/).
 
 ```plaintext
 ritual run <task> [--base <ref>] [--resume]
@@ -241,7 +245,7 @@ ritual run avatar
 
 ### ritual mcp
 
-Your MCP client starts it; see [Use with Claude Code](/how-to/use-with-claude-code/).
+Your agent starts it; see [connect your agent](/how-to/connect-your-agent/).
 
 ```plaintext
 ritual mcp [--project <dir>]
@@ -335,12 +339,14 @@ ritual context "Add dark mode" --budget 6000
 
 | Command | What it does |
 |---|---|
-| [`ritual hook session-start`](#ritual-hook-session-start) | Records the commit a Claude Code session starts from. |
-| [`ritual hook stop`](#ritual-hook-stop) | Verifies the session’s changes when Claude finishes a turn. |
+| [`ritual hook session-start`](#ritual-hook-session-start) | Records the commit an agent session starts from. |
+| [`ritual hook stop`](#ritual-hook-stop) | Verifies the session’s changes when the agent finishes a turn. |
 
 ### ritual hook session-start
 
-The [Claude Code plugin](/how-to/use-with-claude-code/) runs it with the hook event on stdin. In a project without `ritual.yaml` it does nothing.
+Your agent's hook runs it with the hook event on stdin: the Claude Code plugin, or the hooks
+[`ritual init --agent`](/how-to/connect-your-agent/) writes for Codex, Antigravity and Cursor. It
+reads each agent's event format. In a project without `ritual.yaml` it does nothing.
 
 ```plaintext
 ritual hook session-start
@@ -352,7 +358,11 @@ ritual hook session-start
 
 ### ritual hook stop
 
-Run by the plugin with the hook event on stdin. It acts only when Dart files or `pubspec.yaml` changed.
+Run by your agent's hook with the hook event on stdin. It acts only when Dart files or
+`pubspec.yaml` changed. When a blocking gate fails, the report goes back to the agent in the
+form that agent expects: on stderr with exit code 2 for Claude Code and Codex,
+`{"decision": "continue", "reason": …}` for Antigravity, and `{"followup_message": …}` for
+Cursor.
 
 ```plaintext
 ritual hook stop
@@ -360,8 +370,8 @@ ritual hook stop
 
 | Exit code | When |
 |---|---|
-| `0` | Passed, nothing to check, or already sent back once. |
-| `2` | A blocking gate failed; the report goes back to Claude. |
+| `0` | Passed, nothing to check, already sent back once, or the report went to Antigravity or Cursor on stdout. |
+| `2` | A blocking gate failed; the report goes back to Claude Code or Codex. |
 
 ## Files
 

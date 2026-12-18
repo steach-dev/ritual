@@ -69,9 +69,10 @@ names; see the [skills reference](/reference/skills/#file-format).
 
 Create it with `ritual task new <id> "<goal>"`. Exit code 66.
 
-### `could not start claude`
+### `could not start claude` (or `codex`, `agy`)
 
-Install Claude Code and check that `claude` runs in the same shell.
+Install the agent named by `runner.kind` in `ritual.yaml`, sign in, and check that its command
+runs in the same shell. `ritual doctor` shows whether it is on your `PATH`.
 
 ### The run is `blocked`
 
@@ -85,7 +86,7 @@ The second line of the output and `bundle.md` give the reason:
 | `run budget spent` | Raise `budgets.run_usd` if the task is worth it. |
 | `run time over … minutes` | Raise `budgets.run_minutes`. |
 | `plan invalid twice` | The listed problems usually point at a scope that is too narrow. |
-| `… failed twice` | Claude Code is failing. Read the error after the colon. |
+| `… failed twice` | The agent is failing, often from a usage limit. Read the error after the colon. |
 
 Then add feedback and run again:
 
@@ -96,21 +97,24 @@ ritual run <id>
 
 ## Agents and the plugin
 
-### The `ritual` MCP server does not show up in my client
+### The `ritual` MCP server does not show up in my agent
 
-The client starts `ritual mcp` itself, often without your shell's `PATH`. Put the full path of
-the command in the client's config (find it with `which ritual`), and pass `--project <dir>` if
-the client does not start in your project folder.
+The agent starts `ritual mcp` itself, often without your shell's `PATH`. Put the full path of
+the command in the agent's config (find it with `which ritual`), and pass `--project <dir>` if
+the agent does not start in your project folder.
 
-### The checks did not run when Claude finished
+### The checks did not run when my agent finished
 
-The plugin's Stop hook runs `ritual hook stop` only when all of these hold:
+The stop hook runs `ritual hook stop` only when all of these hold:
 
-- `ritual` is on the `PATH` that Claude Code sees;
+- the hook is installed: the plugin for Claude Code, or the file
+  [`ritual init --agent`](/how-to/connect-your-agent/) writes for Codex, Antigravity or Cursor;
+- Codex only: you approved the hooks with `/hooks`, in a project you trust;
+- `ritual` is on the `PATH` that the agent sees;
 - the project has a `ritual.yaml`;
 - Dart files or `pubspec.yaml` changed since the session started.
 
-If the checks still block after one repair, the hook lets Claude stop and tells you to run
+If the checks still block after one repair, the hook lets the agent stop and tells you to run
 `ritual verify`.
 
 ## Still stuck

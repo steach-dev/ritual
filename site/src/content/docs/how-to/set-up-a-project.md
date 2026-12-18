@@ -31,4 +31,5 @@ You need the project in a git repository, with `dart pub get` (or `flutter pub g
    ritual verify
    ```
 
-If you use Claude Code, accept the question about `.claude/skills/ritual-intake` and `.mcp.json`.
+The last question sets up your coding agent: answer `claude`, `codex`, `antigravity` or `cursor`.
+See [connect your agent](/how-to/connect-your-agent/) for the files each one gets.

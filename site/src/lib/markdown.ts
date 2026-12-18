@@ -32,7 +32,7 @@ export function toMarkdown({ data, body = '' }: Page) {
       (_, title, href, description) => `- [${title}](${href})${description ? `: ${description}` : ''}`,
     )
     // Tab contents sit four spaces in, where Markdown would read a fence as indented code.
-    .replace(/<Tabs>([\s\S]*?)<\/Tabs>/g, (_, tabs: string) =>
+    .replace(/<Tabs[^>]*>([\s\S]*?)<\/Tabs>/g, (_, tabs: string) =>
       tabs
         .replace(/^ {4}/gm, '')
         .replace(/^[ \t]*<TabItem label="([^"]+)">[ \t]*$/gm, '**$1**')

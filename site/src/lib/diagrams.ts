@@ -112,14 +112,14 @@ const contextPack: Diagram = {
   notes: [{ text: 'trimmed from the bottom to fit the budget', x: 270, y: 244 }],
 };
 
-const claudeHook: Diagram = {
+const stopHook: Diagram = {
   height: 190,
-  text: 'When Claude finishes a turn that changed Dart files, the gates run. If they pass, Claude is done. If they block, Claude gets the report and repairs once; if they still block, you are told.',
+  text: 'When the agent finishes a turn that changed Dart files, the gates run. If they pass, the agent is done. If they block, the agent gets the report and repairs once; if they still block, you are told.',
   nodes: [
-    { title: 'Claude finishes', detail: 'Dart files changed', kind: 'model', x: 90, y: 20 },
+    { title: 'Agent finishes', detail: 'Dart files changed', kind: 'model', x: 90, y: 20 },
     { title: 'Gates', detail: 'run by the hook', kind: 'code', x: 270, y: 20 },
     { title: 'Done', detail: 'nothing blocks', kind: 'code', x: 450, y: 20 },
-    { title: 'Claude repairs', detail: 'gets the report, once', kind: 'model', x: 270, y: 130 },
+    { title: 'Agent repairs', detail: 'gets the report, once', kind: 'model', x: 270, y: 130 },
     { title: 'You are told', detail: 'if still blocked', kind: 'you', x: 450, y: 130 },
   ],
   edges: [
@@ -135,4 +135,4 @@ const claudeHook: Diagram = {
   ],
 };
 
-export const diagrams = { lifecycle, runLoop, gates, contextPack, claudeHook };
+export const diagrams = { lifecycle, runLoop, gates, contextPack, stopHook };

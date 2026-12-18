@@ -1,0 +1,149 @@
+---
+title: How to connect your coding agent
+description: Set up Claude Code, Codex, Antigravity, Cursor or any other agent so it uses Ritual's tools and runs the checks before it finishes.
+sidebar:
+  label: Connect your agent
+  order: 5
+---
+
+import { TabItem, Tabs } from '@astrojs/starlight/components';
+import Diagram from '../../../components/Diagram.astro';
+
+Ritual works with the coding agent you already use. Once connected, the agent can search your
+project with Ritual's [MCP tools](/reference/mcp-tools/), and each time it finishes a turn that
+changed Dart files, Ritual runs the checks and sends any failure back to it.
+
+You need the [`ritual` command installed](/get-started/install/) and `ritual.yaml` in the
+project ([`ritual init`](/how-to/set-up-a-project/)).
+
+## What each agent gets
+
+|  | Claude Code | Codex | Antigravity | Cursor | Other agents |
+|---|---|---|---|---|---|
+| Ritual's MCP tools | yes | yes | yes | yes | if the agent supports MCP |
+| Checks when the agent stops | plugin | hook | hook | hook | an instruction in `AGENTS.md` |
+| Writes a contract with you (`task new --agent`) | yes | yes | yes | ask it in chat | ask it in chat |
+| Runs tasks on its own (`ritual run`) | yes | yes | yes | no | no |
+
+## Set it up
+
+<Tabs syncKey="agent">
+  <TabItem label="Claude Code">
+    In Claude Code, add the plugin:
+
+    ```bash
+    /plugin marketplace add steach-dev/ritual
+    /plugin install ritual@ritual
+    ```
+
+    The plugin adds the MCP tools, a skill that writes task contracts with you, a skill that
+    runs the checks, and the hook that runs them when Claude finishes a turn.
+
+    To set up one project without the plugin, run `ritual init --agent claude`. It writes
+    `.claude/skills/ritual-intake/SKILL.md` and adds the server to `.mcp.json`, but no hook.
+  </TabItem>
+  <TabItem label="Codex">
+    ```bash
+    ritual init --agent codex
+    ```
+
+    It writes:
+
+    - `.agents/skills/ritual-intake/SKILL.md`, the skill that writes task contracts with you;
+    - `.codex/config.toml`, which gains a `[mcp_servers.ritual]` table;
+    - `.codex/hooks.json`, with hooks that run when a session starts and when Codex stops.
+
+    Codex reads a project's config and hooks only after you trust the project, and it runs a
+    new hook only after you review it. Open Codex in the project, type `/hooks` and approve the
+    two Ritual hooks.
+  </TabItem>
+  <TabItem label="Antigravity">
+    ```bash
+    ritual init --agent antigravity
+    ```
+
+    It writes:
+
+    - `.agents/skills/ritual-intake/SKILL.md`, the skill that writes task contracts with you;
+    - `.agents/mcp_config.json`, which gains the `ritual` server;
+    - `.agents/hooks.json`, with hooks that run when a session starts and when Antigravity stops.
+
+    The stop hook may take up to 600 seconds, because a full check takes longer than
+    Antigravity's default of 30.
+  </TabItem>
+  <TabItem label="Cursor">
+    ```bash
+    ritual init --agent cursor
+    ```
+
+    It writes:
+
+    - `.agents/skills/ritual-intake/SKILL.md`, the skill that writes task contracts with you;
+    - `.cursor/mcp.json`, which gains the `ritual` server;
+    - `.cursor/hooks.json`, with hooks that run when a session starts and when Cursor stops.
+
+    When the checks fail, Ritual sends the report as a follow-up message, once per stop
+    (`loop_limit: 1`).
+  </TabItem>
+  <TabItem label="Other agents">
+    Any agent that can run shell commands can use the checks. Add this to the project's
+    `AGENTS.md`, or to whichever instruction file your agent reads:
+
+    ```markdown
+    ## Checks
+
+    This project uses Ritual. Before you call a Dart or Flutter change done, run `ritual verify`
+    and fix what it reports until it exits 0. If you committed during the task, pass
+    `--base <the commit you started from>`. `ritual verify` may reformat the files you changed.
+    Do not run `ritual run` or `ritual task new --agent`: they start paid sessions.
+    ```
+
+    If the agent supports MCP, add the server to its config. Most clients use this JSON under
+    their own file name:
+
+    ```json
+    {"mcpServers": {"ritual": {"command": "ritual", "args": ["mcp"]}}}
+    ```
+
+    A config outside the project needs `"args": ["mcp", "--project", "/path/to/project"]`,
+    because the client may start the server in another folder.
+  </TabItem>
+</Tabs>
+
+`ritual init --agent` keeps what is already in these files: it adds the Ritual entries next to
+yours and never adds them twice. If the agent cannot find `ritual`, put the full path from
+`which ritual` in the config.
+
+## What happens when the agent stops
+
+<Diagram name="stopHook" />
+
+The hook compares the project with the commit the session started from. If no Dart file
+changed, it does nothing. If a blocking gate fails, the agent gets the report and one more turn
+to fix it. If the checks still fail after that, the agent may stop, and Ritual tells you to run
+`ritual verify`. Claude Code and Codex show you that message; Antigravity and Cursor write it to
+their hook log.
+
+## Check the connection
+
+Ask the agent to call `ritual_conventions`. It should answer with the rules from your
+`ritual.yaml`.
+
+## Run tasks with your agent
+
+`ritual run` and `ritual task new --agent` start the agent named by `runner.kind` in
+`ritual.yaml`:
+
+```yaml
+runner:
+  kind: codex # claude_code (default), codex or antigravity
+```
+
+See [what each runner enforces](/reference/ritual-yaml/#runner) before you choose one.
+
+:::note
+Ritual's tests cover each agent's settings files, hook messages and output format, following
+each agent's documentation as of December 2026. Claude Code is the only agent the maintainers
+have run end to end. If a setup stops working,
+[report it](https://github.com/steach-dev/ritual/issues).
+:::
