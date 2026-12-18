@@ -1,5 +1,6 @@
 ---
 title: "About the gates"
+description: "Why the checks run in order, count only new problems, and what a green run does not prove."
 sidebar:
   label: Gates
   order: 3
@@ -10,8 +11,9 @@ tools show.
 
 ## Why they run in order
 
-Cheap checks that make later ones meaningless come first. A hand-edited generated file or a
-failed code generation would fill analysis and tests with errors that have one cause. Stopping at
+A check runs early when its failure would make the later results meaningless. A hand-edited
+generated file or a failed code generation would fill the analyzer and test output with errors
+that all have one cause. Stopping at
 the first blocking failure gives a repair one problem to fix.
 
 ## Why only new problems count
@@ -29,5 +31,5 @@ need judgement: a similar name is not always a duplicate. They are shown for a h
 
 A green run means the checks that ran have passed. It does not mean the change is what you
 wanted, and a gate that was skipped proved nothing. That is why the contract asks for criteria you
-can observe, and why a person reads the bundle. Whether the gates give better results than an
-agent alone is still being measured.
+can observe, and why a person reads the bundle. Whether the gates make agents better is
+[not measured yet](/help/faq/#do-the-gates-make-the-agents-results-better).

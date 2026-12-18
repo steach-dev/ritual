@@ -9,6 +9,7 @@ import 'package:ritual_cli/src/run/orchestrator.dart';
 import 'package:ritual_cli/src/run/run_state.dart';
 import 'package:ritual_cli/src/runner/claude_code_runner.dart';
 import 'package:ritual_cli/src/runner/runner.dart';
+import 'package:ritual_cli/src/skills/skill.dart';
 
 const _abortedExitCode = 130; // 128 + SIGINT
 
@@ -53,6 +54,11 @@ class RunCommand extends Command<int> with ProjectOption {
   Future<int> run() async {
     final rest = argResults!.rest;
     if (rest.length != 1) usageException('Give exactly one task id.');
+    for (final error in loadSkills(
+      Directory('${projectRoot.path}/$projectSkillsPath'),
+    ).errors) {
+      _err.writeln('Skill not loaded: $projectSkillsPath/$error');
+    }
     final abort = AbortSignal();
     final interrupts = ProcessSignal.sigint.watch().listen(
       (_) => abort.requested = true,

@@ -1,10 +1,12 @@
 ---
 title: "Task contract"
+description: "Every key of contract.yaml and every verify value."
 sidebar:
   order: 3
 ---
 
-`.ritual/tasks/<id>/contract.yaml`: what done means, what may change and how it is proven.
+`.ritual/tasks/<id>/contract.yaml`: what the change must do, which paths it may touch, and how each
+point is checked.
 Check it with `ritual task check <id>`.
 
 ```yaml
@@ -12,17 +14,17 @@ id: greet-shout
 kind: feature
 goal: "greet --shout prints the greeting in capitals"
 acceptance:
-  - id: AC1
+  - id: A1
     text: "greet --shout Ada prints HELLO, ADA"
     verify: probe
-  - id: AC2
+  - id: A2
     text: "The greeting function takes a shout flag"
     verify: unit_test
 scope:
   allow: ["bin/**", "lib/**", "test/**"]
   deny_new_dependencies: true
 probes:
-  - criterion: AC1
+  - criterion: A1
     run: "dart run bin/greet.dart --shout Ada"
     exit: 0
     stdout_contains: "HELLO, ADA"
@@ -47,8 +49,8 @@ probes:
 
 | Value | Proven by | Needs |
 |---|---|---|
-| `widget_test` | A test whose name starts `<id>:` | Flutter project |
-| `unit_test` | A test whose name starts `<id>:` | |
+| `widget_test` | A test whose name starts `<id>:`, in a test file the change touched | Flutter project |
+| `unit_test` | A test whose name starts `<id>:`, in a test file the change touched | |
 | `probe` | A `probes` entry naming the criterion | |
 | `http_probe` | An `http_probes` entry naming the criterion | Server project |
 | `review` | The review stage | |

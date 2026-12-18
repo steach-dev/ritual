@@ -227,6 +227,27 @@ void main() {
       });
     });
 
+    group(
+      'When the only test named after the criterion is already committed',
+      () {
+        late List<String> keys;
+        setUp(() async {
+          writeFile(project(), 'test/criterion_test.dart', _criterionTest);
+          await commitAll(project());
+          writeFile(
+            project(),
+            _slugify,
+            '${readFile(project(), _slugify)}// touched\n',
+          );
+          keys = fingerprint(await gate(testAndContract()));
+        });
+
+        test('Then G7 does not accept the earlier test as evidence', () {
+          expect(keys, ['contract|A1|no_test']);
+        });
+      },
+    );
+
     group('When no test is named after the criterion', () {
       late List<String> keys;
       setUp(() async {

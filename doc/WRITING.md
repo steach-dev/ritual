@@ -8,7 +8,7 @@ four types. When a passage needs another type, link to it instead of embedding i
 User pages are in `site/src/content/docs/<type>/`, one folder per type; the sidebar is built from
 the folders. Internal design documents stay in `doc/`.
 
-`get-started/` holds the quickstart and install pages, and `help/` holds troubleshooting, the FAQ
+`get-started/` holds the overview, quickstart and install pages, and `help/` holds troubleshooting, the FAQ
 and the glossary. Use `.mdx` only for a page that needs steps, tabs or cards. Quote error messages
 exactly, and take command output from a real run.
 
@@ -62,6 +62,27 @@ The reader is stepping back to understand.
 - Answer "why". Give the alternatives and the trade-off. Opinion is welcome.
 - Title it "About …" and keep to one topic.
 - No steps, no option lists.
+
+## Voice
+
+Written for developers who use coding agents. Based on the
+[Google developer documentation style guide](https://developers.google.com/style) and the
+[Microsoft Writing Style Guide](https://learn.microsoft.com/style-guide/welcome/).
+
+- Start from the reader's problem, in their words, then show how Ritual answers it. The problem:
+  an agent reports its own work as finished, and the report is often wrong. The answer: the agent
+  does not grade its own work; the project's own tools do, against a list the reader wrote.
+- Say the concrete thing. "A list of what the change must do", not "what done means"; "Ritual
+  sends it back", not "the change is not done". Keep "done" for the agent's claim.
+- Address the reader as "you". Active voice, present tense. Put the point in the first sentence.
+- Name headings after what the reader does: "Write down what the change must do", not "Contracts".
+- Define a term the first time a page uses it, and add it to the glossary.
+- Under every example output, say how to read it: what each part means and what happened.
+- One idea per sentence. Cut a word that does not change the meaning.
+- Make each point once, on the page it belongs to. The problem statement lives on the home page,
+  the README and `llms.txt`; other pages link to it instead of restating it.
+- Avoid "X, not Y" contrasts as a habit, and stock phrases such as "seamless", "robust" or
+  "under the hood". Give the specific detail instead.
 
 ## Every page
 

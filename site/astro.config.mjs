@@ -1,6 +1,7 @@
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 import linksValidator from 'starlight-links-validator';
+import { sections } from './src/lib/sections.mjs';
 
 const repository = 'https://github.com/steach-dev/ritual';
 
@@ -31,6 +32,7 @@ export default defineConfig({
       logo: { src: './src/assets/logo.svg' },
       favicon: '/favicon.svg',
       components: { PageTitle: './src/components/PageTitle.astro' },
+      routeMiddleware: './src/routeData.ts',
       customCss: [
         '@fontsource-variable/geist',
         '@fontsource-variable/geist-mono',
@@ -52,12 +54,7 @@ export default defineConfig({
       editLink: { baseUrl: `${repository}/edit/main/site/` },
       lastUpdated: true,
       sidebar: [
-        group('Get started', 'get-started'),
-        group('Tutorial', 'tutorial'),
-        group('Concepts', 'explanation'),
-        group('How-to guides', 'how-to'),
-        group('Reference', 'reference'),
-        group('Help', 'help'),
+        ...sections.map(([directory, label]) => group(label, directory)),
         { label: 'Changelog', link: `${repository}/releases` },
       ],
       plugins: [linksValidator()],

@@ -1,11 +1,12 @@
 ---
 title: "About the human at both ends"
+description: "Why you agree the contract first and judge the evidence last, and when that is not worth it."
 sidebar:
   label: Human at both ends
   order: 6
 ---
 
-Ritual asks for your attention twice: before the work, to agree what done means, and after it, to
+Ritual asks for your attention twice: before the work, to list what the change must do, and after it, to
 judge the evidence. In between, the agent works and the gates check it.
 
 ## Why agree first

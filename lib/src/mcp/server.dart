@@ -131,10 +131,18 @@ base class RitualMcpServer extends MCPServer with ToolsSupport {
   Future<CallToolResult> _call(RitualTool tool, CallToolRequest request) async {
     final arguments = request.arguments ?? const <String, Object?>{};
     try {
-      final text = tool == RitualTool.verify
-          ? await _verify(arguments)
-          : _answer(tool, openProject(root), arguments);
-      return CallToolResult(content: [TextContent(text: text)]);
+      if (tool == RitualTool.verify) {
+        final report = await _verify(arguments);
+        return CallToolResult(
+          content: [TextContent(text: report.toText())],
+          structuredContent: report.toJson(),
+        );
+      }
+      return CallToolResult(
+        content: [
+          TextContent(text: _answer(tool, openProject(root), arguments)),
+        ],
+      );
     } on ProjectUnavailable catch (error) {
       return _error(error.message);
     } on _BadArgument catch (error) {
@@ -142,7 +150,7 @@ base class RitualMcpServer extends MCPServer with ToolsSupport {
     }
   }
 
-  Future<String> _verify(Map<String, Object?> arguments) async => (await verify(
+  Future<VerifyReport> _verify(Map<String, Object?> arguments) => verify(
     root,
     base: switch (arguments['base']) {
       final String base when base.isNotEmpty => base,
@@ -152,7 +160,7 @@ base class RitualMcpServer extends MCPServer with ToolsSupport {
       final String id when id.isNotEmpty => id,
       _ => null,
     },
-  )).toText();
+  );
 
   String _answer(
     RitualTool tool,

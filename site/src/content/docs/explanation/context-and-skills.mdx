@@ -21,8 +21,9 @@ Before planning and implementing, Ritual assembles, from its own index of your c
 4. the APIs those files use;
 5. existing symbols to reuse.
 
-No model is involved, so the same project and goal give the same pack. It is trimmed from the
-bottom to a budget, so reuse hints go first and the goal is never dropped. You can read it with
+No model is involved, so the same project and goal give the same pack. When it is too long for its
+budget, items are dropped from the bottom of the list: reuse hints are dropped first, and the goal
+is never dropped. You can read it with
 `ritual context "<goal>"`.
 
 The index reads names and imports, not meaning. A related file with unrelated wording can be
@@ -32,8 +33,7 @@ missed.
 
 ## Skills
 
-A [skill](/reference/skills/) is a short note on judgement that code cannot check, such as
+A [skill](/reference/skills/) is a short note on judgement that no check can test, such as
 how to write a Riverpod notifier. It loads only when your project uses that package, and only into
-the steps that need it. Each one has to name the failure it exists to prevent.
-
-Anything a gate can check does not belong in a skill.
+the steps that need it. Each one has to name the failure it exists to prevent. Anything a gate can check belongs in a gate
+instead.

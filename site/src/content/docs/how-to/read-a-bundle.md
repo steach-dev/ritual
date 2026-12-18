@@ -1,5 +1,6 @@
 ---
 title: "How to review a run"
+description: "Read the evidence of a run, then merge it, send it back or resume it."
 sidebar:
   label: Review a run
   order: 4

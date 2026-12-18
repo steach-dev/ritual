@@ -43,9 +43,10 @@ Edit the source file and regenerate. Do not edit `*.g.dart` or `*.freezed.dart` 
 The change touched a path that `scope.allow` does not list. Revert it, or widen the scope if the
 task really needs it.
 
-### `no test named 'A1: …'`
+### `no test named 'A1: …' in a changed test file`
 
-Name a test after the criterion, starting with its id and a colon. See
+Name a test after the criterion, starting with its id and a colon, in a test file the change
+adds or edits. A test that was already committed before the change does not count. See
 [the tutorial](/tutorial/verify-a-change/).
 
 ### Most gates say `skip`
@@ -58,6 +59,11 @@ and live need Flutter.
 The default base is `HEAD`, so only uncommitted work is checked. Pass `--base main`.
 
 ## Running a task
+
+### `Skill not loaded: .ritual/skills/<file>: <problem>`
+
+A skill in `.ritual/skills/` does not parse, so agents run without it. Fix the key the message
+names; see the [skills reference](/reference/skills/#file-format).
 
 ### `No contract at <path>`
 
@@ -87,6 +93,25 @@ Then add feedback and run again:
 ritual task revise <id> "<feedback>"
 ritual run <id>
 ```
+
+## Agents and the plugin
+
+### The `ritual` MCP server does not show up in my client
+
+The client starts `ritual mcp` itself, often without your shell's `PATH`. Put the full path of
+the command in the client's config (find it with `which ritual`), and pass `--project <dir>` if
+the client does not start in your project folder.
+
+### The checks did not run when Claude finished
+
+The plugin's Stop hook runs `ritual hook stop` only when all of these hold:
+
+- `ritual` is on the `PATH` that Claude Code sees;
+- the project has a `ritual.yaml`;
+- Dart files or `pubspec.yaml` changed since the session started.
+
+If the checks still block after one repair, the hook lets Claude stop and tells you to run
+`ritual verify`.
 
 ## Still stuck
 

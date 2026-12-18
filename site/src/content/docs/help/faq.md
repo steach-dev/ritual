@@ -1,5 +1,6 @@
 ---
 title: FAQ
+description: "Cost, safety, file changes, CI and which agents work."
 sidebar:
   order: 2
 ---
@@ -8,6 +9,7 @@ sidebar:
 
 `init`, `doctor`, `verify`, `find`, `context` and `mcp` call no model. `run` and `task new --agent`
 use Claude Code, billed to your account. `budgets.run_usd` caps one run at 5 USD by default.
+`task new --agent` is an ordinary Claude Code session with no Ritual cap; end it when you want.
 
 ### Does it change my files?
 
@@ -30,7 +32,8 @@ show what was checked and what was not.
 
 ### Which agents work?
 
-`ritual run` uses Claude Code. Other agents can use the [MCP tools](/reference/mcp-tools/).
+`ritual run` uses Claude Code. Any other agent can run `ritual verify` or use the
+[MCP tools](/reference/mcp-tools/); see [use Ritual with any agent](/how-to/use-with-other-agents/).
 
 ### My project has old analyzer warnings or failing tests. Will they block me?
 

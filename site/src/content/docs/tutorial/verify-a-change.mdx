@@ -8,8 +8,10 @@ sidebar:
 
 import { Aside, LinkCard, Steps } from '@astrojs/starlight/components';
 
-In this tutorial we add a `slugify` function to a new Dart package. We say what done means, and
-watch Ritual refuse the change until it is true. It calls no model.
+In this tutorial we add a `slugify` function to a new Dart package: it turns a title such as
+"Hello, World!" into `hello-world`, for use in a URL. First we write down what the function must do.
+Then we write the code and watch Ritual refuse it until it really works. Nothing here calls a model or
+costs money.
 
 You need [Ritual installed](/get-started/install/) and git.
 
@@ -27,13 +29,14 @@ You need [Ritual installed](/get-started/install/) and git.
    git commit -m "start"
    ```
 
-2. Set up Ritual. Press Enter to accept each question:
+2. Set up Ritual. It asks a few questions; press Enter to accept each default:
 
    ```bash
    ritual init
    ```
 
-   It reports `Project: greeter (dart_package)` and writes `ritual.yaml`.
+   It reports `Project: greeter (dart_package)` and writes `ritual.yaml`, Ritual's settings for
+   this project.
 
 3. Commit the settings:
 
@@ -44,11 +47,13 @@ You need [Ritual installed](/get-started/install/) and git.
 
 </Steps>
 
-## Say what done means
+## Write down what the change must do
+
+A contract is a short list of what one change must do, and how each point is checked.
 
 <Steps>
 
-1. Create a draft contract:
+1. Create a draft contract for a task called `slugify`:
 
    ```bash
    ritual task new slugify "Turn a title into a URL slug"
@@ -76,6 +81,17 @@ You need [Ritual installed](/get-started/install/) and git.
        exit: 0
        stdout_contains: "hello-world"
    ```
+
+   Read it from the top:
+
+   - `acceptance` lists the criteria: what must be true once the change is made. Each has an id
+     (`A1`), a sentence, and how it is proven (`verify`).
+   - `A1` is proven by a unit test. Ritual finds that test by its name, which must start
+     with `A1:`.
+   - `A2` is proven by a probe: Ritual runs the example program and checks that it exits
+     with code 0 and prints `hello-world`. The `probes` list at the bottom says how.
+   - `scope.allow` lists the folders the change may touch. `deny_new_dependencies` forbids
+     adding packages.
 
 3. Check it:
 
@@ -115,19 +131,23 @@ You need [Ritual installed](/get-started/install/) and git.
    ritual verify --task slugify
    ```
 
+   Ritual runs its checks, called gates, in order and prints one line for each. The outputs in
+   this tutorial are cut to the lines that matter. Yours list all thirteen gates, G0 to G12, and
+   say why any were skipped.
+
    ```text ins=/\bpass(ed)?\b/ del=/\b(fail|FAILED|BLOCKED)\b/
    G4  analyze  pass
    G6  tests    pass
    G7  contract fail
 
    GATE contract FAILED (1 of 1 criteria)
-   - A1: no test named 'A1: …' (slugify("Hello, World!") returns "hello-world".)
+   - A1: no test named 'A1: …' in a changed test file (slugify("Hello, World!") returns "hello-world".)
    ```
 
 </Steps>
 
-Notice that the existing tests pass. Passing tests do not prove a criterion; a test named after it
-does.
+The analyzer (G4) and the existing tests (G6) pass, but the contract gate (G7) fails: nothing
+proves `A1` yet. Passing tests are not enough; a criterion needs a test named after it.
 
 ## Add the proof
 
@@ -163,7 +183,9 @@ does.
 
 </Steps>
 
-The test found a real bug: the `!` at the end became a trailing hyphen.
+This time the tests gate fails. It ran the two tests that touch the changed code, and yours failed:
+it expected `hello-world` and got `hello-world-`. The test found a real bug: the
+`!` at the end became a trailing hyphen.
 
 ## Fix it
 
@@ -198,10 +220,8 @@ The test found a real bug: the `!` at the end became a trailing hyphen.
 
 </Steps>
 
-<Aside type="note">
-  The outputs above are shortened to the lines that matter. Ritual lists all gates from G0 to G12
-  and says why each skipped one was skipped. `format warn` means it formatted a file for you.
-</Aside>
+Every gate that can stop a change passed, including the probe (G9) that ran the example.
+`format warn` is not a problem: the format gate reformatted your file and is telling you so.
 
 ## What you did
 

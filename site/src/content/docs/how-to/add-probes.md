@@ -1,5 +1,6 @@
 ---
 title: "How to add probes to a contract"
+description: "Prove a criterion by running a command or sending an HTTP request."
 sidebar:
   label: Add probes
   order: 3
@@ -12,7 +13,7 @@ A probe proves a criterion by running the program. Set the criterion's `verify` 
 
 ```yaml
 probes:
-  - criterion: AC1
+  - criterion: A1
     run: "dart run bin/greet.dart Ada"
     exit: 0
     stdout_contains: "Hello, Ada"
@@ -27,7 +28,7 @@ For Dart Frog, Shelf, Jaspr (server mode) and Serverpod servers:
 
 ```yaml
 http_probes:
-  - criterion: AC2
+  - criterion: A2
     method: POST
     path: /greetings
     json: {name: "Ada"}

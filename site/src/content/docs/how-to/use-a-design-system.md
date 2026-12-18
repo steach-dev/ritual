@@ -1,5 +1,6 @@
 ---
 title: How to make agents use your design system
+description: "Point agents at your components and tokens, and get warnings for literal styles."
 sidebar:
   label: Use your design system
   order: 8

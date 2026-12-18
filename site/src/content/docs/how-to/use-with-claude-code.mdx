@@ -1,5 +1,6 @@
 ---
 title: How to use Ritual with Claude Code
+description: "Install the plugin so Claude Code gets Ritual's tools and runs the checks itself."
 sidebar:
   label: Use with Claude Code
   order: 5
@@ -21,9 +22,7 @@ In Claude Code:
 It adds Ritual's [MCP tools](/reference/mcp-tools/) and two skills: one writes a task
 contract with you, the other runs the checks before Claude calls a change done.
 
-In a project with `ritual.yaml`, the plugin also runs the checks when Claude finishes a turn that
-changed Dart files. If they block, Claude gets the report and repairs once; if they still block, you
-are told to run `ritual verify`.
+In a project with `ritual.yaml`, the plugin also runs the checks when Claude finishes a turn:
 
 <Diagram name="claudeHook" />
 
@@ -44,14 +43,5 @@ Claude reads the project, asks one batch of questions and writes the contract. R
 
 ## Use another agent
 
-Any MCP client can run the server over stdio. In `.mcp.json` form:
-
-```json
-{
-  "mcpServers": {
-    "ritual": { "command": "ritual", "args": ["mcp"] }
-  }
-}
-```
-
-Autonomous runs (`ritual run`) support Claude Code only.
+See [use Ritual with any agent](/how-to/use-with-other-agents/). Autonomous runs
+(`ritual run`) support Claude Code only.

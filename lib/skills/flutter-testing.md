@@ -9,7 +9,8 @@ max_tokens: 1000
 
 - **Name tests after the criterion.** A test proving acceptance criterion A1 starts with
   `A1: ` (`testWidgets('A1: tapping the avatar opens the picker', ...)`). Ritual maps criteria to
-  evidence by this prefix; a criterion without such a test fails the contract gate.
+  evidence by this prefix, in test files the change touches; a criterion without such a test
+  fails the contract gate.
 - **One behavior per test.** Arrange, act, assert one outcome. Put shared setup in a helper
   that pumps the widget.
 - **Pump the real tree.** Wrap the widget in what the app provides: `MaterialApp` (or the

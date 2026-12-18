@@ -1,5 +1,6 @@
 ---
 title: How to enforce layer rules
+description: "Fail any change that imports across your architecture layers."
 sidebar:
   label: Enforce layer rules
   order: 7

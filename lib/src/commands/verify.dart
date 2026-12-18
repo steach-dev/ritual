@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:args/command_runner.dart';
@@ -21,6 +22,11 @@ class VerifyCommand extends Command<int> with ProjectOption {
       ..addOption(
         'task',
         help: "Task id: use its contract's scope, criteria and gates.",
+      )
+      ..addFlag(
+        'json',
+        negatable: false,
+        help: 'Print the result as JSON instead of the gate table.',
       );
   }
 
@@ -40,7 +46,11 @@ class VerifyCommand extends Command<int> with ProjectOption {
         base: argResults!.option('base')!,
         taskId: argResults!.option('task'),
       );
-      _out.writeln(report.toText());
+      _out.writeln(
+        argResults!.flag('json')
+            ? const JsonEncoder.withIndent('  ').convert(report.toJson())
+            : report.toText(),
+      );
       return report.blocked ? 1 : 0;
     } on ProjectUnavailable catch (error) {
       _err.writeln(error.message);

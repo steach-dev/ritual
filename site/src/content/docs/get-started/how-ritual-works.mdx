@@ -7,8 +7,9 @@ sidebar:
 
 import Diagram from '../../../components/Diagram.astro';
 
-Ritual takes a task from a written definition of done to a change you can review, and checks the
-change with your own toolchain on the way.
+You list what the change must do. An agent makes the change. Ritual checks it with your own tools
+(the analyzer, your tests, your app), sends failures back to the agent, and hands you the evidence
+to review.
 
 ## The lifecycle
 
@@ -18,17 +19,19 @@ change with your own toolchain on the way.
 
 | Part | What it is | Who produces it |
 |---|---|---|
-| [Contract](/explanation/contracts/) | What done means, what may change, how it is proven | you, or you with an agent |
-| [Gates](/reference/gates/) | Ordered checks on the change | code |
-| [Run](/explanation/the-run-loop/) | Plan, implement, check, repair, review | agents, steered by code |
-| [Bundle](/reference/bundle/) | The evidence you review | code |
+| [Contract](/explanation/contracts/) | A short list of what the change must do, which folders it may touch, and how each point is checked | you, or you with an agent |
+| [Gates](/reference/gates/) | Thirteen checks, run in order, such as "the analyzer finds nothing new" or "the tests pass" | Ritual |
+| [Run](/explanation/the-run-loop/) | An agent plans, writes the change, and fixes what the gates report | agents, steered by Ritual |
+| [Bundle](/reference/bundle/) | One file of evidence: each point of the contract with its proof, and what the run cost | Ritual |
 
-You appear at the start, to agree the contract, and at the end, to judge the bundle.
+You appear at the start, to agree the contract, and at the end, to judge the bundle. Every term
+Ritual uses is in the [glossary](/help/glossary/).
 
 ## The rule behind the design
 
-If code can decide something, code decides it. A model plans, writes and reviews. It does not
-decide whether the tests passed, whether a file is in scope, or when to stop retrying.
+If a program can decide something, Ritual decides it. A model plans, writes and reviews code; it
+does not decide whether the tests passed, whether it touched a file it should not
+have, or when to stop retrying.
 
 ## Three ways to use it
 
