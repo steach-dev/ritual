@@ -1,7 +1,8 @@
 # Ritual
 
-Ritual runs a coding agent on your Dart or Flutter project and refuses to call the task done until
-your own toolchain agrees.
+When your coding agent says a Dart or Flutter change is finished, Ritual checks. It runs your
+analyzer and tests, tries your screens at other sizes, and gives anything that fails back to the
+agent. You review the evidence.
 
 Here it is checking a change to a counter screen. The code analyzes clean and the tests pass:
 
@@ -18,9 +19,10 @@ GATE sweep FAILED (1 test run(s))
 BLOCKED: fix the failing gates.
 ```
 
-On a 360-pixel phone with text at 200%, the new row runs 302 pixels off the screen. Ritual reran
-the widget test at that size and found it. During an autonomous run, that message goes back to the
-agent, which has to fix the row before the run can finish.
+Each line is one check, a gate, numbered in the order it runs (four of the thirteen are shown).
+The `sweep` gate reran the screen's widget test on a 360×640 phone with text at 200%
+(`360x640@2.0`), and there the new row is 302 pixels too wide. During an autonomous run, that
+message goes back to the agent, which has to fix the row before the run can finish.
 
 ## How it works
 
@@ -80,11 +82,11 @@ ritual task new avatar "Add an avatar to the profile screen" --agent
 ritual run avatar
 ```
 
-`--agent` asks what done looks like and writes it down as a contract. `ritual run` works in a
+With `--agent`, Claude asks you what the change must do and writes it down as a contract. `ritual run` works in a
 separate git worktree, so your checkout stays as it was.
 
 If you already work with an agent, `ritual mcp` gives it Ritual's project search, context and
-checks over MCP. `ritual help` lists every command.
+checks over MCP: see [use Ritual with any agent](https://ritual.steach.dev/how-to/use-with-other-agents/). `ritual help` lists every command.
 
 ## Works with
 

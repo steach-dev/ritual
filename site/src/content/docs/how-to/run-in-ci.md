@@ -1,5 +1,6 @@
 ---
 title: How to run the gates in CI
+description: "Run ritual verify on every pull request with GitHub Actions."
 sidebar:
   label: Run the gates in CI
   order: 6

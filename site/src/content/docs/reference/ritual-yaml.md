@@ -1,5 +1,6 @@
 ---
 title: "ritual.yaml"
+description: "Every key of ritual.yaml, its default and its meaning."
 sidebar:
   order: 2
 ---
@@ -44,7 +45,7 @@ runner:
 | `version` | required | `1`. |
 | `codegen.command` | by project | Replaces the code generation command: `dart_frog build`, `serverpod generate` or `build_runner build`. Split on spaces; no shell. |
 | `generated_globs` | `*.g.dart`, `*.freezed.dart`, `*.gr.dart`, `*.mocks.dart` | Files that are generated and must not be edited by hand. |
-| `frameworks.<category>` | detected | Which framework to use when a project has several. |
+| `frameworks.<category>` | detected | Which framework to use when a project has several; see [frameworks](#frameworks). |
 | `layers[]` | none | `name`, `paths` (globs, at least one), `may_import` (layer names). |
 | `ui.theme_files` | none | Files allowed to hold literal colors and text styles. |
 | `ui.design_system` | none | `package`, `components` (globs), `tokens` (globs). |
@@ -55,3 +56,17 @@ runner:
 | `budgets.run_usd` | `5` | Spend limit for one run. |
 | `runner.kind` | `claude_code` | The only runner. |
 | `runner.model` | Claude Code's default | Model passed to the runner. |
+
+## Frameworks
+
+Each category takes one of its framework names, for example `frameworks: {state: riverpod}`.
+
+| Category | Names |
+|---|---|
+| `state` | `riverpod`, `bloc`, `provider`, `getx`, `mobx`, `signals`, `redux`, `stacked` |
+| `routing` | `go_router`, `auto_route`, `beamer` |
+| `models` | `freezed`, `json_serializable`, `built_value`, `dart_mappable` |
+| `di` | `get_it`, `injectable` |
+| `server` | `serverpod`, `dart_frog`, `shelf` |
+| `web` | `jaspr` |
+| `design` | `mix`, `forui`, `shad`, `shadcn_flutter`, `moon_design`, `fluent_ui`, `macos_ui` |

@@ -31,7 +31,8 @@ Markdown with YAML front matter. Project skills live in `.ritual/skills/`.
 | `prevents` | yes | The failure the skill exists to prevent. |
 | `max_tokens` | yes | A body estimated over this is rejected. |
 | `applies_when.dependency` | no | Load only when the project resolves this package. |
-| `applies_when.version` | no | Version range of that package. |
+| `applies_when.version` | no | A pub version constraint on that package, such as `^3.0.0` or `">=14.0.0"`. |
 | `applies_when.flutter` | no | `true` for Flutter projects only. |
 
-A project skill that does not parse is skipped without a message.
+A project skill that does not parse is not loaded. `ritual doctor` lists it as a problem, and
+`ritual run` prints `Skill not loaded:` with the reason when it starts.

@@ -8,8 +8,8 @@ sidebar:
 
 import Diagram from '../../../components/Diagram.astro';
 
-`ritual run` is a fixed sequence that code walks through. Agents do the work inside a step; they do
-not choose the next one.
+`ritual run` is a fixed sequence of steps. Ritual moves from one step to the next; agents do the
+work inside a step and never choose what comes after it.
 
 <Diagram name="runLoop" />
 
@@ -17,7 +17,7 @@ not choose the next one.
 
 | Step | What happens | May edit files |
 |---|---|---|
-| Plan | An agent lists files, reused symbols and tests. Code rejects a plan that leaves the scope, names a symbol that does not exist, or skips a test for a criterion. | no |
+| Plan | An agent lists files, reused symbols and tests. Ritual rejects a plan that leaves the scope, names a symbol that does not exist, or skips a test for a criterion. | no |
 | Implement | An agent carries out the plan. | yes |
 | Gates | Ritual runs the [gates](/reference/gates/). | the format and fix gates only |
 | Repair | An agent gets the failing output and the diff, and fixes those failures. | yes |
@@ -29,7 +29,7 @@ sub-agents.
 
 ## Why it stops
 
-Retrying without progress only spends money, so code ends the run as blocked when:
+Retrying without progress only spends money, so Ritual stops the run and marks it blocked when:
 
 - the same failures come back;
 - failures grow for two rounds in a row;

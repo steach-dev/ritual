@@ -1,6 +1,6 @@
 {
   "name": "ritual",
-  "description": "Deterministic checks for AI agents on Dart and Flutter projects.",
+  "description": "Checks your coding agent's Dart and Flutter changes with your own analyzer, tests and app.",
   "owner": { "name": "Ayotomide Babalola" },
   "plugins": [
     {

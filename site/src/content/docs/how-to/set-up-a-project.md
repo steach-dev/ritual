@@ -1,11 +1,12 @@
 ---
 title: "How to set up an existing project"
+description: "Check the toolchain, write ritual.yaml and run the gates once."
 sidebar:
   label: Set up a project
   order: 1
 ---
 
-You need the project in a git repository with its packages resolved.
+You need the project in a git repository, with `dart pub get` (or `flutter pub get`) run in it.
 
 1. Check that Ritual can read the project:
 

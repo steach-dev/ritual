@@ -1,5 +1,6 @@
 ---
 title: How to add your own skills
+description: "Write a skill file that gives agents your team's judgement."
 sidebar:
   label: Add your own skills
   order: 9
@@ -25,9 +26,16 @@ Use a skill for team judgement that no gate can check.
 2. Leave out `applies_when` to load it always. To replace a skill that ships with Ritual, give
    yours the same `name`.
 
-3. Commit the file.
+3. Check it:
 
-A skill that does not parse is skipped without a message. Check that every key above is present
-and that the body fits `max_tokens`, about four characters per token.
+   ```bash
+   ritual doctor
+   ```
+
+   A skill that does not parse is listed under `toolchain.problems`, with the key that is wrong.
+   It is not loaded, and `ritual run` warns about it when it starts. The body must fit
+   `max_tokens`, at about four characters per token.
+
+4. Commit the file.
 
 See the [skills reference](/reference/skills/) for each key.

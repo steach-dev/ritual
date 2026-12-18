@@ -120,3 +120,13 @@ feat-001: pubspec.yaml, analysis_options.yaml, bin/ritual.dart, lib/src/cli.dart
 - Later the same day: site rebuilt around a landing page, quickstart, free tutorial, concepts, per-gate reference and help (feat-031, modelled on Codex/Claude Code/Aider/Ruff docs). Tutorial outputs come from a real run.
 - Found while writing docs: a project skill in .ritual/skills that fails to parse is skipped silently (lib/src/run/orchestrator.dart `_skills` drops the errors).
 - Agent tutorial added from a paid run the user approved (cap $2, spent $0.40, sonnet).
+
+## 2026-12-18: docs review for humans and agents (branch docs/38-site-upgrade)
+- G7 counts only tests in files the change touched (`TestReport.touched`/`evidence`), so an earlier task's `A1:` test cannot prove a new task's A1. The user chose this over unique ids. ARCHITECTURE §G7 updated.
+- Project skills that fail to parse are now reported: a `toolchain.problems` entry in `ritual doctor`, and `Skill not loaded:` on stderr when `ritual run` starts. Closes the silent-skip note above.
+- `init`, `doctor` and `index` take `--project <dir>` like the other commands; the positional folder still works.
+- Site: `.md` output fixed (tabs, blank lines, fence options, asides kept as quotes), `llms.txt` grouped by section with a "For AI agents" block, every page has a description, `<link rel="alternate" type="text/markdown">` on every page, `robots.txt`. Root `llms.txt` now points at the site.
+- New how-to: use Ritual with any agent (AGENTS.md snippet; MCP config for Gemini CLI, Codex, Cursor, VS Code). Those client configs follow each tool's docs and were not run.
+- Rewritten for first-time readers: each example output now has a guide to reading it (home page, README, quickstart, tutorials, gates reference); the gates diagram is grouped by the question each gate answers; glossary gained affected tests, golden test, scope, surface, UI target.
+- Not done: `--json` output for verify/run; one whole real bundle in the hand-off tutorial (needs a paid run); "+4 tests" in that tutorial is unconfirmed.
+- Note: `ritual init` does not write an AGENTS.md section (feat-008 note above is stale); it only reads AGENTS.md/CLAUDE.md into the context pack.

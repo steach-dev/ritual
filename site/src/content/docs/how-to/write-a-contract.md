@@ -1,5 +1,6 @@
 ---
 title: "How to write a contract"
+description: "Draft, edit, check and run a task contract."
 sidebar:
   label: Write a contract
   order: 2

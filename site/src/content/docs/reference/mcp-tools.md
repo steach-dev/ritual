@@ -1,5 +1,6 @@
 ---
 title: "MCP tools"
+description: "The tools ritual mcp serves, their arguments and what they return."
 sidebar:
   order: 6
 ---
@@ -17,3 +18,8 @@ Served by `ritual mcp` over stdio. The index is refreshed on every call.
 | `ritual_verify` | `base?`, `task_id?` | The gate table and what to fix. |
 
 A missing or wrong argument, or a project that cannot be opened, returns a tool error.
+
+`ritual_verify` is the only tool with side effects. It runs the same gates as
+[`ritual verify`](/reference/commands/#ritual-verify): it may reformat changed files, and it runs
+the project's tests and, with `task_id`, the contract's shell commands. The other tools only
+read. All tools return text.

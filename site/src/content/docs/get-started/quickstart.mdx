@@ -10,8 +10,8 @@ import { Aside, LinkCard } from '@astrojs/starlight/components';
 Run Ritual's checks on a project you already have. Nothing here calls a model or costs money.
 
 You need git, [Dart 3.14 or later](/get-started/install/#requirements), and a
-[supported project](/reference/supported-projects/) that is in a git repository with its packages
-resolved.
+[supported project](/reference/supported-projects/) in a git repository. Run `dart pub get` (or
+`flutter pub get`) in it first.
 
 ## 1. Install Ritual
 
@@ -29,12 +29,12 @@ cd your_project
 ritual init
 ```
 
-`init` detects the project, asks a few yes/no questions and writes
-[`ritual.yaml`](/reference/ritual-yaml/).
+`init` works out what kind of project it is, asks a few yes/no questions and writes
+[`ritual.yaml`](/reference/ritual-yaml/), Ritual's settings for this project. Commit it.
 
 ## 3. Check a change
 
-Change some code, then run:
+Change some code without committing it, then run:
 
 ```bash
 ritual verify
@@ -48,11 +48,16 @@ G6  tests    pass
 Ready for review.
 ```
 
-The exit code is `0` when no blocking [gate](/reference/gates/) failed and `1` when one did.
+Each line is one [gate](/reference/gates/): a check, such as running your tests, numbered in the
+order it runs. The output above is shortened; yours lists all thirteen, and says why any were
+skipped. `Ready for review.` means every gate that can stop a change passed. The command then exits
+`0`; it exits `1` when a gate failed.
+
+`verify` formats the files you changed and applies `dart fix` to them, so it may rewrite them.
 
 <Aside type="note">
-  Without `--task`, `verify` has no contract, so the scope, criteria, sweep and probe checks have
-  nothing to check and are skipped.
+  Several gates check a change against a task's contract, a list of what the change must do.
+  You have none yet, so they are skipped. The [tutorial](/tutorial/verify-a-change/) writes one.
 </Aside>
 
 ## Next

@@ -19,7 +19,7 @@ If the live gate took a screenshot, it is copied here too.
 
 ## `bundle.md`
 
-An example, from Ritual's test suite:
+An example, shortened from Ritual's test suite:
 
 ```markdown
 # shout: GREEN
@@ -39,6 +39,7 @@ An example, from Ritual's test suite:
 |---|---|---|
 | G0 guard | pass | 1.5 s |
 | G6 tests | pass | 1.5 s |
+| G9 probes | pass | 1.5 s |
 | G10 reuse | warn | 1.5 s |
 
 ## Repair rounds
@@ -51,6 +52,8 @@ An example, from Ritual's test suite:
 |---|---|---|---|---|
 | plan | completed | 1200 / 300 | 4 | 0.10 |
 | implement | completed | 1200 / 300 | 4 | 0.40 |
+| repair | completed | 1200 / 300 | 4 | 0.20 |
+| review | completed | 1200 / 300 | 4 | 0.10 |
 
 Total $0.80 · wall clock 3m 07s
 ```

@@ -1,31 +1,192 @@
 ---
 title: "Gates"
+description: "Every gate from G0 to G12: what it checks, what fails it, when it skips, and how to fix it."
 sidebar:
   order: 4
 ---
 
 import Diagram from '../../../components/Diagram.astro';
 
-Gates run in this order. When a blocking gate fails, the later ones are skipped. Each ends as
-`pass`, `fail`, `warn` or `skip`.
+A gate is one check on a change, such as "the tests pass". Ritual runs thirteen of them, numbered
+G0 to G12 in the order they run. Each ends as `pass`, `fail`, `warn` or `skip`.
+
+Most gates block: if one fails, the later gates are skipped and Ritual does not accept the change. Four only
+warn: they report something for you to look at, and never stop a change.
 
 <Diagram name="gates" />
 
-| Gate | Name | Blocks | Fails or warns when | Skips when |
-|---|---|---|---|---|
-| G0 | `guard` | yes | A generated file changed without its source; a file is outside the contract's scope; a dependency or `pubspec.lock` changed although the contract denies it. | |
-| G1 | `codegen` | yes | Code generation fails; a Serverpod table model changed without a new migration. | No code generation, or no change touches it. |
-| G2 | `format` | no | Warns after formatting changed files with `dart format`. | No changed Dart files. |
-| G3 | `fix` | no | Warns after applying `dart fix` to changed files. | No changed Dart files. |
-| G4 | `analyze` | yes | The change adds analyzer errors or warnings, or uses deprecated API on new lines. | |
-| G5 | `layers` | yes | A changed file imports a layer it may not. | No layers configured. |
-| G6 | `tests` | yes | A test fails. A test that passes on rerun is flaky, and one that fails the same way on the base commit was already broken: both only warn. | No `test/` folder. |
-| G7 | `contract` | yes | A test-verified criterion has no test, or its test failed. | No such criteria, or tests did not run. |
-| G8 | `sweep` | yes | A widget test overflows or breaks a tap-target, label or contrast guideline on a sweep surface. | Not Flutter, no `ui_targets`, or no test covers them. |
-| G9 | `probes` | yes | A command or HTTP probe does not match; the server log shows an uncaught error. | No probes. |
-| G10 | `reuse` | no | Warns when a new public declaration looks like an existing one. | |
-| G11 | `style` | no | Warns on literal colors or font sizes, or widgets the design system wraps. | Not Flutter. |
-| G12 | `live` | yes | The running app reports a runtime error. | Not Flutter, no `ui_targets`, no `macos/` folder, or the host is not macOS. |
+| Gate | Name | Asks | Blocks |
+|---|---|---|---|
+| G0 | `guard` | Did the change stay inside what the task allows? | yes |
+| G1 | `codegen` | Is generated code up to date? | yes |
+| G2 | `format` | Is the code formatted? | no |
+| G3 | `fix` | Are there automatic fixes? | no |
+| G4 | `analyze` | Does the analyzer find anything new? | yes |
+| G5 | `layers` | Do imports respect your architecture? | yes |
+| G6 | `tests` | Do the tests pass? | yes |
+| G7 | `contract` | Does every criterion have a passing test? | yes |
+| G8 | `sweep` | Does the screen work on small phones and with large text? | yes |
+| G9 | `probes` | Does the program do what the contract says when you run it? | yes |
+| G10 | `reuse` | Does new code copy something you already have? | no |
+| G11 | `style` | Does UI code bypass your design system? | no |
+| G12 | `live` | Does the app start without errors? | yes |
+
+The sections below show what a failure looks like and how to read it. At the end,
+[a table](#what-fails-or-skips-each-gate) lists exactly what fails or skips each gate, and the
+[limits](#limits) follow it.
+
+## G0 guard
+
+Checks the change before anything else runs: no hand-edited generated files, no files outside the
+task's scope, no new dependencies the contract forbids. Scope and dependency checks need `--task`.
+
+```text ins=/\bpass(ed)?\b/ del=/\b(fail|FAILED|BLOCKED)\b/
+GATE guard FAILED (1)
+- NOTES.md: outside the task scope (lib/**, test/**, example/**)
+```
+
+The change edited `NOTES.md`, but the contract lets this task change only `lib/`, `test/` and
+`example/`.
+
+**Fix:** revert the file, or add its folder to `scope.allow` if the task needs it.
+
+## G1 codegen
+
+Runs your code generator (`build_runner build`, `dart_frog build`, `serverpod generate`, or your
+`codegen.command`) when the change touches code it generates from.
+
+**Fix:** read the generator's error in the output.
+
+## G2 format and G3 fix
+
+Run `dart format` and `dart fix` on the changed files and report which files they rewrote. They
+never block. Look at the rewritten files before you commit.
+
+## G4 analyze
+
+Runs the analyzer and compares the result with the base commit, so only findings the change adds
+count. A deprecated API on a new line counts at any severity.
+
+```text ins=/\bpass(ed)?\b/ del=/\b(fail|FAILED|BLOCKED)\b/
+GATE analyze FAILED (1 diagnostics, 1 files)
+lib/src/slugify.dart:6:7 warning unused_local_variable The value of the local variable 'x' isn't used.
+     5 | int unused() {
+>    6 |   int x = 1;
+```
+
+The first line after the heading is the analyzer's finding: file, line and column, severity, rule
+name, message. The numbered lines below it are the code, with `>` on the line it points at.
+
+**Fix:** resolve each finding.
+
+## G5 layers
+
+```text ins=/\bpass(ed)?\b/ del=/\b(fail|FAILED|BLOCKED)\b/
+GATE layers FAILED (1)
+- domain → data: lib/domain/use.dart imports lib/data/store.dart (domain may import: nothing)
+```
+
+A file in the `domain` layer imports one in the `data` layer, and `ritual.yaml` says `domain` may
+import no other layer.
+
+**Fix:** move the code, or depend on an interface in a layer you may import. See
+[enforce layer rules](/how-to/enforce-layer-rules/).
+
+## G6 tests
+
+First runs the affected tests, for a fast answer: test files you changed, and the tests of the code
+files you changed. Then runs the whole suite. A failing test is run once more, to tell a flaky test
+from a real failure.
+
+```text ins=/\bpass(ed)?\b/ del=/\b(fail|FAILED|BLOCKED)\b/
+GATE tests FAILED (1 of 2 tests, affected tests)
+- test/slugify_test.dart: A1: makes a slug
+    Expected: 'hello-world'
+      Actual: 'hello-world-'
+```
+
+One of the two affected tests failed. The output gives its file and name, then what it expected
+and what it got.
+
+**Fix:** fix the code, or the test if its expectation is wrong.
+
+## G7 contract
+
+Each criterion that says `verify: unit_test` or `widget_test` needs a test named after it, such as
+`A1: makes a slug`, and that test must pass. Only tests in files the change added or edited count,
+so a test written for an earlier task cannot prove this one.
+
+```text ins=/\bpass(ed)?\b/ del=/\b(fail|FAILED|BLOCKED)\b/
+GATE contract FAILED (1 of 1 criteria)
+- A1: no test named 'A1: …' in a changed test file (slugify("Hello, World!") returns "hello-world".)
+```
+
+Criterion `A1`, quoted in brackets, has no test yet.
+
+**Fix:** add a test whose name starts with `A1:` to a test file the change touches.
+
+## G8 sweep
+
+Reruns the widget tests of the screens in the contract's `ui_targets` on each of the
+`ui.sweep.surfaces`: by default a 360×640 phone at normal and double text size, and a 1280×800
+window. It uses real fonts, so text takes its real width.
+
+```text ins=/\bpass(ed)?\b/ del=/\b(fail|FAILED|BLOCKED)\b/
+GATE sweep FAILED (1 test run(s))
+- [sweep 360x640@2.0] counter page matches golden after one tap: A RenderFlex overflowed by 302 pixels on the right.
+```
+
+`360x640@2.0` is the surface: 360×640 with text at 200%. Next comes the test's name, then
+Flutter's error: a row is 302 pixels wider than the screen.
+
+**Fix:** let the layout wrap or scroll at that size. For a tap-target, label or contrast failure,
+enlarge the target, add a semantic label or raise the contrast.
+
+## G9 probes
+
+Runs the commands and HTTP requests in the contract and compares what comes back.
+
+```text ins=/\bpass(ed)?\b/ del=/\b(fail|FAILED|BLOCKED)\b/
+GATE probes FAILED (1)
+- A1 (echo Hello, World): stdout lacks 'Hello, Ada'
+Hello, World
+```
+
+The probe for `A1` ran `echo Hello, World`. Its output, on the last line, does not contain the
+text the contract expects.
+
+**Fix:** compare the expected and actual result. For a server, read the log at the end of the
+output. See [add probes](/how-to/add-probes/).
+
+## G10 reuse and G11 style
+
+`reuse` warns when a new declaration looks like one you already have. `style` warns about colors
+and font sizes written as literals, and about widgets your design system already wraps. Neither
+blocks: read them in the output or the bundle and decide.
+
+## G12 live
+
+Builds the macOS app, launches it, and fails on runtime errors. It keeps a screenshot.
+
+**Fix:** start with the first error listed.
+
+## What fails or skips each gate
+
+| Gate | Fails or warns when | Skips when |
+|---|---|---|
+| G0 guard | A generated file changed without its source; a file is outside the contract's scope; a dependency or `pubspec.lock` changed although the contract denies it. | |
+| G1 codegen | Code generation fails; a Serverpod table model changed without a new migration. | No code generation, or no change touches it. |
+| G2 format | Warns after formatting changed files with `dart format`. | No changed Dart files. |
+| G3 fix | Warns after applying `dart fix` to changed files. | No changed Dart files. |
+| G4 analyze | The change adds analyzer errors or warnings, or uses deprecated API on new lines. | |
+| G5 layers | A changed file imports a layer it may not. | No layers configured. |
+| G6 tests | A test fails. A test that passes on rerun is flaky, and one that fails the same way on the base commit was already broken: both only warn. | No `test/` folder. |
+| G7 contract | A test-verified criterion has no test in a test file the change touched, or its test failed. | No such criteria, or tests did not run. |
+| G8 sweep | A widget test overflows or breaks a tap-target, label or contrast guideline on one of the `ui.sweep.surfaces`. | Not Flutter, no `ui_targets`, or no test covers them. |
+| G9 probes | A command or HTTP probe does not match; the server log shows an uncaught error. | No probes. |
+| G10 reuse | Warns when a new public declaration looks like an existing one. | |
+| G11 style | Warns on literal colors or font sizes, or widgets the design system wraps. | Not Flutter. |
+| G12 live | The running app reports a runtime error. | Not Flutter, no `ui_targets`, no `macos/` folder, or the host is not macOS. |
 
 ## Limits
 
@@ -37,97 +198,3 @@ Gates run in this order. When a blocking gate fails, the later ones are skipped.
   may not trigger it.
 - G9 serves Jaspr in server mode only.
 - Command probes have no timeout.
-
-## G0 guard
-
-Checks the shape of the change before anything runs: generated files, task scope and
-dependencies. Scope and dependency checks need `--task`.
-
-```text ins=/\bpass(ed)?\b/ del=/\b(fail|FAILED|BLOCKED)\b/
-GATE guard FAILED (1)
-- NOTES.md: outside the task scope (lib/**, test/**, example/**)
-```
-
-**Fix:** revert the file, or widen `scope.allow`.
-
-## G1 codegen
-
-Runs `dart_frog build`, `serverpod generate`, `build_runner build` or your `codegen.command` when
-the change touches generated code.
-
-**Fix:** read the builder's error block in the output.
-
-## G2 format and G3 fix
-
-Apply `dart format` and `dart fix` to changed files, then report what they rewrote. They never
-block. Review the rewritten files before committing.
-
-## G4 analyze
-
-Compares analyzer results with the base commit, so only what the change adds counts. A deprecated
-API on a new line counts at any severity.
-
-**Fix:** resolve the listed findings.
-
-## G5 layers
-
-```text ins=/\bpass(ed)?\b/ del=/\b(fail|FAILED|BLOCKED)\b/
-GATE layers FAILED (1)
-- domain → data: lib/domain/use.dart imports lib/data/store.dart (domain may import: nothing)
-```
-
-**Fix:** move the code or depend on an allowed layer. See
-[enforce layer rules](/how-to/enforce-layer-rules/).
-
-## G6 tests
-
-Runs the tests affected by the change, then the full suite. Failing tests are rerun by name.
-
-```text ins=/\bpass(ed)?\b/ del=/\b(fail|FAILED|BLOCKED)\b/
-GATE tests FAILED (1 of 2 tests, affected tests)
-- test/slugify_test.dart: A1: makes a slug
-    Expected: 'hello-world'
-      Actual: 'hello-world-'
-```
-
-**Fix:** fix the code, or the test if the expectation is wrong.
-
-## G7 contract
-
-```text ins=/\bpass(ed)?\b/ del=/\b(fail|FAILED|BLOCKED)\b/
-GATE contract FAILED (1 of 1 criteria)
-- A1: no test named 'A1: …' (slugify("Hello, World!") returns "hello-world".)
-```
-
-**Fix:** add a test whose name starts with the criterion id and a colon.
-
-## G8 sweep
-
-Reruns the widget tests for `ui_targets` on every surface in `ui.sweep.surfaces`, with real fonts.
-
-```text ins=/\bpass(ed)?\b/ del=/\b(fail|FAILED|BLOCKED)\b/
-GATE sweep FAILED (1 test run(s))
-- [sweep 360x640@2.0] counter page matches golden after one tap: A RenderFlex overflowed by 302 pixels on the right.
-```
-
-**Fix:** make the layout wrap or scroll at that size; for accessibility failures, enlarge the tap
-target, add a label or raise contrast.
-
-## G9 probes
-
-Runs the contract's commands and HTTP requests.
-
-**Fix:** compare the expected and actual result in
-the output; for servers, read the log tail. See [add probes](/how-to/add-probes/).
-
-## G10 reuse and G11 style
-
-Warn about declarations that resemble existing ones, literal colors and font sizes, and widgets
-your design system wraps. Read them in the output or the bundle and decide.
-
-## G12 live
-
-Builds and launches a macOS app and fails on runtime errors, keeping a screenshot.
-
-**Fix:** start
-with the first error line listed.

@@ -20,11 +20,16 @@ Any command exits `64` when it is used wrongly.
 
 ### ritual init
 
-Detects the project, asks questions, writes `ritual.yaml`. Every question has a default, taken on an empty answer. It does not overwrite a different `ritual.yaml` without asking.
+Every question has a default, taken on an empty answer. It does not overwrite a different
+`ritual.yaml` without asking.
 
 ```plaintext
-ritual init [project-dir]
+ritual init [--project <dir>]
 ```
+
+| Option | Default | Meaning |
+|---|---|---|
+| `--project <dir>` | `.` | Project directory. The folder may also be given on its own, as in `ritual init ../app`. |
 
 | Exit code | When |
 |---|---|
@@ -38,16 +43,20 @@ ritual init
 
 ### ritual doctor
 
-Prints the detected project profile, toolchain and tools as JSON.
+It also lists project skills that do not parse.
 
 ```plaintext
-ritual doctor [project-dir]
+ritual doctor [--project <dir>]
 ```
+
+| Option | Default | Meaning |
+|---|---|---|
+| `--project <dir>` | `.` | Project directory. The folder may also be given on its own, as in `ritual doctor ../app`. |
 
 | Exit code | When |
 |---|---|
 | `0` | The toolchain satisfies the project. |
-| `1` | Something under `toolchain.problems` would stop Ritual. |
+| `1` | Something is listed under `toolchain.problems`. |
 | `66` | The folder could not be read. |
 
 ```bash
@@ -56,7 +65,7 @@ ritual doctor
 
 ### ritual help
 
-Lists commands, or the usage of one.
+With a command name, prints that command's usage.
 
 ```bash
 ritual help task new
@@ -72,7 +81,8 @@ ritual help task new
 
 ### ritual task new
 
-Writes a draft [contract](/reference/contract/). Ids use lowercase letters, digits and hyphens.
+Ids use lowercase letters, digits and hyphens. With `--agent`, Claude Code runs in your terminal
+and is billed to your account; no Ritual budget applies.
 
 ```plaintext
 ritual task new <id> "<goal>" [--kind fix] [--agent]
@@ -98,8 +108,6 @@ ritual task new avatar "Add an avatar to the profile screen" --agent
 
 ### ritual task check
 
-Validates a contract against the project.
-
 ```plaintext
 ritual task check <id>
 ```
@@ -121,7 +129,7 @@ ritual task check avatar
 
 ### ritual task revise
 
-Adds a note to a contract, then checks it.
+Adds the note under `notes`.
 
 ```plaintext
 ritual task revise <id> "<feedback>"
@@ -151,7 +159,9 @@ ritual task revise avatar "Use the existing AppAvatar widget"
 
 ### ritual verify
 
-Runs the [gates](/reference/gates/) on the current changes.
+It formats and applies `dart fix` to changed files, so it may rewrite them. It also runs your
+tests and, with `--task`, the contract's probe commands. See
+[what Ritual runs](/reference/what-ritual-runs/).
 
 ```plaintext
 ritual verify [--base <ref>] [--task <id>]
@@ -177,7 +187,7 @@ ritual verify --base main
 
 ### ritual run
 
-Carries out a task until the gates pass or a limit stops it. Needs Claude Code and costs money. Limits are set under `budgets` in [`ritual.yaml`](/reference/ritual-yaml/).
+Needs Claude Code and costs money. Limits are set under `budgets` in [`ritual.yaml`](/reference/ritual-yaml/).
 
 ```plaintext
 ritual run <task> [--base <ref>] [--resume]
@@ -213,7 +223,7 @@ ritual run avatar
 
 ### ritual mcp
 
-Serves the [MCP tools](/reference/mcp-tools/) over stdio until the client disconnects. Your MCP client starts it; see [Use with Claude Code](/how-to/use-with-claude-code/).
+Your MCP client starts it; see [Use with Claude Code](/how-to/use-with-claude-code/).
 
 ```plaintext
 ritual mcp [--project <dir>]
@@ -233,11 +243,13 @@ ritual mcp
 
 ### ritual index
 
-Builds or updates `.ritual/index.json`.
-
 ```plaintext
-ritual index [project-dir]
+ritual index [--project <dir>]
 ```
+
+| Option | Default | Meaning |
+|---|---|---|
+| `--project <dir>` | `.` | Project directory. The folder may also be given on its own, as in `ritual index ../app`. |
 
 | Exit code | When |
 |---|---|
@@ -254,8 +266,6 @@ Indexed 5 files (0 parsed), 5 symbols → .ritual/index.json
 ```
 
 ### ritual find
-
-Searches project symbols by name.
 
 ```plaintext
 ritual find <query> [--kind <kind>] [--similar]
@@ -283,8 +293,6 @@ function       lib/src/greeter_base.dart:9  String slugify(String title)
 ```
 
 ### ritual context
-
-Prints the context an agent stage gets for a goal.
 
 ```plaintext
 ritual context "<goal>" [--budget <tokens>]
@@ -314,7 +322,7 @@ ritual context "Add dark mode" --budget 6000
 
 ### ritual hook session-start
 
-Records the commit a Claude Code session starts from. The [Claude Code plugin](/how-to/use-with-claude-code/) runs it with the hook event on stdin. In a project without `ritual.yaml` it does nothing.
+The [Claude Code plugin](/how-to/use-with-claude-code/) runs it with the hook event on stdin. In a project without `ritual.yaml` it does nothing.
 
 ```plaintext
 ritual hook session-start
@@ -326,7 +334,7 @@ ritual hook session-start
 
 ### ritual hook stop
 
-Verifies the session’s changes when Claude finishes a turn. Run by the plugin with the hook event on stdin. It acts only when Dart files or `pubspec.yaml` changed.
+Run by the plugin with the hook event on stdin. It acts only when Dart files or `pubspec.yaml` changed.
 
 ```plaintext
 ritual hook stop

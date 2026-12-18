@@ -9,7 +9,7 @@ sidebar:
 import { Aside, LinkCard, Steps } from '@astrojs/starlight/components';
 
 In this tutorial an agent adds a length limit to the `slugify` function from
-[the first tutorial](/tutorial/verify-a-change/). We write what done means, start the run,
+[the first tutorial](/tutorial/verify-a-change/). We write down what the change must do, start the run,
 and judge the result from its evidence.
 
 You need that `greeter` package, and [Claude Code](https://claude.com/claude-code) installed and
@@ -24,7 +24,7 @@ signed in.
 
 <Steps>
 
-1. In `ritual.yaml`, set the spend limit and the model:
+1. In `ritual.yaml`, set the limits and the model:
 
    ```yaml
    budgets:
@@ -36,6 +36,10 @@ signed in.
      model: "sonnet"
    ```
 
+   When a check fails, the agent gets the failure and tries again. Each try is a repair round.
+   The run stops after 4 rounds, 45 minutes or 2 USD, whichever comes first. `model` picks the
+   Claude model the agent uses.
+
 2. Commit everything. A run starts from the last commit, so uncommitted work is not in it:
 
    ```bash
@@ -45,7 +49,7 @@ signed in.
 
 </Steps>
 
-## Say what done means
+## Write down what the change must do
 
 <Steps>
 
@@ -63,7 +67,7 @@ signed in.
    goal: slugify takes an optional maxLength and never cuts a word in half
    acceptance:
      - id: A1
-       text: slugify("The quick brown fox", maxLength 12) returns "the-quick".
+       text: slugify("The quick brown fox", maxLength: 12) returns "the-quick".
        verify: unit_test
      - id: A2
        text: When the first word alone is longer than maxLength, that word is cut to maxLength.
@@ -88,8 +92,9 @@ signed in.
 
 </Steps>
 
-Notice A2. Without it, nothing says what happens to a single long word, and the agent would have to
-guess.
+This contract has three criteria, all proven by unit tests, and lets the change touch only `lib/`
+and `test/`. Notice A2. Without it, nothing says what happens to a single long word, and the agent
+would have to guess.
 
 ## Run it
 
@@ -111,7 +116,10 @@ guess.
 
 </Steps>
 
-Your checkout did not change. The work is on the `ritual/slug-limit` branch.
+`green` means every check passed and the change is committed. Ritual did the work in a separate
+checkout of your repository (a git worktree, at `.ritual/wt`) on a new branch,
+`ritual/slug-limit`. Your own files did not change. The bundle is the evidence for you to read
+next, and `cost` is what the run spent.
 
 If your run says `blocked` instead, the second line gives the reason. See
 [troubleshooting](/help/troubleshooting/#the-run-is-blocked).
@@ -132,8 +140,10 @@ If your run says `blocked` instead, the second line gives the reason. See
    | A3: ... | unit_test | `A3: without maxLength the result is unchanged` | pass |
    ```
 
-2. Read Warnings and Review. In our run the format gate had rewritten one test file, and
-   the reviewer left this note:
+   Each criterion names the test that proves it, and whether it passed.
+
+2. Read the Warnings and Review sections. In ours, Warnings said Ritual had reformatted one test
+   file. Review holds what the reviewing agent noticed; this note does not block the change:
 
    ```text
    note test/slugify_test.dart:18 The plan's risks named two guards: maxLength <= 0 and input

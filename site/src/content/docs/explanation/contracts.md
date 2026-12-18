@@ -1,13 +1,15 @@
 ---
 title: About contracts
-description: Why Ritual asks you to write down what done means.
+description: Why you write down what the change must do, and how each point is checked.
 sidebar:
   label: Contracts
   order: 2
 ---
 
-A contract is a short YAML file: acceptance criteria, the folders the task may change, and how each
-criterion is proven. It is the only thing the agent and the gates have to agree on.
+Ask an agent to "add an avatar to the profile screen" and it decides for itself when the avatar
+works, then tells you so. A contract takes that decision away from it. It is a short YAML file: the
+results the change must produce (its criteria), the folders it may touch, and how each criterion is
+checked. The agent works from it, and Ritual checks the change against it.
 
 ## Why criteria need proof
 
@@ -15,7 +17,9 @@ A criterion such as "the avatar works" cannot fail, so it cannot pass either. Ea
 how it is checked: a test, a probe that runs the program, an HTTP request, or review.
 
 Tests are matched by name. A test called `A1: opens the picker` is the evidence for `A1`. This is
-crude on purpose: it is easy to read in a diff, and it works with any test style.
+crude on purpose: it is easy to read in a diff, and it works with any test style. Only tests in
+files the change touched count, because every task has an `A1`, and a test left by an earlier
+task must not prove the next one.
 
 ## Why review is limited
 

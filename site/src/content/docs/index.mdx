@@ -1,10 +1,10 @@
 ---
 title: Ritual
-description: Run coding agents on Dart and Flutter behind deterministic checks.
+description: "When your coding agent says a Dart or Flutter change is finished, Ritual checks it with your own analyzer and tests."
 template: splash
 hero:
-  title: Done means the checks pass
-  tagline: Ritual runs a coding agent on your Dart or Flutter project and refuses to call the task done until your own toolchain agrees.
+  title: Don't take the agent's word for it
+  tagline: When your agent says it's finished, Ritual checks. It runs your analyzer and tests, tries your screens at other sizes, and gives anything that fails back to the agent. You review the evidence.
   actions:
     - text: Quickstart
       link: /get-started/quickstart/
@@ -18,8 +18,8 @@ import { Card, CardGrid, LinkCard } from '@astrojs/starlight/components';
 
 ## What a check looks like
 
-The code analyzes clean and the tests pass. On a 360-pixel phone with text at 200%, the new row
-still runs off the screen:
+Someone added a row to the counter screen of a Flutter app. The code analyzes clean and the tests
+pass, so an agent would report the change as finished. Ritual does not accept it:
 
 ```text ins=/\bpass(ed)?\b/ del=/\b(fail|FAILED|BLOCKED)\b/
 $ ritual verify --task counter
@@ -34,15 +34,27 @@ GATE sweep FAILED (1 test run(s))
 BLOCKED: fix the failing gates.
 ```
 
+How to read it:
+
+- Each line is one **gate**, a check such as running your tests. Gates are numbered in the order
+  they run; this output is cut to four of the thirteen.
+- `sweep` reran the screen's widget test on other screen sizes. `360x640@2.0` is a 360×640
+  phone with text at 200%. At that size the new row is 302 pixels too wide.
+- `counter page matches golden after one tap` is the name of the test that caught it.
+- `BLOCKED` means a gate that must pass did not, so Ritual does not accept the change.
+
+`--task counter` also checks the change against the task's contract: a list of what the change
+must do, written before the work started.
+
 ## What you can do
 
 <CardGrid>
   <Card title="Check any change" icon="approve-check">
-    `ritual verify` runs the gates on your working tree. No agent and no API cost.
+    `ritual verify` runs the gates on the changes you have not committed. No agent and no API cost.
   </Card>
   <Card title="Hand off a task" icon="rocket">
-    Agree what done means, then `ritual run` works in its own branch until the gates pass or a
-    limit stops it.
+    List what the change must do, then `ritual run` works in its own branch until the gates pass or
+    a limit stops it.
   </Card>
   <Card title="Keep your own agent" icon="puzzle">
     `ritual mcp` gives it project search, context and the checks over MCP.
@@ -57,7 +69,7 @@ BLOCKED: fix the failing gates.
 <CardGrid>
   <LinkCard title="Quickstart" href="/get-started/quickstart/" description="Check your own project in a few commands." />
   <LinkCard title="Tutorial" href="/tutorial/verify-a-change/" description="Watch the gates catch a real bug, then fix it." />
-  <LinkCard title="Contracts" href="/explanation/contracts/" description="How you say what done means." />
+  <LinkCard title="Contracts" href="/explanation/contracts/" description="Why you write down what the change must do, and how each point is checked." />
   <LinkCard title="Gates" href="/reference/gates/" description="Every check, what fails it and how to fix it." />
   <LinkCard title="Troubleshooting" href="/help/troubleshooting/" description="Find your error message." />
   <LinkCard title="What Ritual runs" href="/reference/what-ritual-runs/" description="Read this before you run it on code you did not write." />

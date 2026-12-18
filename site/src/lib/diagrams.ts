@@ -1,7 +1,7 @@
 // Every diagram in the docs. `text` is what readers of the Markdown copy and screen readers get.
 
-/** you: a person decides. model: an agent. code: Ritual. */
-export type Kind = 'you' | 'model' | 'code';
+/** you: a person decides. model: an agent. code: Ritual's own program. warn: a gate that only warns. */
+export type Kind = 'you' | 'model' | 'code' | 'warn';
 export type Node = { title: string; detail?: string; kind: Kind; x: number; y: number; w?: number; h?: number };
 export type Edge = { d: string; dashed?: boolean };
 export type Note = { text: string; x: number; y: number; heading?: boolean };
@@ -16,16 +16,16 @@ export type Diagram = {
 
 const lifecycle: Diagram = {
   height: 400,
-  text: 'You agree the contract, agents run it, code gates the change and writes the bundle, and you review it. A failed gate sends the change back to the agents.',
+  text: 'You agree the contract. Agents make the change. Ritual checks it with the gates and writes the bundle, and you review it. A failed gate sends the change back to the agents.',
   dividers: 'M180 0V400M360 0V400',
   notes: [
     { text: 'You decide', x: 90, y: 16, heading: true },
-    { text: 'Model decides', x: 270, y: 16, heading: true },
-    { text: 'Code decides', x: 450, y: 16, heading: true },
+    { text: 'An agent decides', x: 270, y: 16, heading: true },
+    { text: 'Ritual decides', x: 450, y: 16, heading: true },
     { text: 'fail: repair', x: 315, y: 232 },
   ],
   nodes: [
-    { title: 'Contract', detail: 'what done means', kind: 'you', x: 90, y: 36 },
+    { title: 'Contract', detail: 'what it must do', kind: 'you', x: 90, y: 36 },
     { title: 'Agents run', detail: 'plan, write, review', kind: 'model', x: 270, y: 112 },
     { title: 'Gates', detail: 'pass, fail or stop', kind: 'code', x: 450, y: 188 },
     { title: 'Bundle', detail: 'the evidence', kind: 'code', x: 450, y: 264 },
@@ -67,29 +67,34 @@ const runLoop: Diagram = {
   ],
 };
 
-// Four to a row, in running order. Gates that only warn are drawn like agent steps: dashed.
-const names = ['guard', 'codegen', 'format', 'fix', 'analyze', 'layers', 'tests', 'contract', 'sweep', 'probes', 'reuse', 'style', 'live'];
-const warnOnly = ['format', 'fix', 'reuse', 'style'];
-const column = [65, 202, 339, 476];
+// One row per question the gates answer. The G number gives the running order.
+const groups: [string, [string, number, boolean?][]][] = [
+  ['Does the change stay in bounds?', [['guard', 0], ['codegen', 1]]],
+  ['Tidy it (only warns)', [['format', 2, true], ['fix', 3, true]]],
+  ['Is the code healthy?', [['analyze', 4], ['layers', 5]]],
+  ['Does it work?', [['tests', 6], ['contract', 7], ['sweep', 8], ['probes', 9], ['live', 12]]],
+  ['Advice for a person (only warns)', [['reuse', 10, true], ['style', 11, true]]],
+];
+const box = { w: 100, h: 40, gap: 8, row: 76 };
 const gates: Diagram = {
-  height: 290,
-  text: `Gates run in order: ${names.map((name, index) => `G${index} ${name}`).join(', ')}. ${warnOnly.join(', ')} only warn; the others block.`,
-  nodes: names.map((title, index) => ({
-    title,
-    detail: `G${index}`,
-    kind: warnOnly.includes(title) ? 'model' : 'code',
-    x: column[index % 4],
-    y: 8 + 72 * Math.floor(index / 4),
-    w: 112,
-    h: 46,
-  })),
-  edges: names.slice(1).map((_, index) => {
-    const y = 8 + 72 * Math.floor(index / 4);
-    return index % 4 === 3
-      ? { d: `M476 ${y + 46}V${y + 59}H65V${y + 70}` }
-      : { d: `M${column[index % 4] + 56} ${y + 23}H${column[(index % 4) + 1] - 58}` };
+  height: box.row * groups.length,
+  text: `Thirteen gates, grouped by the question they answer. ${groups
+    .map(([question, row]) => `${question} ${row.map(([name, number]) => `G${number} ${name}`).join(', ')}.`)
+    .join(' ')} The gates that only warn never stop a change.`,
+  notes: groups.map(([question], index) => ({ text: question, x: 270, y: 16 + box.row * index, heading: true })),
+  nodes: groups.flatMap(([, row], index) => {
+    const left = (540 - row.length * box.w - (row.length - 1) * box.gap) / 2;
+    return row.map(([title, number, warns], position): Node => ({
+      title,
+      detail: `G${number}`,
+      kind: warns ? 'warn' : 'code',
+      x: left + box.w / 2 + position * (box.w + box.gap),
+      y: 26 + box.row * index,
+      w: box.w,
+      h: box.h,
+    }));
   }),
-  notes: [{ text: 'solid: blocks · dashed: warns only', x: 330, y: 250 }],
+  edges: [],
 };
 
 const contextPack: Diagram = {
