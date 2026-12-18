@@ -32,7 +32,7 @@ context management, skills/knowledge, validation, failure recovery, extensibilit
  Human ──► reads bundle, diffs branch ritual/<task> ──► merge | ritual task revise
 ```
 
-Process boundaries: `ritual` (Dart process) ↔ agent CLI subprocess (`claude -p …`) ↔ MCP servers
+Process boundaries: `ritual` (Dart process) ↔ agent CLI subprocess (`claude -p`, `codex exec` or `agy -p`) ↔ MCP servers
 the agent uses (`ritual mcp`, `dart mcp-server`) ↔ Dart/Flutter toolchain subprocesses.
 
 ## 3. Components
@@ -49,7 +49,8 @@ lib/src/context/           context pack builder, token estimate, budget trimming
 lib/src/contract/          contract schema + validation
 lib/src/gates/             one file per gate + digest parsers
 lib/src/orchestrator/      run state machine, budgets, fingerprints, worktree mgmt
-lib/src/runner/            AgentRunner interface + ClaudeCodeRunner
+lib/src/runner/            AgentRunner interface + Claude Code, Codex and Antigravity runners
+lib/src/agents/            per-agent setup files for `ritual init --agent`
 lib/src/bundle/            bundle.md + artifacts writer
 lib/src/mcp/               `ritual mcp` stdio server (package:dart_mcp)
 skills/                    shipped skills (markdown)
@@ -119,7 +120,7 @@ ui:
   sweep: { surfaces: [{width: 360, height: 640, text_scale: 1.0}, {width: 360, height: 640, text_scale: 2.0}, {width: 1280, height: 800, text_scale: 1.0}] }
 tests: { require_for_new_public_api: true }
 budgets: { repair_rounds: 4, run_minutes: 45, run_usd: 5.0 }   # USD, matching the runner's --max-budget-usd
-runner: { kind: claude_code, model: null }                     # null = runner default
+runner: { kind: claude_code, model: null }   # claude_code | codex | antigravity; null = runner default
 ```
 Validation reports **every** problem with its exact path (`layers[1].may_import[0]: unknown layer
 "domian"`): unknown keys (typos), wrong types, dangling `may_import`, duplicate layers, a framework
@@ -186,7 +187,7 @@ appends a note and re-checks (starting a new cycle is `ritual run`, feat-015).
 ### 3.6 Context packer
 Builds a deterministic, budgeted markdown pack per stage. Priority order (trim from the bottom):
 1. Contract (always whole).
-2. Rules: `ritual.yaml` conventions rendered as ≤ 30 lines + the project's own AGENTS.md/CLAUDE.md if present.
+2. Rules: `ritual.yaml` conventions rendered as ≤ 30 lines + the project's own AGENTS.md/CLAUDE.md/GEMINI.md if present.
 3. Skills selected by profile + contract (see §6).
 4. Full text of in-scope files most related to the goal (path match on contract nouns + index hits).
 5. Signatures (not bodies) of symbols referenced by those files, 1 hop, resolved by the analyzer.
@@ -216,6 +217,15 @@ role), `--mcp-config` + `--strict-mcp-config` (ritual + dart servers only), `--s
 (keeps the user's own hooks out of stages), `--allowedTools`/`--disallowedTools` (per stage, below),
 `--max-budget-usd` (per-stage cap from the contract budget), `--no-session-persistence`, cwd = worktree.
 It records `usage` and `total_cost_usd` per stage.
+Other runners (issue #41), chosen by `runner.kind`: `CodexRunner` runs `codex exec --json
+--ephemeral --sandbox read-only|workspace-write -c approval_policy="never"` with the role as
+`developer_instructions`, MCP servers as `-c mcp_servers.*` overrides, `--output-schema` for
+plan/review, and reads the answer from the last `agent_message` event; `AntigravityRunner` runs
+`agy -p --output-format json --mode plan|accept-edits --settings {permissions}` with
+`--json-schema`, the role leading the prompt, and MCP servers from `.agents/mcp_config.json`.
+Neither reports cost, so `run_usd` only binds Claude Code; every runner gets the run time left
+(`StageRequest.timeLimit`) and is killed when it runs out. Claude tool names live in
+`ClaudeCodeRunner`; `Stage` carries only `readOnly`.
 Built (feat-014, `lib/src/runner/`): the prompt goes in on **stdin** (packs never hit argument
 limits); tool boundaries are per `Stage` (plan/review: `Read,Glob,Grep,mcp__ritual,mcp__dart`, with
 `Edit,Write,NotebookEdit,Bash` denied; implement/repair add `Edit,Write,Bash(dart:*),Bash(flutter:*)`;
@@ -397,13 +407,16 @@ As built (feat-019):
   `ritual_context`, `ritual_conventions` and `ritual_find`, draft the contract, ask one numbered batch
   of at most five questions with a proposed answer each, check with `ritual_contract_check` until
   valid, then write it.
-- **Init.** `ritual init` offers (default yes) to install the skill into `.claude/skills/` and to
-  add `ritual mcp` to `.mcp.json`. Existing entries and an edited skill are kept; an unreadable
-  `.mcp.json` is left alone.
-- **CLI.** `ritual task new <id> "<goal>" --agent` starts `claude` in the terminal with the skill
-  appended to its system prompt and Ritual's tools pre-approved. Writing the contract still asks the
+- **Init.** `ritual init` asks which agent to set up (default `claude`; `--agent` skips the
+  question): the skill goes to `.claude/skills/` (Claude Code) or `.agents/skills/` (Codex,
+  Antigravity, Cursor), `ritual mcp` to the agent's MCP config, and, except for Claude Code (whose
+  hooks come from the plugin), `ritual hook` entries to its hooks file. Existing entries and an
+  edited skill are kept; an unreadable file is left alone. (Issue #41.)
+- **CLI.** `ritual task new <id> "<goal>" --agent` starts the `runner.kind` agent in the terminal
+  with the skill as instructions (Claude: `--append-system-prompt`; Codex: `developer_instructions`;
+  Antigravity: the first message) and Ritual's MCP tools. Writing the contract still asks the
   human. When the agent exits, the command runs `task check`: exit 0 valid, 65 invalid, 66 missing,
-  69 when `claude` can't start.
+  69 when the agent can't start.
 - **Acceptance run** (headless, on `dart_pkg`, $1.03). The agent used `ritual_context`,
   `ritual_conventions`, `ritual_find` and `ritual_contract_check`, asked five questions, and after
   "ok" its contract passed `ritual task check`.

@@ -4,6 +4,9 @@ import 'dart:io';
 import 'package:args/command_runner.dart';
 
 import 'package:ritual_cli/src/commands/project_option.dart';
+import 'package:ritual_cli/src/config/config.dart';
+import 'package:ritual_cli/src/config/config_file.dart';
+import 'package:ritual_cli/src/config/config_reader.dart';
 import 'package:ritual_cli/src/doctor/doctor.dart';
 import 'package:ritual_cli/src/doctor/external_tool.dart';
 import 'package:ritual_cli/src/toolchain/toolchain.dart';
@@ -40,7 +43,15 @@ class DoctorCommand extends Command<int> with ProjectOption {
     final root = projectRootOrArgument;
     final DoctorReport report;
     try {
-      report = await diagnose(root, _resolveToolchain(root), hasTool: _hasTool);
+      report = await diagnose(
+        root,
+        _resolveToolchain(root),
+        hasTool: _hasTool,
+        runner: switch (loadConfig(root)) {
+          ConfigLoaded(:final config) => config.runner.kind,
+          _ => RunnerKind.claudeCode,
+        },
+      );
     } on FileSystemException catch (error) {
       _err.writeln('${error.message}: ${error.path}');
       return 66; // EX_NOINPUT

@@ -188,7 +188,7 @@ void main() {
     });
 
     group('When init runs and the intake setup is declined', () {
-      _whenInitRuns(project, ['', 'n']);
+      _whenInitRuns(project, ['', 'none']);
 
       test('Then no intake skill is installed', () {
         expect(

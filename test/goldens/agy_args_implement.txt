@@ -1,0 +1,10 @@
+-p
+You are the reviewer.
+
+Review the change.
+--output-format
+json
+--mode
+accept-edits
+--settings
+{"permissions":{"allow":["command(dart)","command(flutter)"],"deny":["command(git)"]}}
