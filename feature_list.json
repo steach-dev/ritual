@@ -322,6 +322,14 @@
       ],
       "status": "in-progress",
       "evidence": "2026-12-17: quickstart, install, tutorial, concept, how-to, reference and help pages added; site builds 32 pages with all links valid. Left: safety split. Monochrome theme (Geist), traced SVG logo and favicon; screenshots checked in dark, light and phone width. Audited against the AI-phrases list: no listed phrases, no em dashes; repeated claims, two unsupported ones and mid-paragraph bold fixed. 2026-12-17: agent tutorial written from a real `ritual run` (green, $0.40 of a $2 cap, 57 s); branch merged, 4 tests pass."
+    },
+    {
+      "id": "feat-032",
+      "name": "Agents beyond Claude Code (issue #41)",
+      "description": "Runners for Codex and Antigravity, init --agent setup and stop hooks for Codex, Antigravity and Cursor, agent-neutral docs. Done: runner.kind accepts claude_code, codex, antigravity with fake-CLI tests; init --agent writes documented files; hook answers each format; site builds with links valid.",
+      "dependencies": [],
+      "status": "in-progress",
+      "evidence": ""
     }
   ]
 }

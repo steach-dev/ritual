@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:args/command_runner.dart';
 import 'package:ritual_cli/src/commands/doctor.dart';
+import 'package:ritual_cli/src/config/config.dart';
 import 'package:ritual_cli/src/doctor/doctor.dart';
 import 'package:ritual_cli/src/toolchain/toolchain.dart';
 import 'package:test/test.dart';
@@ -72,6 +73,27 @@ void main() {
 
       test('Then only git is reported as a problem', () {
         expect(report.problems, ['git is not on PATH']);
+      });
+    });
+  });
+
+  group('Given a Dart package whose runs use Codex', () {
+    group('When it is diagnosed', () {
+      late DoctorReport report;
+      setUp(
+        () async => report = await diagnose(
+          fixtureDir('dart_pkg'),
+          _ReportingToolchain(dart: '3.14.2'),
+          hasTool: (_) => true,
+          runner: RunnerKind.codex,
+        ),
+      );
+
+      test('Then the codex CLI is checked instead of claude', () {
+        expect(
+          report.tools.keys.map((tool) => tool.executable),
+          allOf(contains('codex'), isNot(contains('claude'))),
+        );
       });
     });
   });

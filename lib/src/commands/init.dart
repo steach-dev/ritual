@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:args/command_runner.dart';
 
+import 'package:ritual_cli/src/agents/agent_setup.dart';
 import 'package:ritual_cli/src/commands/project_option.dart';
 import 'package:ritual_cli/src/config/config.dart';
 import 'package:ritual_cli/src/config/config_file.dart';
@@ -25,6 +26,13 @@ class InitCommand extends Command<int> with ProjectOption {
       _err = err ?? stderr,
       _readLine = readLine ?? stdin.readLineSync {
     addProjectOption();
+    argParser.addMultiOption(
+      'agent',
+      allowed: [for (final agent in Agent.values) agent.id],
+      help:
+          'Set up this coding agent for Ritual (repeatable). '
+          'Without it, init asks.',
+    );
   }
 
   final StringSink _out;
@@ -36,7 +44,8 @@ class InitCommand extends Command<int> with ProjectOption {
   @override
   final description = 'Detect the project and write ritual.yaml.';
   @override
-  String get invocation => 'ritual init [--project <dir>]';
+  String get invocation =>
+      'ritual init [--project <dir>] [--agent claude|codex|antigravity|cursor]';
 
   @override
   Future<int> run() async {
@@ -57,25 +66,36 @@ class InitCommand extends Command<int> with ProjectOption {
     final exitCode = _save(root, config, prompter);
     _ignoreRuntimePaths(root);
     _offerAgentSection(root, prompter);
-    await _offerIntake(root, prompter);
+    await _setUpAgents(root, prompter);
     return exitCode;
   }
 
-  /// Offers the ritual-intake skill and the MCP server to the user's Claude Code (§4.2).
-  Future<void> _offerIntake(Directory root, _Prompter prompter) async {
-    if (!prompter.confirm(
-      'Set up Claude Code for Ritual intake (.claude/skills/$intakeSkillName, .mcp.json)?',
-    )) {
-      return;
+  /// Gives the chosen agents the ritual-intake skill, the MCP server and the stop hook (§4.2).
+  Future<void> _setUpAgents(Directory root, _Prompter prompter) async {
+    final chosen = argResults!.multiOption('agent');
+    final agents = chosen.isNotEmpty
+        ? [
+            for (final id in chosen)
+              Agent.values.firstWhere((agent) => agent.id == id),
+          ]
+        : [
+            ?prompter.choose<Agent?>(
+              'Set up a coding agent for Ritual (skill, MCP server, stop hook)?',
+              [...Agent.values, null],
+              (agent) => agent?.id ?? 'none',
+            ),
+          ];
+    final skill = await intakeSkill();
+    for (final agent in agents) {
+      _out.writeln('${agent.label}:');
+      for (final (:path, :outcome) in setUpAgent(root, agent, skill)) {
+        _out.writeln(
+          outcome == SetupOutcome.unreadable
+              ? '  $path: not a JSON object, left alone; add the ritual entry by hand'
+              : '  $path: ${outcome.name}',
+        );
+      }
     }
-    final (:skill, :mcp) = installIntake(root, await intakeSkill());
-    _out
-      ..writeln('.claude/skills/$intakeSkillName: ${skill.name}')
-      ..writeln(
-        mcp == InstallOutcome.unreadable
-            ? '.mcp.json: not valid JSON, left alone; add {"ritual": {"command": "ritual", "args": ["mcp"]}} to mcpServers'
-            : '.mcp.json: ${mcp.name}',
-      );
   }
 
   void _describe(ProjectProfile profile, InitProposal proposal) {

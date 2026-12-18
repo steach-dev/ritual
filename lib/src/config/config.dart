@@ -1,11 +1,15 @@
 import 'package:ritual_cli/src/detect/detect.dart';
 
-/// Agent runners Ritual can drive; [id] is the ritual.yaml value.
+/// Agent CLIs `ritual run` can drive; [id] is the ritual.yaml value, [executable] the program.
 enum RunnerKind {
-  claudeCode('claude_code');
+  claudeCode('claude_code', 'claude', 'Claude Code'),
+  codex('codex', 'codex', 'Codex'),
+  antigravity('antigravity', 'agy', 'Antigravity');
 
-  const RunnerKind(this.id);
+  const RunnerKind(this.id, this.executable, this.label);
   final String id;
+  final String executable;
+  final String label;
 }
 
 /// An architectural layer: files matching [paths] may import only the layers in [mayImport].

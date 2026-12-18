@@ -18,4 +18,4 @@ Do not report a Dart or Flutter change as done until the checks have run.
 
 Without the `ritual_verify` tool, run `ritual verify` in the project folder. If the `ritual`
 command is missing, tell the user to install Dart, run `dart pub global activate ritual_cli` and
-restart Claude Code. Do not claim the checks ran.
+restart your agent. Do not claim the checks ran.

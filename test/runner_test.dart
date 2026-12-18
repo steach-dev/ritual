@@ -8,6 +8,7 @@ import 'package:ritual_cli/src/runner/review.dart';
 import 'package:ritual_cli/src/runner/runner.dart';
 import 'package:test/test.dart';
 
+import 'helpers/fake_agent.dart';
 import 'helpers/golden.dart';
 import 'helpers/temp_dir.dart';
 
@@ -76,29 +77,6 @@ final _usageLimit = jsonEncode({
   'num_turns': 1,
 });
 
-/// A stand-in `claude` that records its arguments and stdin, then prints [stdout] to stdout,
-/// [stderr] to stderr, and exits with [exitCode].
-File _fakeClaude(
-  Directory dir, {
-  String stdout = '',
-  String stderr = '',
-  int exitCode = 0,
-}) {
-  File('${dir.path}/stdout.txt').writeAsStringSync(stdout);
-  File('${dir.path}/stderr.txt').writeAsStringSync(stderr);
-  final script = File('${dir.path}/claude')
-    ..writeAsStringSync('''
-#!/bin/sh
-printf '%s\\n' "\$@" > "${dir.path}/args.txt"
-cat > "${dir.path}/stdin.txt"
-cat "${dir.path}/stdout.txt"
-cat "${dir.path}/stderr.txt" >&2
-exit $exitCode
-''');
-  Process.runSync('chmod', ['+x', script.path]);
-  return script;
-}
-
 StageRequest _planRequest(Directory dir) => StageRequest(
   stage: Stage.plan,
   prompt: 'Plan the avatar picker.',
@@ -148,7 +126,7 @@ void main() {
     final dir = tempDirPerTest('ritual_runner_');
     late StageResult result;
     setUp(() async {
-      final claude = _fakeClaude(dir(), stdout: _success);
+      final claude = fakeAgent(dir(), stdout: _success);
       result = await ClaudeCodeRunner(executable: claude.path)
           .run(_planRequest(dir()));
     });
@@ -214,7 +192,7 @@ void main() {
     final dir = tempDirPerTest('ritual_runner_budget_');
     late StageResult result;
     setUp(() async {
-      final claude = _fakeClaude(dir(), stdout: _budgetTrip);
+      final claude = fakeAgent(dir(), stdout: _budgetTrip);
       result = await ClaudeCodeRunner(executable: claude.path)
           .run(_planRequest(dir()));
     });
@@ -237,7 +215,7 @@ void main() {
     final dir = tempDirPerTest('ritual_runner_limit_');
     late StageResult result;
     setUp(() async {
-      final claude = _fakeClaude(dir(), stdout: _usageLimit);
+      final claude = fakeAgent(dir(), stdout: _usageLimit);
       result = await ClaudeCodeRunner(executable: claude.path)
           .run(_planRequest(dir()));
     });
@@ -256,7 +234,7 @@ void main() {
     final dir = tempDirPerTest('ritual_runner_crash_');
     late StageResult result;
     setUp(() async {
-      final claude = _fakeClaude(dir(), stderr: 'boom', exitCode: 1);
+      final claude = fakeAgent(dir(), stderr: 'boom', exitCode: 1);
       result = await ClaudeCodeRunner(executable: claude.path)
           .run(_planRequest(dir()));
     });
