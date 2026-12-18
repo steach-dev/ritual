@@ -48,8 +48,8 @@ message goes back to the agent, which has to fix the row before the run can fini
 
 ## Install
 
-You need git, Dart 3.14, and your project's own Dart or Flutter SDK. Autonomous runs also need
-[Claude Code](https://claude.com/claude-code), billed to your account.
+You need git, Dart 3.14, and your project's own Dart or Flutter SDK. Autonomous runs also need a
+coding agent, billed to your account: Claude Code, Codex or Antigravity.
 
 ```bash
 dart pub global activate ritual_cli
@@ -57,13 +57,16 @@ dart pub global activate ritual_cli
 
 The package is `ritual_cli`; the command it installs is `ritual`.
 
-In Claude Code, the plugin adds the skills and MCP tools, and runs the checks when Claude finishes
-a change in a project with `ritual.yaml`. It needs the `ritual` command above:
+Then connect your agent, so it gets Ritual's tools and the checks run each time it stops. For
+Codex, Antigravity or Cursor, run `ritual init --agent codex` (or `antigravity`, `cursor`) in the
+project. For Claude Code, add the plugin:
 
 ```
 /plugin marketplace add steach-dev/ritual
 /plugin install ritual@ritual
 ```
+
+See [connect your agent](https://ritual.steach.dev/how-to/connect-your-agent/) for what each one gets.
 
 ## Use it
 
@@ -82,11 +85,10 @@ ritual task new avatar "Add an avatar to the profile screen" --agent
 ritual run avatar
 ```
 
-With `--agent`, Claude asks you what the change must do and writes it down as a contract. `ritual run` works in a
-separate git worktree, so your checkout stays as it was.
-
-If you already work with an agent, `ritual mcp` gives it Ritual's project search, context and
-checks over MCP: see [use Ritual with any agent](https://ritual.steach.dev/how-to/use-with-other-agents/). `ritual help` lists every command.
+With `--agent`, your agent asks you what the change must do and writes it down as a contract.
+`ritual run` works in a separate git worktree, so your checkout stays as it was. Both start the
+agent set by `runner.kind` in `ritual.yaml`: Claude Code by default, or Codex or Antigravity.
+`ritual help` lists every command.
 
 ## Works with
 

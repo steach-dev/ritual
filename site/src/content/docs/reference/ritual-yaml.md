@@ -52,10 +52,27 @@ runner:
 | `ui.sweep.surfaces[]` | 360×640 at text scale 1 and 2, 1280×800 | `width`, `height`, `text_scale` (default 1). `init` omits the wide surface for phone-only projects. |
 | `tests.require_for_new_public_api` | `true` | A rule given to agents. No gate checks it. |
 | `budgets.repair_rounds` | `4` | Repair rounds before a run is blocked. |
-| `budgets.run_minutes` | `45` | Wall-clock limit, checked between steps. |
-| `budgets.run_usd` | `5` | Spend limit for one run. |
-| `runner.kind` | `claude_code` | The only runner. |
-| `runner.model` | Claude Code's default | Model passed to the runner. |
+| `budgets.run_minutes` | `45` | Wall-clock limit for one run. A step still running when it runs out is stopped. |
+| `budgets.run_usd` | `5` | Spend limit for one run. Only Claude Code reports cost, so other runners ignore it. |
+| `runner.kind` | `claude_code` | The agent `ritual run` and `ritual task new --agent` start: `claude_code`, `codex` or `antigravity`. See [runner](#runner). |
+| `runner.model` | the agent's default | Model passed to the agent. |
+
+## Runner
+
+Each runner starts the agent's own command-line tool, which must be installed and signed in:
+`claude`, `codex` or `agy`. They differ in what they can enforce:
+
+|  | `claude_code` | `codex` | `antigravity` |
+|---|---|---|---|
+| Plan and review steps | Can only read and search. | Run in Codex's read-only sandbox. | Run in plan mode; file writes are denied. |
+| Implement and repair steps | May edit files and run `dart` and `flutter`. | Run in Codex's `workspace-write` sandbox. | Accept edits; may run `dart` and `flutter`. |
+| `git` commands | Denied. | Not blocked. | Denied. |
+| Ritual's MCP tools during a run | Given to each step. | Given to each step. | Only if `.agents/mcp_config.json` has them; `ritual init --agent antigravity` adds them. |
+| Spend limit (`run_usd`) | Enforced. | Not reported, so not enforced. | Not reported, so not enforced. |
+| Time limit (`run_minutes`) | Enforced. | Enforced. | Enforced. |
+
+Codex and Antigravity do not report cost, so set `run_minutes` to what you are willing to spend
+in time, and watch your account's usage.
 
 ## Frameworks
 
