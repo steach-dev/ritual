@@ -149,6 +149,16 @@ String _relative(String path, Directory root) {
 /// What G6 ran, for G7 to map criteria onto; null until G6 has run.
 class TestReport {
   List<TestOutcome>? outcomes;
+
+  /// Files the change touched. Only their tests are evidence for a criterion, so a test left by
+  /// an earlier task with the same criterion id cannot prove this one.
+  Set<String> touched = const {};
+
+  /// The tests that prove [criterion]: named after it, in a file the change touched.
+  List<TestOutcome> evidence(Criterion criterion) => criterionTests(criterion, [
+    for (final test in outcomes ?? const <TestOutcome>[])
+      if (touched.contains(test.file)) test,
+  ]).toList();
 }
 
 /// Failing tests are rerun one by one for flake detection, at most this many.
@@ -189,6 +199,7 @@ class TestsGate implements Gate {
     if (packages.isEmpty) {
       return GateResult(id, Verdict.skip, detail: 'no test/ folder');
     }
+    report.touched = context.changes.paths;
     final affected = _affectedTests(context);
     final earlierFlaky = <TestOutcome>[];
     if (affected.isNotEmpty) {
@@ -372,8 +383,8 @@ enum ContractGap {
   final String code;
 }
 
-/// G7: each `widget_test`/`unit_test` criterion needs at least one test named `<id>: …`, and
-/// every such test passed in G6.
+/// G7: each `widget_test`/`unit_test` criterion needs at least one test named `<id>: …` in a
+/// test file the change touched, and every such test passed in G6.
 class ContractGate implements Gate {
   ContractGate(this.criteria, this.report);
 
@@ -385,17 +396,16 @@ class ContractGate implements Gate {
 
   @override
   Future<GateResult> run(GateContext context) async {
-    final outcomes = report.outcomes;
     final checked = criteria.where((criterion) => criterion.verify.byTest);
     if (checked.isEmpty) {
       return GateResult(id, Verdict.skip, detail: 'no test-verified criteria');
     }
-    if (outcomes == null) {
+    if (report.outcomes == null) {
       return GateResult(id, Verdict.skip, detail: 'tests did not run');
     }
     final gaps = [
       for (final criterion in checked)
-        if (_gap(criterion, outcomes) case final gap?)
+        if (_gap(report.evidence(criterion)) case final gap?)
           (criterion: criterion, gap: gap),
     ];
     if (gaps.isEmpty) return GateResult(id, Verdict.pass);
@@ -407,8 +417,8 @@ class ContractGate implements Gate {
         for (final (:criterion, :gap) in gaps)
           switch (gap) {
             ContractGap.noTest =>
-              "- ${criterion.id}: no test named '${criterion.id}: …' "
-                  '(${criterion.text})',
+              "- ${criterion.id}: no test named '${criterion.id}: …' in a changed "
+                  'test file (${criterion.text})',
             ContractGap.testFailed =>
               '- ${criterion.id}: its test failed (${criterion.text})',
           },
@@ -431,8 +441,7 @@ Iterable<TestOutcome> criterionTests(
   return outcomes.where((test) => named.hasMatch(test.name));
 }
 
-ContractGap? _gap(Criterion criterion, List<TestOutcome> outcomes) {
-  final tests = criterionTests(criterion, outcomes);
+ContractGap? _gap(List<TestOutcome> tests) {
   if (tests.isEmpty) return ContractGap.noTest;
   return tests.every((test) => test.passed) ? null : ContractGap.testFailed;
 }

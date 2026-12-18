@@ -184,7 +184,8 @@ class _Session {
           _project.profile,
           stage,
           shipped: shipped,
-          project: loadSkills(Directory('${_root.path}/.ritual/skills')).skills,
+          project: loadSkills(Directory('${_root.path}/$projectSkillsPath'))
+              .skills,
         )
       : const [];
 
@@ -333,7 +334,7 @@ class _Session {
       ..gates = [for (final result in results) GateRecord.of(result)]
       ..tests = {
         for (final criterion in contract.acceptance)
-          ...criterionTests(criterion, report.outcomes ?? const []),
+          ...report.evidence(criterion),
       }.toList();
     final failed = [
       for (final result in results)

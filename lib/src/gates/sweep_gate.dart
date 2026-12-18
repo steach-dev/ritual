@@ -95,11 +95,7 @@ class SweepGate implements Gate {
     return {
           for (final criterion in criteria)
             if (criterion.verify == CriterionCheck.widgetTest)
-              for (final test in criterionTests(
-                criterion,
-                report.outcomes ?? [],
-              ))
-                test.file,
+              for (final test in report.evidence(criterion)) test.file,
           for (final symbol in index.symbols)
             if (symbol.kind == SymbolKind.widget &&
                 targets.contains(symbol.name))

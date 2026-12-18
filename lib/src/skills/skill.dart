@@ -132,6 +132,9 @@ AppliesWhen _appliesWhen(CheckedNode node) {
   );
 }
 
+/// Where a project keeps its own skills, relative to the project root.
+const projectSkillsPath = '.ritual/skills';
+
 /// Every `*.md` skill in [dir] by name, with the problems of each file that doesn't parse.
 ({Map<String, Skill> skills, List<String> errors}) loadSkills(Directory dir) {
   final skills = <String, Skill>{};

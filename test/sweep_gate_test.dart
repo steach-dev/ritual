@@ -38,7 +38,9 @@ Future<GateResult> _sweep(
   List<Criterion> criteria = const [],
   List<TestOutcome> outcomes = const [],
 }) async {
-  final report = TestReport()..outcomes = outcomes;
+  final report = TestReport()
+    ..outcomes = outcomes
+    ..touched = {for (final outcome in outcomes) outcome.file};
   final results = await runGatesAt(root, [
     SweepGate(detect(root), targets, criteria, report),
   ], baseline: AnalyzerBaseline.empty);
