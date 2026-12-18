@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.2.0](https://github.com/steach-dev/ritual/compare/v1.1.1...v1.2.0) (2026-12-18)
+
+
+### Features
+
+* **agents:** run, set up and hook Codex, Antigravity and Cursor ([#43](https://github.com/steach-dev/ritual/issues/43)) ([cfaa783](https://github.com/steach-dev/ritual/commit/cfaa78307ab90d50e279d285c9a9bc2e4d0c1616)), refs [#41](https://github.com/steach-dev/ritual/issues/41)
+
 ## [1.1.1](https://github.com/steach-dev/ritual/compare/v1.1.0...v1.1.1) (2026-12-17)
 
 
