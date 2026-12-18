@@ -164,13 +164,14 @@ tests and, with `--task`, the contract's probe commands. See
 [what Ritual runs](/reference/what-ritual-runs/).
 
 ```plaintext
-ritual verify [--base <ref>] [--task <id>]
+ritual verify [--base <ref>] [--task <id>] [--json]
 ```
 
 | Option | Default | Meaning |
 |---|---|---|
 | `--base <ref>` | `HEAD` | Git ref the change is measured against. |
 | `--task <id>` | none | Use this contract’s scope, criteria and gates. |
+| `--json` | off | Print the result as JSON instead of the gate table. See below. |
 | `--project <dir>` | `.` | Project directory. |
 
 | Exit code | When |
@@ -183,6 +184,23 @@ ritual verify [--base <ref>] [--task <id>]
 
 ```bash
 ritual verify --base main
+```
+
+With `--json`, the output is one object. `blocked` is `true` when a gate that blocks failed. Each
+gate in `gates` has its `verdict` (`pass`, `fail`, `warn` or `skip`), its time in milliseconds,
+and a `detail` unless it passed. This example is cut to four of the thirteen gates, and the
+analyzer's detail to its first line:
+
+```json
+{
+  "blocked": true,
+  "gates": [
+    { "gate": "guard", "verdict": "pass", "ms": 2 },
+    { "gate": "codegen", "verdict": "skip", "ms": 0, "detail": "project has no codegen" },
+    { "gate": "format", "verdict": "warn", "ms": 340, "detail": "formatted lib/src/slugify.dart" },
+    { "gate": "analyze", "verdict": "fail", "ms": 1920, "detail": "GATE analyze FAILED (1 diagnostics, 1 files)\n…" }
+  ]
+}
 ```
 
 ### ritual run

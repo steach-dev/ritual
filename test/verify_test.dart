@@ -1,6 +1,8 @@
 @Tags(['slow'])
 library;
 
+import 'dart:convert';
+
 import 'package:args/command_runner.dart';
 import 'package:ritual_cli/src/commands/verify.dart';
 import 'package:test/test.dart';
@@ -71,6 +73,36 @@ void main() {
         expect(run.out, contains('G4  analyze  fail'));
       });
     });
+
+    group(
+      'When verify --json runs on a change that adds an analyzer error',
+      () {
+        late Map<String, Object?> json;
+        setUp(() async {
+          writeFile(project(), 'lib/src/broken.dart', 'int broken() => "x";\n');
+          json = jsonDecode(
+            (await _verify(project().path, ['--json'])).out,
+          ) as Map<String, Object?>;
+        });
+
+        test('Then it reports the change as blocked', () {
+          expect(json['blocked'], isTrue);
+        });
+
+        test('Then the analyze gate is listed as failed', () {
+          expect(
+            json['gates'],
+            contains(
+              allOf(
+                containsPair('gate', 'analyze'),
+                containsPair('verdict', 'fail'),
+              ),
+            ),
+            reason: '$json',
+          );
+        });
+      },
+    );
 
     group('When verify runs on a clean change', () {
       late _Run run;

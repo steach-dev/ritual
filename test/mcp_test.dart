@@ -7,6 +7,7 @@ import 'package:stream_channel/stream_channel.dart';
 import 'package:test/test.dart';
 
 import 'helpers/fixtures.dart';
+import 'helpers/git_project.dart';
 import 'helpers/temp_dir.dart';
 
 void main() {
@@ -105,6 +106,23 @@ void main() {
       });
     },
   );
+
+  group('Given an MCP client on a committed Dart package with an analyzer error added', () {
+    final project = tempDirPerTest('ritual_mcp_');
+    final server = _givenConnectedClient(project, copy: 'dart_pkg');
+    setUp(() async {
+      await resolveAndCommit(project());
+      writeFile(project(), 'lib/src/broken.dart', 'int broken() => "x";\n');
+    });
+
+    group('When ritual_verify is called', () {
+      final result = _whenCalled(server, 'ritual_verify', {});
+
+      test('Then its structured content reports the change as blocked', () {
+        expect(result().structuredContent?['blocked'], isTrue);
+      });
+    });
+  }, tags: ['slow']);
 
   group('Given an MCP client connected to ritual mcp on a directory without a pubspec', () {
     final project = tempDirPerTest('ritual_mcp_');

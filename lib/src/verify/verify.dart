@@ -20,6 +20,7 @@ import 'package:ritual_cli/src/gates/rewrite_gates.dart';
 import 'package:ritual_cli/src/gates/sweep_gate.dart';
 import 'package:ritual_cli/src/gates/test_gates.dart';
 import 'package:ritual_cli/src/project.dart';
+import 'package:ritual_cli/src/run/run_state.dart';
 import 'package:ritual_cli/src/toolchain/toolchain.dart';
 
 const _invalidContractExitCode = 65; // EX_DATAERR
@@ -48,6 +49,12 @@ class VerifyReport {
     '',
     if (blocked) 'BLOCKED: fix the failing gates.' else 'Ready for review.',
   ].join('\n');
+
+  /// The same result as data, for agents: each gate in the shape `state.json` records it.
+  Map<String, Object?> toJson() => {
+    'blocked': blocked,
+    'gates': [for (final result in results) GateRecord.of(result).toJson()],
+  };
 }
 
 /// Runs the gates on the working tree of [root] against git ref [base]; with [taskId], the

@@ -128,5 +128,6 @@ feat-001: pubspec.yaml, analysis_options.yaml, bin/ritual.dart, lib/src/cli.dart
 - Site: `.md` output fixed (tabs, blank lines, fence options, asides kept as quotes), `llms.txt` grouped by section with a "For AI agents" block, every page has a description, `<link rel="alternate" type="text/markdown">` on every page, `robots.txt`. Root `llms.txt` now points at the site.
 - New how-to: use Ritual with any agent (AGENTS.md snippet; MCP config for Gemini CLI, Codex, Cursor, VS Code). Those client configs follow each tool's docs and were not run.
 - Rewritten for first-time readers: each example output now has a guide to reading it (home page, README, quickstart, tutorials, gates reference); the gates diagram is grouped by the question each gate answers; glossary gained affected tests, golden test, scope, surface, UI target.
-- Not done: `--json` output for verify/run; one whole real bundle in the hand-off tutorial (needs a paid run); "+4 tests" in that tutorial is unconfirmed.
+- `ritual verify --json` prints `{blocked, gates}` (the `state.json` gate records); MCP `ritual_verify` returns the same object as structured content next to the text.
+- Not done: one whole real bundle in the hand-off tutorial (needs a paid run); "+4 tests" in that tutorial is unconfirmed.
 - Note: `ritual init` does not write an AGENTS.md section (feat-008 note above is stale); it only reads AGENTS.md/CLAUDE.md into the context pack.

@@ -247,7 +247,7 @@ and fake in tests. It is the one deliberate seam.
 | G11 | **style** (Flutter) | new code outside theme/design-system files | no (warn) | AST checks against the project's design system (§3.12): hard-coded `Color(0x…)`/`Colors.*`, literal `TextStyle(fontSize:)`/`EdgeInsets` values where tokens exist (Mix: literals inside stylers instead of `ColorToken`/`SpaceToken` refs); a raw widget the design system wraps (`FilledButton` when `AppButton` builds one). Built: `Color(…)`, `Colors.*`, literal `TextStyle(fontSize:)` and wrapped widgets, on **added lines** of changed `lib/` files, outside `ui.theme_files` and the design system's component/token globs; advice names a Mix token (`brandPrimary()`), the in-house tokens, or `Theme.of(context)`. Not yet: `EdgeInsets` literals, `const` constructors. Skips non-Flutter projects |
 | G12 | **live** (Flutter, P1) | `ui_targets` non-empty, project has `macos/`, host is macOS | yes | `flutter build macos --debug` first (`launch_app` gives up after 90 s), then `dart mcp-server` `launch_app`, wait 5 s, `get_runtime_errors`, `_flutter.screenshot` via `vm_service`, `stop_app`. Any runtime error fails; the screenshot is copied into the bundle as `live.png` |
 
-`ritual verify [--base <ref>] [--task <id>]` (feat-012) runs G0–G12 on the working tree against `--base` (default `HEAD`), prints the gate table then each non-pass detail, and exits 1 when a blocking gate failed. The G4 baseline comes from analyzing the base in a temporary `git worktree` (removed afterwards). With `--task`, the contract supplies the scope (G0), the criteria (G7), and its `gates` list narrows which gates run. Ritual's own `.ritual/` folder is never part of the change.
+`ritual verify [--base <ref>] [--task <id>] [--json]` (feat-012) runs G0–G12 on the working tree against `--base` (default `HEAD`), prints the gate table then each non-pass detail (with `--json`: `{blocked, gates: [{gate, verdict, ms, detail?}]}`, the gate records of `state.json`), and exits 1 when a blocking gate failed. The G4 baseline comes from analyzing the base in a temporary `git worktree` (removed afterwards). With `--task`, the contract supplies the scope (G0), the criteria (G7), and its `gates` list narrows which gates run. Ritual's own `.ritual/` folder is never part of the change.
 
 Runner rules (feat-009): after a blocking gate fails, every later gate is `skip`. G2/G3 detect what they rewrote by comparing file contents before and after (not by parsing the tool's summary) and `warn` with the file list. Generated files are never formatted or fixed.
 
@@ -293,7 +293,7 @@ Tools: `ritual_find`, `ritual_similar`, `ritual_context` (pack for a free-text g
 `ritual_conventions`, `ritual_dependents` (importers + covering tests of a file) — implemented in
 `lib/src/mcp/server.dart` on the Dart team's `dart_mcp` package (feat-008); each call refreshes the
 index incrementally first. `ritual_contract_check` (contract YAML text → every problem, or `valid`) is served since feat-013;
-`ritual_verify` (optional `base`, `task_id`: the `ritual verify` table and digests) since feat-012. These serve both the stage agents and humans working interactively in any
+`ritual_verify` (optional `base`, `task_id`: the `ritual verify` table and digests as text, and the `--json` object as structured content) since feat-012. These serve both the stage agents and humans working interactively in any
 MCP client. Ritual's deterministic value is then available without the autonomous loop.
 
 ### 3.11 Server and web frameworks
