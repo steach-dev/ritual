@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:args/command_runner.dart';
 
+import 'package:ritual_cli/src/commands/project_option.dart';
 import 'package:ritual_cli/src/config/config.dart';
 import 'package:ritual_cli/src/config/config_file.dart';
 import 'package:ritual_cli/src/config/config_reader.dart';
@@ -15,14 +16,16 @@ const _configExitCode = 78; // EX_CONFIG
 /// Runtime paths under `.ritual/` that never belong in git (contracts and skills may).
 const _runtimePaths = ['.ritual/index.json', '.ritual/runs/', '.ritual/wt/'];
 
-/// `ritual init [project-dir]`: detect, index, propose a config, ask one batch of questions,
+/// `ritual init [--project <dir>]`: detect, index, propose a config, ask one batch of questions,
 /// then write `ritual.yaml` (or show the diff against the existing one and ask before replacing).
-class InitCommand extends Command<int> {
+class InitCommand extends Command<int> with ProjectOption {
   /// [readLine] supplies answers (stdin by default) so tests can script them.
   InitCommand({StringSink? out, StringSink? err, String? Function()? readLine})
     : _out = out ?? stdout,
       _err = err ?? stderr,
-      _readLine = readLine ?? stdin.readLineSync;
+      _readLine = readLine ?? stdin.readLineSync {
+    addProjectOption();
+  }
 
   final StringSink _out;
   final StringSink _err;
@@ -33,11 +36,11 @@ class InitCommand extends Command<int> {
   @override
   final description = 'Detect the project and write ritual.yaml.';
   @override
-  String get invocation => 'ritual init [project-dir]';
+  String get invocation => 'ritual init [--project <dir>]';
 
   @override
   Future<int> run() async {
-    final root = Directory(argResults!.rest.firstOrNull ?? '.');
+    final root = projectRootOrArgument;
     final InitProposal proposal;
     final ProjectProfile profile;
     try {

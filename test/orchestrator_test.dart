@@ -100,10 +100,15 @@ Future<RunState> _run(
 ).run(resume: resume);
 
 void main() {
-  group('Given a ritual.yaml that names a runner model', () {
+  group('Given a ritual.yaml that names a runner model, and a skill missing a key', () {
     final project = tempDirPerTest('ritual_model_');
     setUp(() async {
       copyFixture('dart_pkg', project());
+      writeFile(
+        project(),
+        '.ritual/skills/broken.md',
+        '---\nname: broken\nstages: [implement]\nmax_tokens: 100\n---\nBody.\n',
+      );
       writeFile(project(), '.gitignore', '.dart_tool/\n.ritual/\n');
       writeFile(
         project(),
@@ -121,8 +126,9 @@ void main() {
     });
 
     group('When ritual run starts Claude Code', () {
+      final out = StringBuffer();
       setUp(() async {
-        final out = StringBuffer();
+        out.clear();
         await (CommandRunner<int>('ritual', '')..addCommand(
               RunCommand(
                 claude: '${project().path}/.ritual/claude',
@@ -137,6 +143,13 @@ void main() {
         expect(
           readFile(project(), '.ritual/claude.args'),
           contains('--model test-model'),
+        );
+      });
+
+      test('Then it warns that the skill was not loaded', () {
+        expect(
+          '$out',
+          contains('Skill not loaded: .ritual/skills/broken.md: prevents'),
         );
       });
     });

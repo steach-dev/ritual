@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:ritual_cli/src/detect/detect.dart';
 import 'package:ritual_cli/src/doctor/external_tool.dart';
+import 'package:ritual_cli/src/skills/skill.dart';
 import 'package:ritual_cli/src/toolchain/toolchain.dart';
 
 /// A project checked against the toolchain that would build it.
@@ -22,8 +23,8 @@ class DoctorReport {
   /// Null for pure Dart projects: Flutter is not queried for them.
   final String? flutterVersion;
 
-  /// SDK constraint violations from pubspec `environment:` and pubspec.lock `sdks:`, and
-  /// projects Ritual can't work on.
+  /// SDK constraint violations from pubspec `environment:` and pubspec.lock `sdks:`, projects
+  /// Ritual can't work on, and project skills that don't parse.
   final List<String> problems;
 
   /// The tools this project needs, and `claude`, each with whether it was found.
@@ -85,6 +86,10 @@ Future<DoctorReport> diagnose(
       if (profile.traits.contains(ProjectTrait.preNullSafety))
         'Language version below 2.12 (pre-null-safety): current Dart SDKs '
             'cannot compile it. Migrate with `dart migrate` on Dart 2.19, then retry.',
+      for (final error in loadSkills(
+        Directory('${root.path}/$projectSkillsPath'),
+      ).errors)
+        '$projectSkillsPath/$error (skill not loaded)',
     ],
   );
 }

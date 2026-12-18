@@ -31,19 +31,21 @@ abstract class _IndexedCommand extends Command<int> {
   }
 }
 
-/// `ritual index [project-dir]`: builds or updates `.ritual/index.json`.
-class IndexCommand extends _IndexedCommand {
-  IndexCommand({StringSink? out, StringSink? err}) : super(out, err);
+/// `ritual index [--project <dir>]`: builds or updates `.ritual/index.json`.
+class IndexCommand extends _IndexedCommand with ProjectOption {
+  IndexCommand({StringSink? out, StringSink? err}) : super(out, err) {
+    addProjectOption();
+  }
 
   @override
   final name = 'index';
   @override
   final description = 'Build or update the project symbol index.';
   @override
-  String get invocation => 'ritual index [project-dir]';
+  String get invocation => 'ritual index [--project <dir>]';
 
   @override
-  Directory get root => Directory(argResults!.rest.firstOrNull ?? '.');
+  Directory get root => projectRootOrArgument;
 
   @override
   int report(ProjectIndex index) {

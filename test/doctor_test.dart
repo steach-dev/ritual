@@ -93,6 +93,35 @@ void main() {
     });
   });
 
+  group('Given a Dart package with a project skill missing `prevents`', () {
+    final project = tempDirPerTest('ritual_doctor_');
+    setUp(() {
+      File('${project().path}/pubspec.yaml')
+          .writeAsStringSync('name: pkg\nenvironment:\n  sdk: ^3.0.0\n');
+      Directory('${project().path}/.ritual/skills').createSync(recursive: true);
+      File('${project().path}/.ritual/skills/broken.md').writeAsStringSync(
+        '---\nname: broken\nstages: [implement]\nmax_tokens: 100\n---\nBody.\n',
+      );
+    });
+
+    group('When it is diagnosed', () {
+      late DoctorReport report;
+      setUp(
+        () async => report = await diagnose(
+          project(),
+          _ReportingToolchain(dart: '3.14.2'),
+          hasTool: (_) => true,
+        ),
+      );
+
+      test('Then the skill and its missing key are a problem', () {
+        expect(report.problems, [
+          startsWith('.ritual/skills/broken.md: prevents'),
+        ]);
+      });
+    });
+  });
+
   group('Given a pre-null-safety package and a current toolchain', () {
     final project = tempDirPerTest('ritual_doctor_');
     setUp(
@@ -146,7 +175,7 @@ DoctorReport Function() _whenDiagnosed(String fixture, Toolchain toolchain) {
 
 typedef _DoctorRun = ({int exitCode, String output, String errors});
 
-/// When-step: runs `ritual doctor <project>` with [toolchain] before every test of the group.
+/// When-step: runs `ritual doctor --project <project>` with [toolchain] before every test of the group.
 _DoctorRun Function() _whenDoctorRuns(
   String Function() projectPath,
   Toolchain toolchain,
@@ -164,7 +193,9 @@ _DoctorRun Function() _whenDoctorRuns(
           err: errors,
         ),
       );
-    final exitCode = await runner.run(['doctor', projectPath()]);
+    final exitCode = await runner.run([
+      'doctor', '--project', projectPath(), //
+    ]);
     run = (exitCode: exitCode!, output: '$output', errors: '$errors');
   });
   return () => run;
