@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:ritual_cli/src/config/config.dart';
 import 'package:ritual_cli/src/detect/detect.dart';
 import 'package:ritual_cli/src/doctor/external_tool.dart';
 import 'package:ritual_cli/src/skills/skill.dart';
@@ -27,7 +28,7 @@ class DoctorReport {
   /// Ritual can't work on, and project skills that don't parse.
   final List<String> problems;
 
-  /// The tools this project needs, and `claude`, each with whether it was found.
+  /// The tools this project needs, and the configured agent CLI, each with whether it was found.
   final Map<ExternalTool, bool> tools;
 
   bool get healthy => problems.isEmpty;
@@ -53,11 +54,13 @@ Future<DoctorReport> diagnose(
   Directory root,
   Toolchain toolchain, {
   bool Function(String executable) hasTool = isOnPath,
+  RunnerKind runner = RunnerKind.claudeCode,
 }) async {
   final profile = detect(root);
   final tools = {
     for (final tool in ExternalTool.values)
-      if (tool == ExternalTool.claude || tool.requiredBy(profile, root))
+      if (tool.executable == runner.executable ||
+          tool.requiredBy(profile, root))
         tool: hasTool(tool.executable),
   };
   final dartVersion = await toolchain.dartVersion(root);

@@ -194,6 +194,10 @@ class _Session {
 
   double get _remainingUsd => _budgets.runUsd - state.spentUsd;
 
+  Duration get _remainingTime =>
+      Duration(minutes: _budgets.runMinutes) -
+      DateTime.now().difference(_started);
+
   /// Runs one stage and records it; null when it must be retried or the run stopped. The caller
   /// resets [RunState.stageFailures] once it accepts the output.
   Future<StageResult?> _stage(StageRequest request) async {
@@ -231,7 +235,7 @@ class _Session {
           state.planErrors,
         ),
         workingDirectory: worktree,
-        budgetUsd: _remainingUsd,
+        budget: (usd: _remainingUsd, time: _remainingTime),
         mcpServers: _mcp,
       ),
     );
@@ -276,6 +280,7 @@ class _Session {
         role: stage == Stage.implement ? implementerRole : repairerRole,
         workingDirectory: worktree,
         budgetUsd: _remainingUsd,
+        timeLimit: _remainingTime,
         mcpServers: _mcp,
       ),
     );
@@ -297,6 +302,7 @@ class _Session {
         role: reviewerRole,
         workingDirectory: worktree,
         budgetUsd: _remainingUsd,
+        timeLimit: _remainingTime,
         outputSchema: findingsSchema,
         mcpServers: _mcp,
       ),

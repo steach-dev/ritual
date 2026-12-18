@@ -8,6 +8,8 @@ import 'package:ritual_cli/src/gates/compose.dart';
 enum ExternalTool {
   git('git'),
   claude('claude'),
+  codex('codex'),
+  agy('agy'),
   dartFrog('dart_frog'),
   serverpod('serverpod'),
   docker('docker');
@@ -16,11 +18,11 @@ enum ExternalTool {
 
   final String executable;
 
-  /// Whether `ritual verify` cannot work on this project without it. `claude` is only needed
-  /// for autonomous runs, so its absence is reported but is never a problem.
+  /// Whether `ritual verify` cannot work on this project without it. An agent CLI is only
+  /// needed for autonomous runs, so its absence is reported but is never a problem.
   bool requiredBy(ProjectProfile profile, Directory root) => switch (this) {
     git => true,
-    claude => false,
+    claude || codex || agy => false,
     dartFrog => profile.usesDartFrog,
     serverpod => profile.usesServerpod,
     docker => profile.usesServerpod && hasComposeFile(root),

@@ -10,24 +10,11 @@ enum Stage {
 
   const Stage({required this.readOnly});
 
-  /// Planner and reviewer may not edit.
+  /// Planner and reviewer may not edit; each runner turns this into its agent's own tool rules.
   final bool readOnly;
-
-  /// Tools the stage may use without asking (headless runs deny everything else).
-  List<String> get allowedTools => [
-    'Read', 'Glob', 'Grep', 'mcp__ritual', 'mcp__dart', //
-    if (!readOnly) ...['Edit', 'Write', 'Bash(dart:*)', 'Bash(flutter:*)'],
-  ];
-
-  /// Tools the stage must never use: sub-agents (single-level only), the web, git, and edits
-  /// for read-only stages.
-  List<String> get disallowedTools => [
-    'Task', 'WebFetch', 'WebSearch', 'Bash(git:*)', //
-    if (readOnly) ...['Edit', 'Write', 'NotebookEdit', 'Bash'],
-  ];
 }
 
-/// An MCP server a stage gets, and nothing else (`--strict-mcp-config`).
+/// An MCP server a stage gets.
 class McpServer {
   const McpServer(this.name, this.command, [this.arguments = const []]);
 
@@ -51,6 +38,7 @@ class StageRequest {
     required this.role,
     required this.workingDirectory,
     required this.budgetUsd,
+    this.timeLimit,
     this.outputSchema,
     this.mcpServers = const [],
   });
@@ -64,8 +52,11 @@ class StageRequest {
   final String role;
   final Directory workingDirectory;
 
-  /// Hard spend cap for this stage.
+  /// Hard spend cap for this stage, for agents that report cost (Claude Code).
   final double budgetUsd;
+
+  /// The run time left; the stage is stopped when it runs out. Null: no limit.
+  final Duration? timeLimit;
 
   /// JSON schema the final answer must match (plan, review); null for edit stages.
   final Map<String, Object?>? outputSchema;

@@ -8,8 +8,10 @@ sidebar:
 ### Does it cost anything?
 
 `init`, `doctor`, `verify`, `find`, `context` and `mcp` call no model. `run` and `task new --agent`
-use Claude Code, billed to your account. `budgets.run_usd` caps one run at 5 USD by default.
-`task new --agent` is an ordinary Claude Code session with no Ritual cap; end it when you want.
+start your agent (Claude Code, Codex or Antigravity), billed to your account. With Claude Code,
+`budgets.run_usd` caps one run at 5 USD by default; the others do not report cost, so
+`budgets.run_minutes` is their only limit. `task new --agent` is an ordinary agent session with no
+Ritual cap; end it when you want.
 
 ### Does it change my files?
 
@@ -32,8 +34,10 @@ show what was checked and what was not.
 
 ### Which agents work?
 
-`ritual run` uses Claude Code. Any other agent can run `ritual verify` or use the
-[MCP tools](/reference/mcp-tools/); see [use Ritual with any agent](/how-to/use-with-other-agents/).
+Claude Code, Codex, Antigravity and Cursor get Ritual's tools and the checks when they stop;
+`ritual run` can drive Claude Code, Codex or Antigravity. Any other agent can run
+`ritual verify` or use the [MCP tools](/reference/mcp-tools/). See
+[connect your agent](/how-to/connect-your-agent/).
 
 ### My project has old analyzer warnings or failing tests. Will they block me?
 

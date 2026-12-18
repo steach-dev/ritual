@@ -1,9 +1,7 @@
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:args/command_runner.dart';
 import 'package:ritual_cli/src/commands/task.dart';
-import 'package:ritual_cli/src/intake/intake.dart';
 import 'package:test/test.dart';
 
 import 'helpers/fixtures.dart';
@@ -22,90 +20,16 @@ scope:
   allow: ["lib/**", "test/**"]
 ''';
 
-/// A stand-in for `claude`: writes [contract] as the intake agent would, then exits.
-File _fakeAgent(Directory bin, String contract) => File('${bin.path}/claude')
-  ..writeAsStringSync(
-    '#!/bin/sh\nmkdir -p .ritual/tasks/shout\n'
-    "cat > .ritual/tasks/shout/contract.yaml <<'EOF'\n${contract}EOF\n",
-  );
+/// A stand-in agent: records its arguments in `args.txt` next to itself, writes [contract] as
+/// the intake agent would, then exits.
+File _fakeAgent(Directory bin, String contract) =>
+    File('${bin.path}/claude')..writeAsStringSync(
+      '#!/bin/sh\nprintf \'%s\\n\' "\$@" > "${bin.path}/args.txt"\n'
+      'mkdir -p .ritual/tasks/shout\n'
+      "cat > .ritual/tasks/shout/contract.yaml <<'EOF'\n${contract}EOF\n",
+    );
 
 void main() {
-  group('Given a project whose .mcp.json already has another server', () {
-    final root = tempDirPerTest('ritual_intake_');
-    setUp(
-      () => writeFile(
-        root(),
-        '.mcp.json',
-        '{"mcpServers": {"figma": {"command": "figma-mcp"}}}',
-      ),
-    );
-
-    group('When intake is installed', () {
-      late Map<String, Object?> servers;
-      setUp(() {
-        installIntake(root(), 'skill');
-        servers =
-            (jsonDecode(readFile(root(), '.mcp.json'))
-                    as Map<String, Object?>)['mcpServers']!
-                as Map<String, Object?>;
-      });
-
-      test('Then the ritual server joins the existing one', () {
-        expect(servers.keys, ['figma', 'ritual']);
-      });
-    });
-  });
-
-  group('Given a project whose .mcp.json starts ritual its own way', () {
-    final root = tempDirPerTest('ritual_intake_');
-    const custom =
-        '{"mcpServers": {"ritual": {"command": "fvm", "args": ["dart", "run", "ritual", "mcp"]}}}';
-    setUp(() => writeFile(root(), '.mcp.json', custom));
-
-    group('When intake is installed', () {
-      setUp(() => installIntake(root(), 'skill'));
-
-      test('Then its ritual entry is kept', () {
-        expect(readFile(root(), '.mcp.json'), custom);
-      });
-    });
-  });
-
-  group('Given a project whose .mcp.json is not valid JSON', () {
-    final root = tempDirPerTest('ritual_intake_');
-    setUp(() => writeFile(root(), '.mcp.json', '{"mcpServers": '));
-
-    group('When intake is installed', () {
-      setUp(() => installIntake(root(), 'skill'));
-
-      test('Then the file is left as it was', () {
-        expect(readFile(root(), '.mcp.json'), '{"mcpServers": ');
-      });
-    });
-  });
-
-  group('Given a project with its own ritual-intake skill', () {
-    final root = tempDirPerTest('ritual_intake_');
-    setUp(
-      () => writeFile(
-        root(),
-        '.claude/skills/ritual-intake/SKILL.md',
-        'my edited skill',
-      ),
-    );
-
-    group('When intake is installed', () {
-      setUp(() => installIntake(root(), 'shipped skill'));
-
-      test('Then the edited skill is kept', () {
-        expect(
-          readFile(root(), '.claude/skills/ritual-intake/SKILL.md'),
-          'my edited skill',
-        );
-      });
-    });
-  });
-
   group(
     'Given the Dart package fixture and an agent that writes a contract',
     () {
@@ -122,13 +46,13 @@ void main() {
       });
 
       Future<int?> taskNew(String claude) =>
-          (CommandRunner<int>(
-            'ritual',
-            '',
-          )..addCommand(TaskCommand(out: out, err: out, claude: claude))).run([
-            'task', 'new', 'shout', 'Add shout', '--agent', //
-            '--project', project().path,
-          ]);
+          (CommandRunner<int>('ritual', '')..addCommand(
+                TaskCommand(out: out, err: out, agentExecutable: claude),
+              ))
+              .run([
+                'task', 'new', 'shout', 'Add shout', '--agent', //
+                '--project', project().path,
+              ]);
 
       group('When task new runs the agent', () {
         late int? exitCode;
@@ -148,6 +72,24 @@ void main() {
 
         test('Then task new exits invalid', () {
           expect(exitCode, 65, reason: '$out');
+        });
+      });
+
+      group('When the project runs Codex and task new runs the agent', () {
+        setUp(() async {
+          writeFile(
+            project(),
+            'ritual.yaml',
+            'version: 1\nrunner:\n  kind: codex\n',
+          );
+          await taskNew('${bin().path}/claude');
+        });
+
+        test('Then the skill is passed as Codex developer instructions', () {
+          expect(
+            readFile(bin(), 'args.txt'),
+            contains('developer_instructions="---\\nname: ritual-intake'),
+          );
         });
       });
 

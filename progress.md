@@ -131,3 +131,13 @@ feat-001: pubspec.yaml, analysis_options.yaml, bin/ritual.dart, lib/src/cli.dart
 - `ritual verify --json` prints `{blocked, gates}` (the `state.json` gate records); MCP `ritual_verify` returns the same object as structured content next to the text.
 - Not done: one whole real bundle in the hand-off tutorial (needs a paid run); "+4 tests" in that tutorial is unconfirmed.
 - Note: `ritual init` does not write an AGENTS.md section (feat-008 note above is stale); it only reads AGENTS.md/CLAUDE.md into the context pack.
+
+## 2026-12-18: Ritual works with more agents than Claude Code (issue #41, branch feat/41-multi-agent)
+- The landscape changed in 2026: Gemini CLI was replaced by Antigravity CLI (`agy`, 18 June), and cursor.com's docs now redirect to Grok Build (`grok`). Targets: Claude Code, Codex, Antigravity and Cursor.
+- `ritual run` and `task new --agent` start the agent set by `runner.kind`: `claude_code`, `codex` (`codex exec --json`, sandbox per stage, `--output-schema`) or `antigravity` (`agy -p --output-format json`, plan/accept-edits mode, `--settings` permissions, `--json-schema`). `Stage` no longer names Claude tools. Every stage gets the run time left and is killed when it runs out; `run_usd` binds only Claude Code (the others report tokens, not cost).
+- `ritual init --agent claude|codex|antigravity|cursor` (or the new last question) writes the intake skill, the `ritual` MCP server and, except for Claude Code (plugin), the stop/session-start hooks in each agent's format. Existing files are merged, never duplicated.
+- `ritual hook` reads Claude Code/Codex (`session_id`), Antigravity (`conversationId`) and Cursor (`conversation_id` + `workspace_roots`) events and answers each its own way (exit 2 + stderr; `{"decision":"continue"}`; `{"followup_message"}`).
+- `ritual doctor` checks the configured agent's CLI. `GEMINI.md` joins AGENTS.md/CLAUDE.md in the context pack.
+- Docs: one "Connect your agent" page (tabs per agent) replaces the Claude Code and "any agent" pages (redirects kept); ritual.yaml reference has a runner table of what each enforces.
+- Verified only against each agent's docs and fake CLIs. One real `agy` call (quota exhausted) confirmed its error JSON and that `--settings` permissions parse. Codex is not installed here; no agent but Claude Code has been run end to end. Unverified: Codex `-c mcp_servers.*` override syntax, whether `codex exec -` counts as a prompt with `--output-schema`, Antigravity plan mode refusing edits, hooks firing in headless runs, Cursor hook timeout units (none set).
+- Correction to the note above: `ritual init` does offer an AGENTS.md section, when AGENTS.md or CLAUDE.md exists.

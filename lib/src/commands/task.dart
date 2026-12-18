@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:args/command_runner.dart';
 import 'package:ritual_cli/src/commands/project_option.dart';
+import 'package:ritual_cli/src/config/config.dart';
 import 'package:ritual_cli/src/contract/contract.dart';
 import 'package:ritual_cli/src/contract/contract_check.dart';
 import 'package:ritual_cli/src/intake/intake.dart';
@@ -16,11 +17,11 @@ const _existsExitCode = 73;
 const _unavailableExitCode = 69;
 
 /// `ritual task new|check|revise`: write, validate and amend task contracts (ARCHITECTURE §3.5).
-/// [claude] is the agent `task new --agent` starts.
+/// `task new --agent` starts the agent `runner.kind` names, as [agentExecutable] when given.
 class TaskCommand extends Command<int> {
-  TaskCommand({StringSink? out, StringSink? err, String claude = 'claude'}) {
+  TaskCommand({StringSink? out, StringSink? err, String? agentExecutable}) {
     final sinks = (out: out ?? stdout, err: err ?? stderr);
-    addSubcommand(_NewCommand(sinks, claude));
+    addSubcommand(_NewCommand(sinks, agentExecutable));
     addSubcommand(_CheckCommand(sinks));
     addSubcommand(_ReviseCommand(sinks));
   }
@@ -76,7 +77,7 @@ abstract class _TaskSubcommand extends Command<int> with ProjectOption {
 }
 
 class _NewCommand extends _TaskSubcommand {
-  _NewCommand(super.sinks, this._claude) {
+  _NewCommand(super.sinks, this._executable) {
     argParser
       ..addOption(
         'kind',
@@ -86,11 +87,13 @@ class _NewCommand extends _TaskSubcommand {
       ..addFlag(
         'agent',
         negatable: false,
-        help: 'Let Claude Code write the contract with you (ritual-intake skill).',
+        help:
+            'Write the contract with your agent (runner.kind in ritual.yaml) '
+            'and the ritual-intake skill.',
       );
   }
 
-  final String _claude;
+  final String? _executable;
 
   @override
   final name = 'new';
@@ -129,7 +132,16 @@ class _NewCommand extends _TaskSubcommand {
 
   /// Runs the intake agent in this terminal, then checks the contract it wrote.
   Future<int> _intake(String id, String goal) async {
+    final RunnerKind agent;
+    try {
+      agent = openProject(projectRoot).config.runner.kind;
+    } on ProjectUnavailable catch (error) {
+      sinks.err.writeln(error.message);
+      return error.exitCode;
+    }
+    final executable = _executable ?? agent.executable;
     final arguments = intakeArguments(
+      agent,
       skill: await intakeSkill(),
       id: id,
       goal: goal,
@@ -137,14 +149,14 @@ class _NewCommand extends _TaskSubcommand {
     );
     try {
       final agent = await Process.start(
-        _claude,
+        executable,
         arguments,
         workingDirectory: projectRoot.path,
         mode: ProcessStartMode.inheritStdio,
       );
       await agent.exitCode;
     } on ProcessException catch (error) {
-      sinks.err.writeln('Could not start $_claude: ${error.message}');
+      sinks.err.writeln('Could not start $executable: ${error.message}');
       return _unavailableExitCode;
     }
     return report(id);
