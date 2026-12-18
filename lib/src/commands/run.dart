@@ -7,8 +7,8 @@ import 'package:ritual_cli/src/project.dart';
 import 'package:ritual_cli/src/run/bundle.dart';
 import 'package:ritual_cli/src/run/orchestrator.dart';
 import 'package:ritual_cli/src/run/run_state.dart';
-import 'package:ritual_cli/src/runner/claude_code_runner.dart';
 import 'package:ritual_cli/src/runner/runner.dart';
+import 'package:ritual_cli/src/runner/runners.dart';
 import 'package:ritual_cli/src/skills/skill.dart';
 
 const _abortedExitCode = 130; // 128 + SIGINT
@@ -16,13 +16,9 @@ const _abortedExitCode = 130; // 128 + SIGINT
 /// `ritual run <task>`: plan, implement and repair the task in a worktree until the gates are
 /// green or a breaker stops it. Exit 0 green, 1 blocked, 130 interrupted.
 class RunCommand extends Command<int> with ProjectOption {
-  RunCommand({
-    this._runner,
-    this._claude = 'claude',
-    StringSink? out,
-    StringSink? err,
-  }) : _out = out ?? stdout,
-       _err = err ?? stderr {
+  RunCommand({this._runner, this._executable, StringSink? out, StringSink? err})
+    : _out = out ?? stdout,
+      _err = err ?? stderr {
     addProjectOption();
     argParser
       ..addOption(
@@ -37,9 +33,10 @@ class RunCommand extends Command<int> with ProjectOption {
       );
   }
 
-  /// Null runs stages with [_claude], the Claude Code executable.
+  /// Null runs stages with the agent `runner.kind` in ritual.yaml names, started as
+  /// [_executable] when that is given.
   final AgentRunner? _runner;
-  final String _claude;
+  final String? _executable;
   final StringSink _out;
   final StringSink _err;
 
@@ -68,9 +65,9 @@ class RunCommand extends Command<int> with ProjectOption {
           await Orchestrator(
             runner:
                 _runner ??
-                ClaudeCodeRunner(
-                  executable: _claude,
-                  model: openProject(projectRoot).config.runner.model,
+                agentRunner(
+                  openProject(projectRoot).config.runner,
+                  executable: _executable,
                 ),
             root: projectRoot,
             task: rest.single,

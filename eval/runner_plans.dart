@@ -112,7 +112,7 @@ Future<({bool ok, String line, double usd})> _planOnce(
         contract: task.contract,
         pack: buildPack(project, task.contract.goal).toMarkdown(),
         workingDirectory: copy,
-        budgetUsd: budget,
+        budget: (usd: budget, time: null),
       ),
     );
     final errors = parsePlan(result.output).errors;

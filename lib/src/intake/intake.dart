@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
 
-import 'package:path/path.dart' as pathlib;
+import 'package:ritual_cli/src/config/config.dart';
 import 'package:ritual_cli/src/runner/runner.dart';
 
 const intakeSkillName = 'ritual-intake';
@@ -15,70 +15,42 @@ Future<String> intakeSkill() async {
   return File.fromUri(uri!).readAsStringSync();
 }
 
-/// Arguments for an interactive `claude` that runs intake for task [id]: the skill as system
-/// prompt, Ritual's MCP tools pre-approved, the goal as the first message. Writing the contract
-/// still asks the human, who is present.
-List<String> intakeArguments({
+/// Arguments for an interactive session of [agent] that runs intake for task [id]: the skill
+/// as instructions, Ritual's MCP tools, the goal as the first message. Writing the contract
+/// still asks the human, who is present. Antigravity takes MCP servers only from its config
+/// files, which `ritual init --agent antigravity` writes.
+List<String> intakeArguments(
+  RunnerKind agent, {
   required String skill,
   required String id,
   required String goal,
   required List<McpServer> mcpServers,
-}) => [
-  '--append-system-prompt', skill, //
-  '--mcp-config', mcpConfigJson(mcpServers), //
-  '--allowedTools',
-  [
-    for (final server in mcpServers) 'mcp__${server.name}',
-    'Read',
-    'Glob',
-    'Grep',
-  ].join(','),
-  'Write the Ritual task contract with id $id for this goal: $goal',
-];
-
-/// What [installIntake] did with one file.
-enum InstallOutcome { written, present, unreadable }
-
-/// Sets up the user's own Claude Code for intake: the skill in `.claude/skills/` and the `ritual`
-/// MCP server in `.mcp.json`. Existing files are kept; `.mcp.json` only gains the missing entry.
-({InstallOutcome skill, InstallOutcome mcp}) installIntake(
-  Directory root,
-  String skill,
-) {
-  final skillFile = File(
-    pathlib.join(root.path, '.claude', 'skills', intakeSkillName, 'SKILL.md'),
-  );
-  final skillOutcome = skillFile.existsSync()
-      ? InstallOutcome.present
-      : InstallOutcome.written;
-  if (skillOutcome == InstallOutcome.written) {
-    skillFile
-      ..createSync(recursive: true)
-      ..writeAsStringSync(skill);
-  }
-  return (skill: skillOutcome, mcp: _addMcpServer(root));
-}
-
-InstallOutcome _addMcpServer(Directory root) {
-  final file = File(pathlib.join(root.path, '.mcp.json'));
-  final Object? config;
-  try {
-    config = file.existsSync()
-        ? jsonDecode(file.readAsStringSync())
-        : <String, Object?>{};
-  } on FormatException {
-    return InstallOutcome.unreadable;
-  }
-  if (config is! Map<String, Object?>) return InstallOutcome.unreadable;
-  final servers = config['mcpServers'] ?? <String, Object?>{};
-  if (servers is! Map<String, Object?>) return InstallOutcome.unreadable;
-  if (servers.containsKey('ritual')) return InstallOutcome.present;
-  config['mcpServers'] = {
-    ...servers,
-    'ritual': const McpServer('ritual', 'ritual', ['mcp']).toJson(),
+}) {
+  final message =
+      'Write the Ritual task contract with id $id for this goal: $goal';
+  return switch (agent) {
+    RunnerKind.claudeCode => [
+      '--append-system-prompt', skill, //
+      '--mcp-config', mcpConfigJson(mcpServers), //
+      '--allowedTools',
+      [
+        for (final server in mcpServers) 'mcp__${server.name}',
+        'Read',
+        'Glob',
+        'Grep',
+      ].join(','),
+      message,
+    ],
+    RunnerKind.codex => [
+      '-c', 'developer_instructions=${jsonEncode(skill)}', //
+      for (final server in mcpServers) ...[
+        '-c',
+        'mcp_servers.${server.name}.command=${jsonEncode(server.command)}',
+        '-c',
+        'mcp_servers.${server.name}.args=${jsonEncode(server.arguments)}',
+      ],
+      message,
+    ],
+    RunnerKind.antigravity => ['-i', '$skill\n\n$message'],
   };
-  file.writeAsStringSync(
-    '${const JsonEncoder.withIndent('  ').convert(config)}\n',
-  );
-  return InstallOutcome.written;
 }

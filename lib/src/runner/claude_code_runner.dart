@@ -1,6 +1,6 @@
 import 'dart:convert';
-import 'dart:io';
 
+import 'package:ritual_cli/src/runner/agent_process.dart';
 import 'package:ritual_cli/src/runner/runner.dart';
 
 /// Runs a stage as `claude -p` (flags verified in spike S3). The prompt goes in on stdin, so
@@ -14,38 +14,32 @@ class ClaudeCodeRunner implements AgentRunner {
   final String? model;
 
   @override
-  Future<StageResult> run(StageRequest request) async {
-    final Process process;
-    try {
-      process = await Process.start(
-        executable,
-        claudeArguments(request, model: model),
-        workingDirectory: request.workingDirectory.path,
-      );
-    } on ProcessException catch (error) {
-      return StageResult(
-        stage: request.stage,
-        outcome: StageOutcome.failed,
-        error: 'could not start $executable: ${error.message.trim()}',
-      );
-    }
-    final stdoutText = process.stdout.transform(utf8.decoder).join();
-    final stderrText = process.stderr.transform(utf8.decoder).join();
-    try {
-      process.stdin.write(request.prompt);
-      await process.stdin.close();
-    } on IOException {
-      // It exited without reading the prompt; its exit code and stderr say why.
-    }
-    final exitCode = await process.exitCode;
-    return parseClaudeResult(
+  Future<StageResult> run(StageRequest request) => runAgentProcess(
+    request,
+    executable,
+    claudeArguments(request, model: model),
+    input: request.prompt,
+    parse: (output) => parseClaudeResult(
       request.stage,
-      await stdoutText,
-      stderr: await stderrText,
-      exitCode: exitCode,
-    );
-  }
+      output.stdout,
+      stderr: output.stderr,
+      exitCode: output.exitCode,
+    ),
+  );
 }
+
+/// Tools a stage may use without asking (headless runs deny everything else).
+List<String> _allowedTools(Stage stage) => [
+  'Read', 'Glob', 'Grep', 'mcp__ritual', 'mcp__dart', //
+  if (!stage.readOnly) ...['Edit', 'Write', 'Bash(dart:*)', 'Bash(flutter:*)'],
+];
+
+/// Tools a stage must never use: sub-agents (single-level only), the web, git, and edits for
+/// read-only stages.
+List<String> _disallowedTools(Stage stage) => [
+  'Task', 'WebFetch', 'WebSearch', 'Bash(git:*)', //
+  if (stage.readOnly) ...['Edit', 'Write', 'NotebookEdit', 'Bash'],
+];
 
 /// The `claude` arguments for [request]: headless JSON output, the stage's tool boundary, the
 /// spend cap, and isolation from the user's own settings, hooks and MCP servers.
@@ -59,8 +53,8 @@ List<String> claudeArguments(StageRequest request, {String? model}) {
     '--strict-mcp-config',
     '--no-session-persistence',
     '--max-budget-usd', '${request.budgetUsd}', //
-    '--allowedTools', request.stage.allowedTools.join(','), //
-    '--disallowedTools', request.stage.disallowedTools.join(','), //
+    '--allowedTools', _allowedTools(request.stage).join(','), //
+    '--disallowedTools', _disallowedTools(request.stage).join(','), //
     if (schema != null) ...['--json-schema', jsonEncode(schema)],
     if (request.mcpServers.isNotEmpty) ...[
       '--mcp-config',

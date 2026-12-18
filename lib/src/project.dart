@@ -8,7 +8,7 @@ import 'package:ritual_cli/src/index/file_parser.dart';
 import 'package:ritual_cli/src/index/project_index.dart';
 
 /// The project's own agent instruction files, in order of preference.
-const agentDocs = ['AGENTS.md', 'CLAUDE.md'];
+const agentDocs = ['AGENTS.md', 'CLAUDE.md', 'GEMINI.md'];
 
 const _noInputExitCode = 66; // EX_NOINPUT
 const _configExitCode = 78; // EX_CONFIG

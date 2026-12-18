@@ -141,19 +141,21 @@ a plan as structured output. Do not edit files.
 - Change only files the contract scope allows; list new files separately.
 - Steps are short imperative sentences in order; risks name what could go wrong.''';
 
-/// The plan-stage request for [contract] with its context pack.
+/// The plan-stage request for [contract] with its context pack, limited by [budget]: the spend
+/// cap and the run time left.
 StageRequest planRequest({
   required Contract contract,
   required String pack,
   required Directory workingDirectory,
-  required double budgetUsd,
+  required ({double usd, Duration? time}) budget,
   List<McpServer> mcpServers = const [],
 }) => StageRequest(
   stage: Stage.plan,
   prompt: '# Contract\n\n```yaml\n${contractToYaml(contract)}```\n\n$pack',
   role: plannerRole,
   workingDirectory: workingDirectory,
-  budgetUsd: budgetUsd,
+  budgetUsd: budget.usd,
+  timeLimit: budget.time,
   outputSchema: planSchema,
   mcpServers: mcpServers,
 );

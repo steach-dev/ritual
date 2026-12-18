@@ -101,7 +101,7 @@ Not targeted: people who don't write Dart; beginners who want an app generated f
 
 ## 8. MVP scope
 
-In: Flutter apps, pure Dart packages/CLIs, and Shelf / Dart Frog servers; Claude Code as the only runner; init, index, contract,
+In: Flutter apps, pure Dart packages/CLIs, and Shelf / Dart Frog servers; Claude Code as the first runner (Codex and Antigravity added in issue #41); init, index, contract,
 run loop, the gates listed in §4.5, bundle, MCP server, ~8 skills; macOS/Linux; single-package projects
 plus pub workspaces where the task targets one member.
 

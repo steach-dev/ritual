@@ -1,0 +1,17 @@
+exec
+--json
+--ephemeral
+--skip-git-repo-check
+--sandbox
+read-only
+-c
+approval_policy="never"
+-c
+developer_instructions="You are the reviewer."
+-c
+mcp_servers.ritual.command="ritual"
+-c
+mcp_servers.ritual.args=["mcp"]
+--output-schema
+schema.json
+-

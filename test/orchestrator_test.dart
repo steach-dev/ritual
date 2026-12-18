@@ -131,7 +131,7 @@ void main() {
         out.clear();
         await (CommandRunner<int>('ritual', '')..addCommand(
               RunCommand(
-                claude: '${project().path}/.ritual/claude',
+                executable: '${project().path}/.ritual/claude',
                 out: out,
                 err: out,
               ),

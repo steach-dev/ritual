@@ -12,7 +12,8 @@ sidebar:
    ritual task new avatar "Add an avatar to the profile screen"
    ```
 
-   To have Claude Code ask you the questions and write it, add `--agent`.
+   To have your agent ask you the questions and write it, add `--agent`. It starts the agent
+   named by `runner.kind` in `ritual.yaml`.
 
 2. Edit `.ritual/tasks/avatar/contract.yaml`:
 

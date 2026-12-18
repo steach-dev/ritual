@@ -122,7 +122,7 @@ void main() {
       late List<String> errors;
       setUp(
         () => errors = _errorsOf(
-          'version: 1\nbudget: {}\nbudgets:\n  run_minutes: -5\nrunner:\n  kind: codex\n',
+          'version: 1\nbudget: {}\nbudgets:\n  run_minutes: -5\nrunner:\n  kind: aider\n',
         ),
       );
 
