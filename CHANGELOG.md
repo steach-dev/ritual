@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.3.0](https://github.com/steach-dev/ritual/compare/v1.2.0...v1.3.0) (2026-12-19)
+
+
+### Features
+
+* **agents:** interactive-first agent setup, read-only verify, Flutter fixes, and docs overhaul ([#46](https://github.com/steach-dev/ritual/issues/46)) ([65cd7ed](https://github.com/steach-dev/ritual/commit/65cd7ed325a5b51486109ea502f0f17bb9471bf8)), refs [#45](https://github.com/steach-dev/ritual/issues/45)
+
 ## [1.2.0](https://github.com/steach-dev/ritual/compare/v1.1.1...v1.2.0) (2026-12-18)
 
 ### Features
