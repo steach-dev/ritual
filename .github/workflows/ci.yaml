@@ -41,6 +41,13 @@ jobs:
         run: dart pub global activate dart_frog_cli && echo "$HOME/.pub-cache/bin" >> "$GITHUB_PATH"
       - if: steps.scope.outputs.full == 'true'
         run: ./init.sh
+      - if: steps.scope.outputs.full == 'true'
+        name: Clean global install smoke test
+        run: |
+          dart pub global activate --source path .
+          echo "$HOME/.pub-cache/bin" >> "$GITHUB_PATH"
+          "$HOME/.pub-cache/bin/ritual" --help
+          "$HOME/.pub-cache/bin/ritual" doctor --project fixtures/dart_pkg
       - if: steps.scope.outputs.full != 'true'
         run: dart pub get && dart test test/docs_test.dart test/version_test.dart
       - if: steps.scope.outputs.site == 'true'
