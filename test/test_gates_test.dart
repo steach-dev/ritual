@@ -148,9 +148,9 @@ void main() {
           "import 'package:test/test.dart';\n\n"
               "void main() => test('Then new', () => fail('red'));\n",
         );
-        detail = (await gate([TestsGate(TestRunner.dart, report)]))
-            .single
-            .detail;
+        detail = (await gate([
+          TestsGate(TestRunner.dart, report),
+        ])).single.detail;
       });
 
       test('Then it fails among the affected tests, before the full suite', () {

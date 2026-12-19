@@ -9,6 +9,7 @@ import 'package:ritual_cli/src/version.dart';
 
 /// How long the first screen gets to build before it is judged.
 const _settle = Duration(seconds: 5);
+const _mcpCallTimeout = Duration(seconds: 90);
 
 /// The default [LiveLauncher]: drives `dart mcp-server` against the macOS desktop target.
 /// The app is built first because `launch_app` gives up after 90 seconds, which a cold
@@ -56,7 +57,9 @@ base class _RootedClient extends MCPClient with RootsSupport {
 
 Future<LiveRun> _observe(ServerConnection server, Directory root) async {
   Future<CallToolResult> call(String tool, Map<String, Object?> arguments) =>
-      server.callTool(CallToolRequest(name: tool, arguments: arguments));
+      server
+          .callTool(CallToolRequest(name: tool, arguments: arguments))
+          .timeout(_mcpCallTimeout);
 
   final launched = await call('launch_app', {
     'root': root.absolute.uri.toString(),
@@ -65,7 +68,13 @@ Future<LiveRun> _observe(ServerConnection server, Directory root) async {
   if (launched.isError ?? false) {
     return (errors: ['launch failed: ${_text(launched)}'], screenshot: null);
   }
-  final app = launched.structuredContent!;
+  final app = launched.structuredContent;
+  if (app == null) {
+    return (
+      errors: ['launch failed: missing app metadata (${_text(launched)})'],
+      screenshot: null,
+    );
+  }
   try {
     await call('dtd', {'command': 'connect', 'uri': app['dtdUri']});
     await Future<void>.delayed(_settle);

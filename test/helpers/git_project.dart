@@ -80,6 +80,7 @@ Future<List<GateResult>> runGatesAt(
   TaskScope? scope,
   RitualConfig config = const RitualConfig(),
   Toolchain? toolchain,
+  bool fix = false,
 }) async => runGates(
   GateContext(
     root: root,
@@ -89,6 +90,7 @@ Future<List<GateResult>> runGatesAt(
     baseline: baseline,
     parser: _parser(root, config),
     scope: scope,
+    fix: fix,
   ),
   gates,
 );

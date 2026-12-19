@@ -57,23 +57,52 @@ class GateResult {
 
 /// Everything a gate needs to judge the working tree of [root] against its base.
 class GateContext {
-  const GateContext({
+  GateContext({
     required this.root,
     required this.config,
     required this.toolchain,
-    required this.changes,
-    required this.baseline,
+    required ChangeSet changes,
+    AnalyzerBaseline? baseline,
     required this.parser,
     this.scope,
-  });
+    this.fix = false,
+    Future<AnalyzerBaseline> Function()? loadBaseline,
+    Future<ChangeSet> Function()? reloadChanges,
+  }) : _changes = changes,
+       _baseline = baseline,
+       _loadBaseline = loadBaseline,
+       _reloadChanges = reloadChanges;
 
   final Directory root;
   final RitualConfig config;
   final Toolchain toolchain;
-  final ChangeSet changes;
+  ChangeSet _changes;
+  AnalyzerBaseline? _baseline;
+  final Future<AnalyzerBaseline> Function()? _loadBaseline;
+  final Future<ChangeSet> Function()? _reloadChanges;
 
-  /// Analyzer diagnostics present before the change.
-  final AnalyzerBaseline baseline;
+  /// Current working-tree changes against base (refreshed after mutating gates).
+  ChangeSet get changes => _changes;
+
+  /// Whether rewriting gates (G2 format, G3 fix) may modify files on disk.
+  final bool fix;
+
+  /// Analyzer diagnostics present before the change (when already loaded).
+  AnalyzerBaseline get baseline => _baseline ?? AnalyzerBaseline.empty;
+
+  /// Lazily loads and caches the analyzer baseline when needed.
+  Future<AnalyzerBaseline> resolveBaseline() async {
+    if (_baseline case final loaded?) return loaded;
+    final loader = _loadBaseline;
+    if (loader == null) return AnalyzerBaseline.empty;
+    return _baseline = await loader();
+  }
+
+  /// Refreshes [changes] after a gate modifies files on disk (G1 codegen, G2/G3 with `--fix`).
+  Future<void> refreshChanges() async {
+    final reload = _reloadChanges;
+    if (reload != null) _changes = await reload();
+  }
 
   /// The task's scope from its contract; null means "anything goes".
   final TaskScope? scope;
@@ -118,35 +147,48 @@ abstract interface class Gate {
 }
 
 /// Runs [gates] in order; after a blocking failure the rest are skipped.
-Future<List<GateResult>> runGates(GateContext context, List<Gate> gates) async {
+Future<List<GateResult>> runGates(
+  GateContext context,
+  List<Gate> gates, {
+  void Function(GateResult result)? onGate,
+}) async {
   final results = <GateResult>[];
   GateId? blockedBy;
   for (final gate in gates) {
     if (blockedBy != null) {
-      results.add(
-        GateResult(
-          gate.id,
-          Verdict.skip,
-          detail: 'after ${blockedBy.name} failed',
-        ),
+      final skipped = GateResult(
+        gate.id,
+        Verdict.skip,
+        detail: 'after ${blockedBy.name} failed',
       );
+      results.add(skipped);
+      onGate?.call(skipped);
       continue;
     }
     final clock = Stopwatch()..start();
     final result = await _runGate(gate, context);
-    results.add(
-      GateResult(
-        result.gate,
-        result.verdict,
-        detail: result.detail,
-        failures: result.failures,
-        duration: clock.elapsed,
-      ),
+    final recorded = GateResult(
+      result.gate,
+      result.verdict,
+      detail: result.detail,
+      failures: result.failures,
+      duration: clock.elapsed,
     );
+    results.add(recorded);
+    onGate?.call(recorded);
+    if (_mayMutateFiles(gate.id, result.verdict, fix: context.fix)) {
+      await context.refreshChanges();
+    }
     if (result.verdict == Verdict.fail && gate.id.blocking) blockedBy = gate.id;
   }
   return results;
 }
+
+bool _mayMutateFiles(GateId id, Verdict verdict, {required bool fix}) =>
+    (id == GateId.codegen && verdict == Verdict.pass) ||
+    (fix &&
+        (id == GateId.format || id == GateId.fix) &&
+        verdict == Verdict.warn);
 
 Future<GateResult> _runGate(Gate gate, GateContext context) async {
   try {

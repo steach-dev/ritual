@@ -1,5 +1,8 @@
-import { pages, toMarkdown } from '../lib/markdown';
+import { agentPages, agentPreamble, toMarkdown } from '../lib/markdown';
 
 export async function GET() {
-  return new Response((await pages()).map(toMarkdown).join('\n---\n\n'));
+  const docs = (await agentPages()).map(toMarkdown).join('\n---\n\n');
+  return new Response(
+    ['# Ritual — Complete Documentation (for AI agents)', '', agentPreamble, '', '---', '', docs].join('\n'),
+  );
 }

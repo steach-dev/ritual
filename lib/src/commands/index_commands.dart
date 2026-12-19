@@ -69,7 +69,8 @@ class FindCommand extends _IndexedCommand with ProjectOption {
       ..addFlag(
         'similar',
         negatable: false,
-        help: 'Match names with the same words (AppPrimaryButton ~ ButtonPrimary).',
+        help:
+            'Match names with the same words (AppPrimaryButton ~ ButtonPrimary).',
       );
     addProjectOption();
   }

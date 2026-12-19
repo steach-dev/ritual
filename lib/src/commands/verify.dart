@@ -24,6 +24,12 @@ class VerifyCommand extends Command<int> with ProjectOption {
         help: "Task id: use its contract's scope, criteria and gates.",
       )
       ..addFlag(
+        'fix',
+        negatable: false,
+        help:
+            'Apply dart format and dart fix to changed files (default is read-only).',
+      )
+      ..addFlag(
         'json',
         negatable: false,
         help: 'Print the result as JSON instead of the gate table.',
@@ -40,16 +46,22 @@ class VerifyCommand extends Command<int> with ProjectOption {
 
   @override
   Future<int> run() async {
+    final asJson = argResults!.flag('json');
+    final streamRows = !asJson && _out == stdout && stdout.hasTerminal;
     try {
       final report = await verify(
         projectRoot,
         base: argResults!.option('base')!,
         taskId: argResults!.option('task'),
+        fix: argResults!.flag('fix'),
+        onGate: streamRows
+            ? (result) => _out.writeln(VerifyReport.row(result))
+            : null,
       );
       _out.writeln(
-        argResults!.flag('json')
+        asJson
             ? const JsonEncoder.withIndent('  ').convert(report.toJson())
-            : report.toText(),
+            : report.toText(includeTable: !streamRows),
       );
       return report.blocked ? 1 : 0;
     } on ProjectUnavailable catch (error) {

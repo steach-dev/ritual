@@ -10,14 +10,13 @@ max_tokens: 800
 - **Never edit generated files** (`*.g.dart`, `*.freezed.dart`, `*.gr.dart`, `*.mocks.dart`).
   Change the source and let the build regenerate them. Ritual's guard gate fails a run that
   touches a generated file without its source.
-- **Ritual runs the build.** The codegen gate runs `dart run build_runner build` when a changed
-  file has a `part` directive to generated code. Write the source correctly; don't paste
-  generated code to make the analyzer quiet.
-- **freezed (3.x and later).** Data classes are `abstract class User with _$User` (or
-  `sealed class` for unions), with `const factory User({required String id}) = _User;`.
-  Add `part 'user.freezed.dart';` and, for JSON, `part 'user.g.dart';` plus
+- **Ritual runs the build.** The codegen gate runs `dart run build_runner build
+  --delete-conflicting-outputs` when a changed file touches generated code. Write the source
+  correctly; don't paste generated code to make the analyzer quiet.
+- **freezed.** On Freezed 3.x, data classes are `abstract class User with _$User` (or
+  `sealed class` for unions) and switch with Dart patterns (`when`/`map` are gone). On Freezed
+  2.x, follow the existing classes in the repo. For JSON, add `part 'user.g.dart';` plus
   `factory User.fromJson(Map<String, dynamic> json) => _$UserFromJson(json);`.
-  Switch over sealed unions with patterns; `when`/`map` are gone.
 - **json_serializable.** `@JsonSerializable()` on the class, `part 'x.g.dart';`,
   `fromJson`/`toJson` delegating to the generated functions; rename fields with
   `@JsonKey(name: 'snake_case')` rather than renaming the Dart field.

@@ -50,8 +50,17 @@ void main() {
       baseline = AnalyzerBaseline(await analyzeProject(project(), Toolchain()));
     });
 
-    Future<List<GateResult>> gate(List<Gate> gates, {TaskScope? scope}) =>
-        runGatesAt(project(), gates, baseline: baseline, scope: scope);
+    Future<List<GateResult>> gate(
+      List<Gate> gates, {
+      TaskScope? scope,
+      bool fix = false,
+    }) => runGatesAt(
+      project(),
+      gates,
+      baseline: baseline,
+      scope: scope,
+      fix: fix,
+    );
 
     group('When a generated file is edited without its source', () {
       late GateResult result;
@@ -152,11 +161,30 @@ void main() {
       });
     });
 
-    group('When a changed file is badly formatted', () {
+    group('When a badly formatted file is checked in read-only mode', () {
       late GateResult result;
       setUp(() async {
         writeFile(project(), 'lib/src/extra.dart', 'int  answer( )=>42;\n');
         result = (await gate([const FormatGate()])).single;
+      });
+
+      test('Then the format gate warns without rewriting the file', () {
+        expect(
+          result.detail,
+          'needs formatting: lib/src/extra.dart (run `ritual verify --fix`)',
+        );
+        expect(
+          readFile(project(), 'lib/src/extra.dart'),
+          'int  answer( )=>42;\n',
+        );
+      });
+    });
+
+    group('When a badly formatted file is checked with fix enabled', () {
+      late GateResult result;
+      setUp(() async {
+        writeFile(project(), 'lib/src/extra.dart', 'int  answer( )=>42;\n');
+        result = (await gate([const FormatGate()], fix: true)).single;
       });
 
       test('Then the format gate warns that it formatted the file', () {
@@ -170,14 +198,14 @@ void main() {
       });
     });
 
-    group('When a changed file has a fixable lint', () {
+    group('When a changed file has a fixable lint and fix is enabled', () {
       setUp(() async {
         writeFile(
           project(),
           'lib/src/extra.dart',
           'Object make() => new Object();\n',
         );
-        await gate([const FixGate()]);
+        await gate([const FixGate()], fix: true);
       });
 
       test('Then the fix gate rewrites it', () {

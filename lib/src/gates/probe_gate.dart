@@ -26,6 +26,8 @@ typedef _Problem = ({String probe, ProbeIssue issue, String message});
 
 /// How long a server gets to answer its first request (§3.11).
 const _startTimeout = Duration(seconds: 60);
+const _commandTimeout = Duration(seconds: 60);
+const _requestTimeout = Duration(seconds: 30);
 const _stopTimeout = Duration(seconds: 5);
 const _pollInterval = Duration(milliseconds: 200);
 const _logTailLines = 40;
@@ -202,9 +204,32 @@ String? _entry(Directory root, String folder, String name, String marker) {
   return entry == null ? null : pathlib.relative(entry.path, from: root.path);
 }
 
-// shortcut: no timeout on command probes; add one when a probe can hang (servers use http_probes).
-Future<ProcessResult> _shell(Directory root, String command) =>
-    Process.run('sh', ['-c', command], workingDirectory: root.path);
+Future<ProcessResult> _shell(Directory root, String command) async {
+  final process = await Process.start('sh', [
+    '-c',
+    command,
+  ], workingDirectory: root.path);
+  final stdoutFuture = process.stdout.transform(utf8.decoder).join();
+  final stderrFuture = process.stderr.transform(utf8.decoder).join();
+  var timedOut = false;
+  final exitCode = await process.exitCode.timeout(
+    _commandTimeout,
+    onTimeout: () {
+      timedOut = true;
+      process.kill(ProcessSignal.sigkill);
+      return -1;
+    },
+  );
+  final err = await stderrFuture;
+  return ProcessResult(
+    process.pid,
+    exitCode,
+    await stdoutFuture,
+    timedOut
+        ? '${err.isEmpty ? '' : '$err\n'}timed out after ${_commandTimeout.inSeconds} s'
+        : err,
+  );
+}
 
 Future<List<_Problem>> _runCommand(Directory root, CommandProbe probe) async {
   final result = await _shell(root, probe.run);
@@ -262,18 +287,20 @@ Future<bool> _answers(Uri url, Process server) async {
 Future<List<_Problem>> _request(Uri base, HttpProbe probe) async {
   final label =
       '${probe.criterion ?? 'http'} (${probe.method.name.toUpperCase()} ${probe.path})';
-  final client = HttpClient();
+  final client = HttpClient()..connectionTimeout = _requestTimeout;
   try {
-    final request = await client.openUrl(
-      probe.method.name.toUpperCase(),
-      base.resolve(probe.path),
-    );
+    final request = await client
+        .openUrl(probe.method.name.toUpperCase(), base.resolve(probe.path))
+        .timeout(_requestTimeout);
     if (probe.json case final body?) {
       request.headers.contentType = ContentType.json;
       request.write(jsonEncode(body));
     }
-    final response = await request.close();
-    final body = await response.transform(utf8.decoder).join();
+    final response = await request.close().timeout(_requestTimeout);
+    final body = await response
+        .transform(utf8.decoder)
+        .join()
+        .timeout(_requestTimeout);
     final expected = probe.jsonSubset;
     final text = probe.bodyContains;
     return [

@@ -127,8 +127,9 @@ void main() {
     late StageResult result;
     setUp(() async {
       final claude = fakeAgent(dir(), stdout: _success);
-      result = await ClaudeCodeRunner(executable: claude.path)
-          .run(_planRequest(dir()));
+      result = await ClaudeCodeRunner(
+        executable: claude.path,
+      ).run(_planRequest(dir()));
     });
 
     group('When the stage runs', () {
@@ -193,8 +194,9 @@ void main() {
     late StageResult result;
     setUp(() async {
       final claude = fakeAgent(dir(), stdout: _budgetTrip);
-      result = await ClaudeCodeRunner(executable: claude.path)
-          .run(_planRequest(dir()));
+      result = await ClaudeCodeRunner(
+        executable: claude.path,
+      ).run(_planRequest(dir()));
     });
 
     group('When the stage runs', () {
@@ -216,8 +218,9 @@ void main() {
     late StageResult result;
     setUp(() async {
       final claude = fakeAgent(dir(), stdout: _usageLimit);
-      result = await ClaudeCodeRunner(executable: claude.path)
-          .run(_planRequest(dir()));
+      result = await ClaudeCodeRunner(
+        executable: claude.path,
+      ).run(_planRequest(dir()));
     });
 
     group('When the stage runs', () {
@@ -235,8 +238,9 @@ void main() {
     late StageResult result;
     setUp(() async {
       final claude = fakeAgent(dir(), stderr: 'boom', exitCode: 1);
-      result = await ClaudeCodeRunner(executable: claude.path)
-          .run(_planRequest(dir()));
+      result = await ClaudeCodeRunner(
+        executable: claude.path,
+      ).run(_planRequest(dir()));
     });
 
     group('When the stage runs', () {

@@ -44,9 +44,18 @@ List<String> antigravityArguments(StageRequest request, {String? model}) {
 /// Print mode quietly refuses any tool the rules do not allow.
 Map<String, List<String>> _permissions(Stage stage) => {
   'allow': [
-    if (!stage.readOnly) ...['command(dart)', 'command(flutter)'],
+    if (!stage.readOnly) ...[
+      'command(dart)',
+      'command(flutter)',
+      'command(fvm)',
+      'command(dart_frog)',
+      'command(serverpod)',
+    ],
   ],
-  'deny': ['command(git)', if (stage.readOnly) 'write_file'],
+  'deny': [
+    'command(git)',
+    if (stage.readOnly) ...['write_file', 'edit_file'],
+  ],
 };
 
 /// Reads the result object `agy -p --output-format json` prints as its last line.

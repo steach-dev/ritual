@@ -33,6 +33,37 @@ class DoctorReport {
 
   bool get healthy => problems.isEmpty;
 
+  /// Human-readable summary for `ritual doctor`.
+  String toText() {
+    final sdkParts = [
+      'Dart ${dartVersion ?? 'not found'}',
+      if (profile.usesFlutter) 'Flutter ${flutterVersion ?? 'not found'}',
+    ];
+    final toolSummary = [
+      for (final MapEntry(:key, :value) in tools.entries)
+        '${key.executable} (${value ? 'ok' : 'missing'})',
+    ].join(', ');
+    final frameworks = [
+      for (final MapEntry(:key, :value) in profile.frameworks.entries)
+        '${key.name}: ${value.id}',
+    ].join(', ');
+    return [
+      'Project:    ${profile.name} (${profile.kind.id})',
+      if (frameworks.isNotEmpty) 'Frameworks: $frameworks',
+      if (profile.workspace.isNotEmpty)
+        'Workspace:  ${profile.workspace.length} package(s)',
+      'Toolchain:  ${sdkParts.join(', ')} (via ${toolchain.source.name}'
+          '${toolchain.fvmVersion == null ? '' : ' ${toolchain.fvmVersion}'})',
+      'Tools:      $toolSummary',
+      if (healthy)
+        'Status:     healthy'
+      else ...[
+        'Problems (${problems.length}):',
+        for (final problem in problems) '  - $problem',
+      ],
+    ].join('\n');
+  }
+
   Map<String, Object?> toJson() => {
     'profile': profile.toJson(),
     'toolchain': {
@@ -57,9 +88,15 @@ Future<DoctorReport> diagnose(
   RunnerKind runner = RunnerKind.claudeCode,
 }) async {
   final profile = detect(root);
+  const agentTools = {
+    ExternalTool.claude,
+    ExternalTool.agy,
+    ExternalTool.codex,
+  };
   final tools = {
     for (final tool in ExternalTool.values)
       if (tool.executable == runner.executable ||
+          agentTools.contains(tool) ||
           tool.requiredBy(profile, root))
         tool: hasTool(tool.executable),
   };

@@ -1,386 +1,252 @@
 ---
-title: "Commands"
-description: Every ritual command, its options and exit codes.
+title: Commands
+description: Every ritual command, option, exit code, and file it reads or writes.
 sidebar:
+  label: Commands
   order: 1
-tableOfContents:
-  maxHeadingLevel: 3
 ---
 
-Each command links to its usage, options and exit codes. `ritual help` lists them in the terminal.
-Any command exits `64` when it is used wrongly.
+## Exit codes
 
-## Setup
-
-| Command | What it does |
+| Code | Meaning |
 |---|---|
-| [`ritual init`](#ritual-init) | Detects the project, asks questions, writes `ritual.yaml`. |
-| [`ritual doctor`](#ritual-doctor) | Prints the detected project profile, toolchain and tools as JSON. |
-| [`ritual help`](#ritual-help) | Lists commands. |
+| `0` | Success (all blocking gates passed, project healthy, or contract valid) |
+| `1` | Blocking gate failed, toolchain problem, or autonomous run blocked |
+| `64` | Invalid CLI usage or arguments (`EX_USAGE`) |
+| `65` | Invalid contract (`EX_DATAERR`) |
+| `66` | Missing project (`pubspec.yaml`), git repository, ref, or task (`EX_NOINPUT`) |
+| `78` | Invalid `ritual.yaml` (`EX_CONFIG`) |
+| `130` | Interrupted by `Ctrl-C` (`SIGINT`) |
+
+---
+
+### ritual setup
+
+One-time global installation of Ritual on a coding agent (`antigravity`, `claude`, `codex`,
+`cursor`).
+
+```bash
+ritual setup <claude|antigravity|codex|cursor> [--force] [--user-config]
+```
+
+| Option | Description |
+|---|---|
+| `--force` (`-f`) | Overwrite existing Ritual plugin and skill files. |
+| `--user-config` | For Claude Code: write user-level skills and hooks to `~/.claude/` instead of guiding the marketplace plugin. |
+
+For `antigravity`, writes a native plugin to `~/.gemini/config/plugins/ritual/` pinned to your
+installed `ritual` executable path.
+
+---
 
 ### ritual init
 
-Every question has a default, taken on an empty answer. It does not overwrite a different
-`ritual.yaml` without asking. The last question asks which coding agent to set up; see
-[connect your agent](/how-to/connect-your-agent/) for the files each one gets.
-
-```plaintext
-ritual init [--project <dir>] [--agent claude|codex|antigravity|cursor]
-```
-
-| Option | Default | Meaning |
-|---|---|---|
-| `--project <dir>` | `.` | Project directory. The folder may also be given on its own, as in `ritual init ../app`. |
-| `--agent <name>` | asked | Sets up this agent without asking. Repeat it for several agents. |
-
-| Exit code | When |
-|---|---|
-| `0` | Done. |
-| `66` | No project found. |
-| `78` | The existing `ritual.yaml` is invalid. |
+Detects your project (frameworks, Flutter flavors, Melos/pub workspace members, layers, design
+system), writes `ritual.yaml`, updates `.gitignore`, and optionally configures project-scoped
+agent files.
 
 ```bash
-ritual init
+ritual init [--project <dir>] [--yes] [--agent <agent>]
 ```
+
+| Option | Description |
+|---|---|
+| `--project` | Project directory (default `.`). Also accepted as a positional argument. |
+| `--yes` (`-y`) | Accept defaults without prompting (for agents and CI). Sets up no agent unless `--agent` is also passed. |
+| `--agent` | Set up a coding agent in this repo (repeatable): `claude`, `antigravity`, `codex`, `cursor`. Default interactive choice is `none`. |
+
+---
 
 ### ritual doctor
 
-It also lists project skills that do not parse.
-
-```plaintext
-ritual doctor [--project <dir>]
-```
-
-| Option | Default | Meaning |
-|---|---|---|
-| `--project <dir>` | `.` | Project directory. The folder may also be given on its own, as in `ritual doctor ../app`. |
-
-| Exit code | When |
-|---|---|
-| `0` | The toolchain satisfies the project. |
-| `1` | Something is listed under `toolchain.problems`. |
-| `66` | The folder could not be read. |
+Checks the detected project profile, Dart/Flutter SDK constraints, FVM pin (only within the git
+repo, ignoring global `~/.fvmrc`), `.ritual/skills/*.md` files, and available tools (`git`,
+`claude`, `agy`, `codex`, `dart_frog`, `serverpod`, `docker`).
 
 ```bash
-ritual doctor
+ritual doctor [--project <dir>] [--json]
 ```
 
-### ritual help
-
-With a command name, prints that command's usage.
-
-```bash
-ritual help task new
-```
-
-## Tasks
-
-| Command | What it does |
+| Option | Description |
 |---|---|
-| [`ritual task new`](#ritual-task-new) | Writes a draft [contract](/reference/contract/). |
-| [`ritual task check`](#ritual-task-check) | Validates a contract against the project. |
-| [`ritual task revise`](#ritual-task-revise) | Adds a note to a contract, then checks it. |
+| `--project` | Project directory (default `.`). |
+| `--json` | Print the full profile, toolchain, and tools as JSON instead of the human-readable summary. |
 
-### ritual task new
-
-Ids use lowercase letters, digits and hyphens. With `--agent`, the agent named by `runner.kind` in
-[`ritual.yaml`](/reference/ritual-yaml/#runner) runs in your terminal and is billed to your
-account; no Ritual budget applies.
-
-```plaintext
-ritual task new <id> "<goal>" [--kind fix] [--agent]
-```
-
-| Option | Default | Meaning |
-|---|---|---|
-| `--kind feature\|fix` | `feature` | Kind of task. |
-| `--agent` | off | Your agent writes the contract with you. |
-| `--project <dir>` | `.` | Project directory. |
-
-| Exit code | When |
-|---|---|
-| `0` | Draft written, or the agent’s contract is valid. |
-| `65` | The contract the agent wrote is invalid. |
-| `66` | The agent wrote no contract. |
-| `69` | `--agent` could not start the agent. |
-| `73` | The contract already exists. |
-
-```bash
-ritual task new avatar "Add an avatar to the profile screen" --agent
-```
-
-### ritual task check
-
-```plaintext
-ritual task check <id>
-```
-
-| Option | Default | Meaning |
-|---|---|---|
-| `--project <dir>` | `.` | Project directory. |
-
-| Exit code | When |
-|---|---|
-| `0` | The contract is valid. |
-| `65` | The contract is invalid. |
-| `66` | No contract or project found. |
-| `78` | `ritual.yaml` is invalid. |
-
-```bash
-ritual task check avatar
-```
-
-### ritual task revise
-
-Adds the note under `notes`.
-
-```plaintext
-ritual task revise <id> "<feedback>"
-```
-
-| Option | Default | Meaning |
-|---|---|---|
-| `--project <dir>` | `.` | Project directory. |
-
-| Exit code | When |
-|---|---|
-| `0` | Note added and the contract is valid. |
-| `65` | The contract is invalid. |
-| `66` | No contract or project found. |
-| `78` | `ritual.yaml` is invalid. |
-
-```bash
-ritual task revise avatar "Use the existing AppAvatar widget"
-```
-
-## Verification and runs
-
-| Command | What it does |
-|---|---|
-| [`ritual verify`](#ritual-verify) | Runs the [gates](/reference/gates/) on the current changes. |
-| [`ritual run`](#ritual-run) | Carries out a task until the gates pass or a limit stops it. |
+---
 
 ### ritual verify
 
-It formats and applies `dart fix` to changed files, so it may rewrite them. It also runs your
-tests and, with `--task`, the contract's probe commands. See
-[what Ritual runs](/reference/what-ritual-runs/).
-
-```plaintext
-ritual verify [--base <ref>] [--task <id>] [--json]
-```
-
-| Option | Default | Meaning |
-|---|---|---|
-| `--base <ref>` | `HEAD` | Git ref the change is measured against. |
-| `--task <id>` | none | Use this contract’s scope, criteria and gates. |
-| `--json` | off | Print the result as JSON instead of the gate table. See below. |
-| `--project <dir>` | `.` | Project directory. |
-
-| Exit code | When |
-|---|---|
-| `0` | No blocking gate failed. |
-| `1` | A blocking gate failed. |
-| `65` | The contract is invalid. |
-| `66` | No project, git ref or contract found. |
-| `78` | `ritual.yaml` is invalid. |
+Runs the verification gates (`G0`–`G12`) on your working tree against a git ref. Read-only by
+default; never calls an LLM.
 
 ```bash
-ritual verify --base main
+ritual verify [--project <dir>] [--base <ref>] [--task <id>] [--fix] [--json]
 ```
 
-With `--json`, the output is one object. `blocked` is `true` when a gate that blocks failed. Each
-gate in `gates` has its `verdict` (`pass`, `fail`, `warn` or `skip`), its time in milliseconds,
-and a `detail` unless it passed. This example is cut to four of the thirteen gates, and the
-analyzer's detail to its first line:
-
-```json
-{
-  "blocked": true,
-  "gates": [
-    { "gate": "guard", "verdict": "pass", "ms": 2 },
-    { "gate": "codegen", "verdict": "skip", "ms": 0, "detail": "project has no codegen" },
-    { "gate": "format", "verdict": "warn", "ms": 340, "detail": "formatted lib/src/slugify.dart" },
-    { "gate": "analyze", "verdict": "fail", "ms": 1920, "detail": "GATE analyze FAILED (1 diagnostics, 1 files)\n…" }
-  ]
-}
-```
-
-### ritual run
-
-Starts the agent named by `runner.kind` (Claude Code by default) and costs money. Limits are set
-under `budgets` in [`ritual.yaml`](/reference/ritual-yaml/).
-
-```plaintext
-ritual run <task> [--base <ref>] [--resume]
-```
-
-| Option | Default | Meaning |
-|---|---|---|
-| `--base <ref>` | `HEAD` | Git ref the run branches from. |
-| `--resume` | off | Continue the saved run. |
-| `--project <dir>` | `.` | Project directory. |
-
-| Exit code | When |
+| Option | Description |
 |---|---|
-| `0` | The task is green. |
-| `1` | The run is blocked. |
-| `65` | The contract is invalid. |
-| `66` | No project, git ref, contract or saved run found. |
-| `78` | `ritual.yaml` is invalid. |
-| `130` | Interrupted. |
+| `--project` | Project directory (default `.`). |
+| `--base` | Git ref to diff and baseline against (default `HEAD`). |
+| `--task` | Task id whose `.ritual/tasks/<id>/contract.yaml` supplies scope, criteria, UI targets, probes, and gate selection. |
+| `--fix` | Apply `dart format` and `dart fix --apply` to changed non-generated Dart files before analysis. |
+| `--json` | Print `{blocked, gates}` as JSON instead of the text gate table. |
 
-```bash
-ritual run avatar
-```
-
-## MCP and indexing
-
-| Command | What it does |
-|---|---|
-| [`ritual mcp`](#ritual-mcp) | Serves the [MCP tools](/reference/mcp-tools/) over stdio until the client disconnects. |
-| [`ritual index`](#ritual-index) | Builds or updates `.ritual/index.json`. |
-| [`ritual find`](#ritual-find) | Searches project symbols by name. |
-| [`ritual context`](#ritual-context) | Prints the context an agent stage gets for a goal. |
+---
 
 ### ritual mcp
 
-Your agent starts it; see [connect your agent](/how-to/connect-your-agent/).
+Starts the Ritual stdio MCP server serving all 8 deterministic tools.
 
-```plaintext
+```bash
 ritual mcp [--project <dir>]
 ```
 
-| Option | Default | Meaning |
-|---|---|---|
-| `--project <dir>` | `.` | Project directory. |
-
-| Exit code | When |
+| Option | Description |
 |---|---|
-| `0` | The client disconnected. |
+| `--project` | Default project directory (default `.`). Individual tool calls may also pass `project`. |
 
-```bash
-ritual mcp
-```
+---
 
 ### ritual index
 
-```plaintext
+Builds or incrementally updates `.ritual/index.json` (AST symbol index and import graph).
+
+```bash
 ritual index [--project <dir>]
 ```
 
-| Option | Default | Meaning |
-|---|---|---|
-| `--project <dir>` | `.` | Project directory. The folder may also be given on its own, as in `ritual index ../app`. |
-
-| Exit code | When |
+| Option | Description |
 |---|---|
-| `0` | Index written. |
-| `66` | No project found. |
-| `78` | `ritual.yaml` is invalid. |
+| `--project` | Project directory (default `.`). |
 
-```bash
-ritual index
-```
-
-```text
-Indexed 5 files (0 parsed), 5 symbols → .ritual/index.json
-```
+---
 
 ### ritual find
 
-```plaintext
-ritual find <query> [--kind <kind>] [--similar]
-```
-
-| Option | Default | Meaning |
-|---|---|---|
-| `--kind <kind>` | any | Only symbols of this kind. |
-| `--similar` | off | Match names made of the same words. |
-| `--project <dir>` | `.` | Project directory. |
-
-| Exit code | When |
-|---|---|
-| `0` | Matches printed. |
-| `1` | Nothing found. |
-| `66` | No project found. |
-| `78` | `ritual.yaml` is invalid. |
+Searches the project's symbol index by substring or by word similarity (`--similar`).
 
 ```bash
-ritual find slug --kind function
+ritual find <query> [--project <dir>] [--kind <kind>] [--similar]
 ```
 
-```text
-function       lib/src/greeter_base.dart:9  String slugify(String title)
-```
+| Option | Description |
+|---|---|
+| `--project` | Project directory (default `.`). |
+| `--kind` | Filter to one symbol kind: `class`, `widget`, `mixin`, `extension`, `extension_type`, `enum`, `function`, `typedef`, `variable`, `provider`, `token`. |
+| `--similar` | Match symbols sharing words with `<query>` (`AppPrimaryButton` ~ `PrimaryButton`). |
+
+---
 
 ### ritual context
 
-```plaintext
-ritual context "<goal>" [--budget <tokens>]
-```
-
-| Option | Default | Meaning |
-|---|---|---|
-| `--budget <tokens>` | `12000` | Approximate size limit. |
-| `--project <dir>` | `.` | Project directory. |
-
-| Exit code | When |
-|---|---|
-| `0` | Context printed. |
-| `66` | No project found. |
-| `78` | `ritual.yaml` is invalid. |
+Prints a budgeted Markdown context pack for a free-text goal.
 
 ```bash
-ritual context "Add dark mode" --budget 6000
+ritual context "<goal>" [--project <dir>] [--budget <tokens>]
 ```
 
-## Hooks
-
-| Command | What it does |
+| Option | Description |
 |---|---|
-| [`ritual hook session-start`](#ritual-hook-session-start) | Records the commit an agent session starts from. |
-| [`ritual hook stop`](#ritual-hook-stop) | Verifies the session’s changes when the agent finishes a turn. |
+| `--project` | Project directory (default `.`). |
+| `--budget` | Approximate token budget (default `12000`). |
+
+---
+
+### ritual task new
+
+Creates `.ritual/tasks/<id>/contract.yaml` from a template, or opens an interactive agent session
+with `--agent` to interview you and write a validated contract.
+
+```bash
+ritual task new <id> "<goal>" [--project <dir>] [--kind <kind>] [--agent]
+```
+
+| Option | Description |
+|---|---|
+| `--project` | Project directory (default `.`). |
+| `--kind` | Task kind: `feature` (default), `fix`, `refactor`, or `chore`. |
+| `--agent` | Launch the configured `runner.kind` agent interactively to draft and validate the contract. |
+
+---
+
+### ritual task check
+
+Validates `.ritual/tasks/<id>/contract.yaml` against the project and prints every error with its
+YAML path (or `valid`).
+
+```bash
+ritual task check <id> [--project <dir>]
+```
+
+| Option | Description |
+|---|---|
+| `--project` | Project directory (default `.`). |
+
+---
+
+### ritual task revise
+
+Opens an interactive session with the configured agent to update an existing contract.
+
+```bash
+ritual task revise <id> [--project <dir>]
+```
+
+| Option | Description |
+|---|---|
+| `--project` | Project directory (default `.`). |
+
+---
+
+### ritual run
+
+Runs a task autonomously in a per-task git worktree (`.ritual/wt/<id>` on branch `ritual/<id>`)
+through Plan → Implement → Gates (`--fix`) → Repair → Review, writing `bundle.md`.
+
+```bash
+ritual run <id> [--project <dir>] [--base <ref>] [--resume]
+```
+
+| Option | Description |
+|---|---|
+| `--project` | Project directory (default `.`). |
+| `--base` | Git ref to branch from (default `HEAD`). |
+| `--resume` | Continue the last saved run of `<id>` from its last completed step. |
+
+---
+
+### ritual help
+
+Prints global usage or help for a specific command (`ritual help <command>`).
+
+---
 
 ### ritual hook session-start
 
-Your agent's hook runs it with the hook event on stdin: the Claude Code plugin, or the hooks
-[`ritual init --agent`](/how-to/connect-your-agent/) writes for Codex, Antigravity and Cursor. It
-reads each agent's event format. In a project without `ritual.yaml` it does nothing.
+Called by agent `SessionStart` hooks. Records the starting git commit and initial `.dart` /
+`pubspec.yaml` fingerprint, and injects a concise Ritual reminder naming matching Dart/Flutter
+skills (Claude Code and Antigravity). Projects without `ritual.yaml` exit `0` silently.
 
-```plaintext
-ritual hook session-start
-```
-
-| Exit code | When |
-|---|---|
-| `0` | Always. |
+---
 
 ### ritual hook stop
 
-Run by your agent's hook with the hook event on stdin. It acts only when Dart files or
-`pubspec.yaml` changed. When a blocking gate fails, the report goes back to the agent in the
-form that agent expects: on stderr with exit code 2 for Claude Code and Codex,
-`{"decision": "continue", "reason": …}` for Antigravity, and `{"followup_message": …}` for
-Cursor.
+Called by agent `Stop` hooks. Skips silently when no `ritual.yaml` exists, when the turn was
+cancelled or errored, or when no `.dart` / `pubspec.yaml` files changed since the last check.
+Otherwise runs read-only `ritual verify` and returns blocking failures to the agent for one repair
+turn.
 
-```plaintext
-ritual hook stop
-```
+---
 
-| Exit code | When |
-|---|---|
-| `0` | Passed, nothing to check, already sent back once, or the report went to Antigravity or Cursor on stdout. |
-| `2` | A blocking gate failed; the report goes back to Claude Code or Codex. |
+## Files Ritual reads and writes
 
-## Files
-
-| Path | Holds |
-|---|---|
-| `ritual.yaml` | [Project settings](/reference/ritual-yaml/). |
-| `.ritual/tasks/<id>/contract.yaml` | A task contract. |
-| `.ritual/skills/` | Your own skills for agent stages. |
-| `.ritual/runs/<id>/state.json` | Progress of the latest run. |
-| `.ritual/runs/<id>/<number>/` | One run's bundle. |
-| `.ritual/wt/` | The git worktree a run works in. |
-| `.ritual/index.json` | The symbol index. |
+| Path | Commit to git? | Purpose |
+|---|---|---|
+| `ritual.yaml` | Yes | Project config (layers, design system, sweep surfaces, budgets, runner). |
+| `.ritual/tasks/<id>/contract.yaml` | Optional | Task acceptance criteria, scope, UI targets, and probes. |
+| `.ritual/skills/*.md` | Yes | Project-specific skills and overrides. |
+| `.ritual/index.json` | No (gitignored) | Incremental AST symbol & import cache. |
+| `.ritual/runs/` | No (gitignored) | Run state and `bundle.md` evidence reports. |
+| `.ritual/wt/` | No (gitignored) | Isolated per-task git worktrees (`.ritual/wt/<task>`). |
+| `build/ritual/live.png` | No (gitignored) | Screenshot captured by G12 (`live`) on macOS. |
+| `.agents/plugins/ritual/`, `.claude/`, `.mcp.json`, `.codex/`, `.cursor/` | Optional | Project-scoped agent setup written by `ritual init --agent`. |

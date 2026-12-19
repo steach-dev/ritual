@@ -11,7 +11,8 @@ enum AppPlatform { android, ios, web, macos, windows, linux }
 enum ProjectTrait {
   addToApp(
     'add_to_app',
-    prevents: "Assuming a standalone app entrypoint and breaking the host app's native build.",
+    prevents:
+        "Assuming a standalone app entrypoint and breaking the host app's native build.",
   ),
   flutterFlowExport(
     'flutterflow_export',
@@ -20,7 +21,8 @@ enum ProjectTrait {
   ),
   publishable(
     'publishable',
-    prevents: 'Changing public API without a CHANGELOG entry and a semver-correct version bump.',
+    prevents:
+        'Changing public API without a CHANGELOG entry and a semver-correct version bump.',
   ),
   officialMvvm(
     'official_mvvm',
@@ -30,7 +32,8 @@ enum ProjectTrait {
   ),
   flameGame(
     'flame_game',
-    prevents: 'Driving per-frame game state through setState, or sweeping game canvases for overflow.',
+    prevents:
+        'Driving per-frame game state through setState, or sweeping game canvases for overflow.',
   ),
   driftDatabase(
     'drift_database',
@@ -39,11 +42,13 @@ enum ProjectTrait {
   ),
   legacyDart2(
     'legacy_dart2',
-    prevents: 'Writing records, patterns or sealed classes in a package whose language version is below 3.0.',
+    prevents:
+        'Writing records, patterns or sealed classes in a package whose language version is below 3.0.',
   ),
   preNullSafety(
     'pre_null_safety',
-    prevents: 'Running agents on code that current Dart SDKs refuse to compile (language version below 2.12).',
+    prevents:
+        'Running agents on code that current Dart SDKs refuse to compile (language version below 2.12).',
   );
 
   const ProjectTrait(

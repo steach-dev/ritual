@@ -37,12 +37,23 @@ class VerifyReport {
     (result) => result.verdict == Verdict.fail && result.gate.blocking,
   );
 
-  /// The gate table, then the detail of every gate that did not simply pass.
-  String toText() => [
+  /// Formats one row of the gate table (with inline skip reason when skipped).
+  static String row(GateResult result) {
+    final base =
+        '${result.gate.number.padRight(4)}'
+        '${result.gate.name.padRight(9)}${result.verdict.name}';
+    return result.verdict == Verdict.skip && result.detail.isNotEmpty
+        ? '$base (${result.detail})'
+        : base;
+  }
+
+  /// The gate table (unless [includeTable] is false), then details of failed/warned gates.
+  String toText({bool includeTable = true}) => [
+    if (includeTable)
+      for (final result in results) row(result),
     for (final result in results)
-      '${result.gate.number.padRight(4)}${result.gate.name.padRight(9)}${result.verdict.name}',
-    for (final result in results)
-      if (result.verdict != Verdict.pass && result.detail.isNotEmpty) ...[
+      if ((result.verdict == Verdict.fail || result.verdict == Verdict.warn) &&
+          result.detail.isNotEmpty) ...[
         '',
         result.detail,
       ],
@@ -57,33 +68,54 @@ class VerifyReport {
   };
 }
 
+/// Optional settings for [runGatesOn].
+class GateRunOptions {
+  const GateRunOptions({
+    this.contract,
+    this.baseline,
+    this.loadBaseline,
+    this.report,
+    this.fix = false,
+    this.onGate,
+  });
+
+  final Contract? contract;
+  final AnalyzerBaseline? baseline;
+  final Future<AnalyzerBaseline> Function()? loadBaseline;
+  final TestReport? report;
+  final bool fix;
+  final void Function(GateResult result)? onGate;
+}
+
 /// Runs the gates on the working tree of [root] against git ref [base]; with [taskId], the
 /// task's contract supplies the scope, the acceptance criteria, and which gates run.
-/// Throws [ProjectUnavailable] for a missing project, git ref or contract, or an invalid one.
+/// Read-only by default; pass [fix] to apply formatting and `dart fix`.
 Future<VerifyReport> verify(
   Directory root, {
   String base = 'HEAD',
   String? taskId,
+  bool fix = false,
+  void Function(GateResult result)? onGate,
 }) async {
   final project = openProject(root);
   return VerifyReport(
     await runGatesOn(
       project,
       base: base,
-      contract: taskId == null ? null : loadContract(project, taskId),
+      options: GateRunOptions(
+        contract: taskId == null ? null : loadContract(project, taskId),
+        fix: fix,
+        onGate: onGate,
+      ),
     ),
   );
 }
 
-/// Every gate for [contract] on [project]'s working tree against git ref [base]. Pass
-/// [baseline] to reuse the analyzer diagnostics at [base] across rounds, and [report] to read
-/// the test outcomes afterwards.
+/// Every gate for [options] on [project]'s working tree against git ref [base].
 Future<List<GateResult>> runGatesOn(
   OpenProject project, {
   required String base,
-  Contract? contract,
-  AnalyzerBaseline? baseline,
-  TestReport? report,
+  GateRunOptions options = const GateRunOptions(),
 }) async {
   final toolchain = Toolchain.resolve(project.root);
   final context = GateContext(
@@ -91,13 +123,23 @@ Future<List<GateResult>> runGatesOn(
     config: project.config,
     toolchain: toolchain,
     changes: await _changes(project.root, base),
-    baseline: baseline ?? await analyzerBaselineAt(project, base),
+    baseline: options.baseline,
+    loadBaseline:
+        options.loadBaseline ?? () => analyzerBaselineAt(project, base),
+    reloadChanges: () => _changes(project.root, base),
     parser: project.parser,
-    scope: contract?.scope,
+    scope: options.contract?.scope,
+    fix: options.fix,
   );
   return runGates(
     context,
-    _gates(project, toolchain, contract, report ?? TestReport()),
+    _gates(
+      project,
+      toolchain,
+      options.contract,
+      options.report ?? TestReport(),
+    ),
+    onGate: options.onGate,
   );
 }
 
@@ -178,13 +220,20 @@ List<Gate> _gates(
 }
 
 /// The analyzer's diagnostics at [base].
-Future<AnalyzerBaseline> analyzerBaselineAt(OpenProject project, String base) {
+Future<AnalyzerBaseline> analyzerBaselineAt(
+  OpenProject project,
+  String base,
+) async {
   final toolchain = Toolchain.resolve(project.root);
-  return withBaseCheckout(project.root, base, toolchain, (copy) async {
-    try {
-      return AnalyzerBaseline(await analyzeProject(copy, toolchain));
-    } on ToolRunFailed {
-      return AnalyzerBaseline.empty; // The current run reports the toolchain.
-    }
-  });
+  try {
+    return await withBaseCheckout(project.root, base, toolchain, (copy) async {
+      try {
+        return AnalyzerBaseline(await analyzeProject(copy, toolchain));
+      } on ToolRunFailed {
+        return AnalyzerBaseline.empty; // The current run reports the toolchain.
+      }
+    });
+  } on ProjectUnavailable {
+    return AnalyzerBaseline.empty;
+  }
 }

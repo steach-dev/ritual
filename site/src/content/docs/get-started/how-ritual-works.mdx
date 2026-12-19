@@ -1,49 +1,68 @@
 ---
 title: How Ritual works
-description: The contract, the gates, the run and the evidence, in one page.
+description: How Ritual combines MCP project intelligence, curated Dart/Flutter skills, 13 deterministic gates, and optional autonomous runs.
 sidebar:
-  order: 1
+  label: How Ritual works
+  order: 3
 ---
 
+import { LinkCard } from '@astrojs/starlight/components';
 import Diagram from '../../../components/Diagram.astro';
 
-You list what the change must do. An agent makes the change. Ritual checks it with your own tools
-(the analyzer, your tests, your app), sends failures back to the agent, and hands you the evidence
-to review.
+Ritual follows one design principle: **if deterministic code can check it, code checks it.**
+Language models plan, write code, and review nuance; Ritual's AST index, analyzer, tests, layout
+sweep, and probes decide whether the change actually passes.
 
-## The lifecycle
+## Three ways to use Ritual
+
+1. **With your interactive coding agent (recommended):** connect Claude Code, Antigravity, Codex,
+   or Cursor. Your agent reads conventions and Dart/Flutter skills via MCP, checks `ritual_similar`
+   before creating new widgets, and gets verified automatically by the stop hook. No task
+   contracts and no extra API billing.
+2. **Standalone CLI & CI (`ritual verify`):** run deterministic checks on uncommitted changes or in
+   GitHub Actions with zero AI calls.
+3. **Autonomous runs (`ritual task` + `ritual run`):** agree on acceptance criteria in a
+   `contract.yaml`, then let Ritual plan, implement, repair, and review inside an isolated git
+   worktree (`.ritual/wt/<task>` on branch `ritual/<task>`) and write an evidence bundle
+   (`bundle.md`) for your review. Ritual never merges or pushes branches.
+
+## How the verification gates work
 
 <Diagram name="lifecycle" />
 
-## Four parts
+`ritual verify` runs up to 13 numbered gates (`G0`–`G12`) in dependency order. Blocking failures
+stop later gates early so you see the root cause (for example, a broken build stops tests from
+spewing compile errors).
 
-| Part | What it is | Who produces it |
-|---|---|---|
-| [Contract](/explanation/contracts/) | A short list of what the change must do, which folders it may touch, and how each point is checked | you, or you with an agent |
-| [Gates](/reference/gates/) | Thirteen checks, run in order, such as "the analyzer finds nothing new" or "the tests pass" | Ritual |
-| [Run](/explanation/the-run-loop/) | An agent plans, writes the change, and fixes what the gates report | agents, steered by Ritual |
-| [Bundle](/reference/bundle/) | One file of evidence: each point of the contract with its proof, and what the run cost | Ritual |
+- **Baselined debt:** pre-existing analyzer errors and pre-existing failing tests do not fail your
+  change. When your working tree analyzes with zero errors/warnings, Ritual skips the base checkout
+  completely to stay fast.
+- **Read-only by default:** `ritual verify` never mutates files unless you pass `--fix` (which
+  `ritual run` enables automatically inside its isolated worktree).
+- **Non-blocking warnings:** `reuse` (G10) and `style` (G11) surface near-duplicate widgets,
+  hardcoded colors, and raw widgets that bypass your design system without blocking shipping.
 
-You appear at the start, to agree the contract, and at the end, to judge the bundle. Every term
-Ritual uses is in the [glossary](/help/glossary/).
+## How autonomous runs work
 
-## The rule behind the design
+<Diagram name="runLoop" />
 
-If a program can decide something, Ritual decides it. A model plans, writes and reviews code; it
-does not decide whether the tests passed, whether it touched a file it should not
-have, or when to stop retrying.
+When you run `ritual run <task>`, Ritual executes a deterministic state machine:
 
-## Three ways to use it
+1. **Plan (read-only):** builds a budgeted context pack + matching skills and asks the agent for a
+   structured JSON plan (files to edit, symbols to reuse, tests to add).
+2. **Implement:** edits code in `.ritual/wt/<task>` inside the contract's `scope.allow`.
+3. **Gates & Repair:** runs `ritual verify --fix --task <task>`. Blocking failures feed compact
+   digests back to a fresh repair stage until green or a breaker stops the run (repair round limit,
+   time/USD budget, or repeating the same failure fingerprint twice).
+4. **Review (read-only):** checks the diff against the contract for non-mechanical issues before
+   writing `.ritual/runs/<task>/<n>/bundle.md`.
 
-- **Checks only.** [`ritual verify`](/tutorial/verify-a-change/) on changes you or any tool made.
-- **Your agent, Ritual's tools.** [Connect your agent](/how-to/connect-your-agent/) and it gets
-  project search and context, and the checks run each time it stops.
-- **Autonomous runs.** [`ritual run`](/tutorial/hand-off-a-task/) carries out a contract and stops
-  when the gates pass or a limit is reached.
+## Security boundary
 
-Start with the [quickstart](/get-started/quickstart/): it needs no agent and costs nothing.
+Ritual is a verification harness, not a sandbox. It runs your project's Dart/Flutter tools, tests,
+and any shell commands written in a task contract. Read [what Ritual runs](/reference/what-ritual-runs/)
+before running it on untrusted code.
 
-## What it is not
-
-Ritual is not a sandbox and not a proof of correctness. See
-[what the gates cannot tell you](/explanation/about-the-gates/#what-they-cannot-tell-you).
+<LinkCard title="Gates reference" href="/reference/gates/" description="Every gate from G0 to G12." />
+<LinkCard title="MCP tools reference" href="/reference/mcp-tools/" description="All 8 tools served to your agent." />
+<LinkCard title="Write a contract" href="/how-to/write-a-contract/" description="Criteria, scopes, and probes for autonomous runs." />

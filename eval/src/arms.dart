@@ -142,7 +142,7 @@ Future<ArmResult> _single(
     final gates = await runGatesOn(
       openProject(workspace),
       base: base,
-      contract: judged,
+      options: GateRunOptions(contract: judged),
     );
     final blocked = gates.any(
       (gate) => gate.verdict == Verdict.fail && gate.gate.blocking,

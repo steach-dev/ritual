@@ -1,64 +1,51 @@
 ---
-title: "Task contract"
-description: "Every key of contract.yaml and every verify value."
+title: contract.yaml reference
+description: Schema and validation rules for task contracts at .ritual/tasks/<id>/contract.yaml.
 sidebar:
-  order: 3
+  label: contract.yaml
+  order: 5
 ---
 
-`.ritual/tasks/<id>/contract.yaml`: what the change must do, which paths it may touch, and how each
-point is checked.
-Check it with `ritual task check <id>`.
+Task contracts live at `.ritual/tasks/<id>/contract.yaml` and are validated with `ritual task check <id>`
+(or `ritual_contract_check` over MCP).
 
 ```yaml
-id: greet-shout
+id: avatar
 kind: feature
-goal: "greet --shout prints the greeting in capitals"
+goal: Show the user's avatar on the profile screen, falling back to initials when absent.
 acceptance:
   - id: A1
-    text: "greet --shout Ada prints HELLO, ADA"
-    verify: probe
+    text: Shows the avatar image when photoUrl is set
+    verify: widget_test
   - id: A2
-    text: "The greeting function takes a shout flag"
-    verify: unit_test
+    text: Shows uppercase initials when photoUrl is null
+    verify: widget_test
+  - id: A3
+    text: Matches existing profile header typography and spacing
+    verify: review
 scope:
-  allow: ["bin/**", "lib/**", "test/**"]
+  allow:
+    - "lib/features/profile/**"
+    - "test/features/profile/**"
   deny_new_dependencies: true
-probes:
-  - criterion: A1
-    run: "dart run bin/greet.dart --shout Ada"
-    exit: 0
-    stdout_contains: "HELLO, ADA"
+ui_targets:
+  - ProfileScreen
+  - { new: UserAvatar }
+gates: default
 ```
 
-| Key | Required | Meaning |
+## Fields
+
+| Field | Required | Rules |
 |---|---|---|
-| `id` | yes | Lowercase letters, digits, hyphens. |
-| `kind` | yes | `feature` or `fix`. |
-| `goal` | yes | What the change should achieve. |
-| `acceptance[]` | yes | `id`, `text`, `verify`. At most a third may use `review`. |
-| `scope.allow[]` | yes | Path globs the task may change. Each must point at an existing file or folder. |
-| `scope.deny_new_dependencies` | no | `true` also refuses `pubspec.lock` changes. |
-| `ui_targets[]` | no | Widget names, or `{new: Name}` for one the task creates. Flutter only. |
-| `probes[]` | no | `run` (shell command), `criterion`, `exit`, `stdout_contains`. |
-| `http_probes[]` | no | `method`, `path`, `expect`, `criterion`, `json` (request body). |
-| `gates` | no | `default`, or a list of gate names to run. |
-| `budget.repair_rounds` | no | Overrides `budgets.repair_rounds`. |
-| `notes[]` | no | Feedback added by `ritual task revise`. |
-
-## `verify` values
-
-| Value | Proven by | Needs |
-|---|---|---|
-| `widget_test` | A test whose name starts `<id>:`, in a test file the change touched | Flutter project |
-| `unit_test` | A test whose name starts `<id>:`, in a test file the change touched | |
-| `probe` | A `probes` entry naming the criterion | |
-| `http_probe` | An `http_probes` entry naming the criterion | Server project |
-| `review` | The review stage | |
-
-## `http_probes[].expect`
-
-| Key | Required | Meaning |
-|---|---|---|
-| `status` | yes | Response status. |
-| `json_subset` | no | The response JSON holds at least these keys and values. Lists must match item by item. |
-| `body_contains` | no | Text the response body includes. |
+| `id` | Yes | Matches `[a-z0-9][a-z0-9_-]*` and the task folder name. |
+| `kind` | Yes | `feature`, `fix`, `refactor`, or `chore`. |
+| `goal` | Yes | Non-empty summary of what the change should accomplish. |
+| `acceptance` | Yes | Non-empty list of `{id, text, verify}`. Unique `id`s. At most 1/3 may use `verify: review` (so you need ≥ 3 criteria before adding a `review` criterion). |
+| `acceptance[].verify` | Yes | `unit_test`, `widget_test` (Flutter only), `probe` (needs matching `probes[]`), `http_probe` (server or Jaspr project + matching `http_probes[]`), or `review`. |
+| `scope.allow` | Yes | Non-empty list of path globs. Fixed path prefix must exist on disk, or its immediate parent must exist (allowing new folders like `lib/features/new_feature/**`). |
+| `scope.deny_new_dependencies` | No (`false`) | When `true`, G0 fails if `pubspec.yaml` adds dependencies or `pubspec.lock` changes. |
+| `ui_targets` | No | Flutter only. Existing widget names (must exist in the symbol index) or `{new: WidgetName}` for widgets the task creates. Enables G8 (`sweep`) and G12 (`live`). |
+| `probes` | No | List of `{criterion?, run, exit_code?, stdout_contains?}` for G9 CLI probes. |
+| `http_probes` | No | List of `{criterion?, method, path, status, json?, json_subset?, body_contains?}` for G9 server/Jaspr probes. |
+| `gates` | No (`default`) | Either `default` (all 13 gates) or an explicit list of gate names (`guard`, `codegen`, `format`, `fix`, `analyze`, `layers`, `tests`, `contract`, `sweep`, `probes`, `reuse`, `style`, `live`). |

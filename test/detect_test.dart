@@ -147,8 +147,9 @@ void main() {
       final root = tempDirPerTest('ritual_fvm_');
       late Directory member;
       setUp(() {
-        File('${root().path}/.fvmrc')
-            .writeAsStringSync('{"flutter": "3.50.2"}');
+        File(
+          '${root().path}/.fvmrc',
+        ).writeAsStringSync('{"flutter": "3.50.2"}');
         member = Directory('${root().path}/packages/app')
           ..createSync(recursive: true);
       });
@@ -232,13 +233,66 @@ void main() {
     });
   });
 
-  group('Given a non-semver Flutter version "stable"', () {
-    group('When checked against >=3.47.0', () {
+  group('Given a channel pin "stable" vs invalid version "not-semver"', () {
+    group('When "stable" is checked against >=3.47.0', () {
       late List<String> problems;
       setUp(() => problems = sdkProblems('Flutter', 'stable', ['>=3.47.0']));
 
+      test('Then channel pins are accepted without error', () {
+        expect(problems, isEmpty);
+      });
+    });
+
+    group('When "not-semver" is checked against >=3.47.0', () {
+      late List<String> problems;
+      setUp(
+        () => problems = sdkProblems('Flutter', 'not-semver', ['>=3.47.0']),
+      );
+
       test('Then it is reported as uncheckable instead of throwing', () {
         expect(problems.single, contains('is not semver'));
+      });
+    });
+  });
+
+  group('Given a Flutter app using flavor entrypoints (lib/main_dev.dart)', () {
+    final project = _givenProject(
+      'name: flavored\ndependencies:\n  flutter:\n    sdk: flutter\n',
+      files: ['lib/main_dev.dart'],
+    );
+
+    group('When it is detected', () {
+      late ProjectProfile profile;
+      setUp(() => profile = detect(project()));
+
+      test('Then it is classified as a flutter_app', () {
+        expect(profile.kind, ProjectKind.flutterApp);
+      });
+    });
+  });
+
+  group('Given a Melos monorepo with a Flutter app package', () {
+    final project = tempDirPerTest('ritual_melos_');
+    setUp(() {
+      File('${project().path}/pubspec.yaml').writeAsStringSync('name: root\n');
+      File(
+        '${project().path}/melos.yaml',
+      ).writeAsStringSync('name: root\npackages:\n  - packages/*\n');
+      Directory('${project().path}/packages/app').createSync(recursive: true);
+      File('${project().path}/packages/app/pubspec.yaml').writeAsStringSync(
+        'name: app\ndependencies:\n  flutter:\n    sdk: flutter\n'
+        '  flutter_riverpod: ^3.0.0\n',
+      );
+    });
+
+    group('When the workspace root is detected', () {
+      late ProjectProfile profile;
+      setUp(() => profile = detect(project()));
+
+      test('Then workspace members and frameworks are discovered', () {
+        expect(profile.workspace, ['packages/app']);
+        expect(profile.usesFlutter, isTrue);
+        expect(profile.frameworks[FrameworkCategory.state], Framework.riverpod);
       });
     });
   });

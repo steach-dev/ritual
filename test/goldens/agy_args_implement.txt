@@ -7,4 +7,4 @@ json
 --mode
 accept-edits
 --settings
-{"permissions":{"allow":["command(dart)","command(flutter)"],"deny":["command(git)"]}}
+{"permissions":{"allow":["command(dart)","command(flutter)","command(fvm)","command(dart_frog)","command(serverpod)"],"deny":["command(git)"]}}

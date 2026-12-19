@@ -68,8 +68,9 @@ String? _unprovable(
   CriterionCheck.probe
       when !contract.probes.any((probe) => probe.criterion == criterion.id) =>
     'probe, but no probes entry names ${criterion.id}',
-  CriterionCheck.httpProbe when profile.kind != ProjectKind.dartServer =>
-    'http_probe needs a server project',
+  CriterionCheck.httpProbe
+      when profile.kind != ProjectKind.dartServer && !profile.usesJaspr =>
+    'http_probe needs a server or Jaspr project',
   CriterionCheck.httpProbe
       when !contract.httpProbes.any(
         (probe) => probe.criterion == criterion.id,
@@ -91,14 +92,24 @@ List<PathError> _danglingProbes(Contract contract) {
   ];
 }
 
-/// True when the folder (or file) before [glob]'s first wildcard exists.
+/// True when the folder (or file) before [glob]'s first wildcard exists, or its immediate
+/// parent exists (allowing a new feature folder under an existing parent such as `lib/features`).
 bool _pointsAtSomething(Directory root, String glob) {
   final fixed = pathlib.posix
       .split(glob)
-      .takeWhile((segment) => !_wildcard.hasMatch(segment));
+      .takeWhile((segment) => !_wildcard.hasMatch(segment))
+      .toList();
   if (fixed.isEmpty) return true;
   final path = pathlib.joinAll([root.path, ...fixed]);
-  return FileSystemEntity.typeSync(path) != FileSystemEntityType.notFound;
+  if (FileSystemEntity.typeSync(path) != FileSystemEntityType.notFound) {
+    return true;
+  }
+  if (fixed.length < 2) return false;
+  final parent = pathlib.joinAll([
+    root.path,
+    ...fixed.sublist(0, fixed.length - 1),
+  ]);
+  return FileSystemEntity.typeSync(parent) == FileSystemEntityType.directory;
 }
 
 List<PathError> _uiTargets(Contract contract, OpenProject project) {

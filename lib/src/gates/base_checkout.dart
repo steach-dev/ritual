@@ -7,14 +7,15 @@ import 'package:ritual_cli/src/toolchain/toolchain.dart';
 
 const _noInputExitCode = 66; // EX_NOINPUT
 
-/// Runs [body] on the project as it was at [base]: a temporary git worktree with packages
-/// resolved offline, always removed.
+/// Runs [body] on the project as it was at [base]: a temporary git worktree with [packages]
+/// (defaulting to `taskPackages`) resolved offline, always removed.
 Future<T> withBaseCheckout<T>(
   Directory root,
   String base,
   Toolchain toolchain,
-  Future<T> Function(Directory project) body,
-) async {
+  Future<T> Function(Directory project) body, {
+  List<String>? packages,
+}) async {
   final prefix = (await _git(root, ['rev-parse', '--show-prefix'])).trim();
   final worktree = Directory.systemTemp.createTempSync('ritual_base_');
   try {
@@ -24,12 +25,19 @@ Future<T> withBaseCheckout<T>(
       ...(detect(copy).usesFlutter ? toolchain.flutter : toolchain.dart),
       'pub', 'get', '--offline', //
     ];
-    for (final package in taskPackages(copy)) {
-      await Process.run(
+    for (final package in packages ?? taskPackages(copy)) {
+      final resolved = await Process.run(
         pubGet.first,
         pubGet.skip(1).toList(),
         workingDirectory: pathlib.join(copy.path, package),
       );
+      if (resolved.exitCode != 0) {
+        throw ProjectUnavailable(
+          '${pubGet.join(' ')} failed in base checkout ($package): '
+          '${'${resolved.stderr}'.trim()}',
+          _noInputExitCode,
+        );
+      }
     }
     return await body(copy);
   } finally {

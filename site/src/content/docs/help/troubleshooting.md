@@ -1,123 +1,56 @@
 ---
 title: Troubleshooting
-description: Find your error message and what to do.
+description: Common setup, PATH, FVM, MCP, hook, and gate errors and how to fix them.
 sidebar:
+  label: Troubleshooting
   order: 1
 ---
 
-Search this page for the text you see. Start with `ritual doctor`.
+## `ritual: command not found` (or GUI agent cannot start `ritual mcp`)
 
-## Starting up
+1. Confirm pub's bin directory is on your shell `PATH` (`export PATH="$PATH:$HOME/.pub-cache/bin"`).
+2. On macOS, GUI apps (Antigravity IDE, Cursor, Claude Desktop) often do not inherit shell `PATH`.
+   - For Antigravity, re-run `ritual setup antigravity --force` — it automatically pins the full
+     resolved binary path (e.g. `/Users/<you>/.pub-cache/bin/ritual`) inside
+     `~/.gemini/config/plugins/ritual/mcp_config.json`.
+   - For other GUI agents, replace `"command": "ritual"` with the output of `which ritual`.
 
-### `ritual: command not found`
+## `ritual doctor` reports Dart/Flutter SDK mismatch
 
-Pub's `bin` folder is not on your `PATH`. Add it as the `activate` output shows, usually
-`$HOME/.pub-cache/bin`.
+- Check `ritual doctor` output to see whether Ritual resolved `via path` or `via fvm <version>`.
+- Ritual only reads `.fvmrc` / `.fvm/fvm_config.json` inside your project or git repository (never
+  your global `~/.fvmrc`). If your repo has a stale `.fvmrc`, update it or install that FVM
+  version (`fvm install`).
 
-### `No pubspec.yaml: <folder>`
+## Antigravity does not show Ritual's MCP tools
 
-Run Ritual in the package folder, or pass `--project <dir>`. Exit code 66.
+- Antigravity discovers workspace MCP servers inside **plugins** (`.agents/plugins/ritual/` or
+  global `~/.gemini/config/plugins/ritual/`), not bare `.agents/mcp_config.json`.
+- If you initialized with an older Ritual version, delete `.agents/mcp_config.json` and run
+  `ritual setup antigravity` (global) or `ritual init --yes --agent antigravity` (per-project).
 
-### `ritual.yaml is invalid:`
+## Stop hook does not fire
 
-The next lines name each problem, for example
-`colour: unknown key (expected one of: version, codegen, …)`. Fix it using the
-[ritual.yaml reference](/reference/ritual-yaml/). Exit code 78.
+Check all three:
+1. Does the project root (or a parent directory) contain `ritual.yaml`? Projects without
+   `ritual.yaml` are intentionally skipped.
+2. Did the turn actually modify a `.dart` file or `pubspec.yaml`? Read-only Q&A turns and
+   cancelled turns are intentionally skipped.
+3. For Codex: did you trust the project and approve the hooks via `/hooks`?
 
-### `<tool> is not on PATH`
+## `could not start claude` / `could not start agy` / `could not start codex`
 
-`doctor` found that the project needs `git`, `dart_frog`, `serverpod` or `docker`. Install it.
+`ritual run` and `ritual task new --agent` launch the CLI configured by `runner.kind` in
+`ritual.yaml`. Run `ritual doctor` to see which agent CLIs are found on `PATH`, or switch
+`runner.kind` in `ritual.yaml`.
 
-## Verifying
+## `ritual.yaml is invalid` (exit 78)
 
-### `git: fatal: ambiguous argument '<ref>': unknown revision`
+Ritual rejects unknown keys and wrong types. Check the reported YAML path against the
+[ritual.yaml reference](/reference/ritual-yaml/). Remember `version: 1` is required at the top.
 
-The `--base` ref does not exist here. In CI, fetch the full history. Exit code 66.
+## G8 `sweep` fails on a custom test binding or `GetIt` singleton
 
-### `generated file changed without its source`
-
-Edit the source file and regenerate. Do not edit `*.g.dart` or `*.freezed.dart` by hand.
-
-### `outside the task scope`
-
-The change touched a path that `scope.allow` does not list. Revert it, or widen the scope if the
-task really needs it.
-
-### `no test named 'A1: …' in a changed test file`
-
-Name a test after the criterion, starting with its id and a colon, in a test file the change
-adds or edits. A test that was already committed before the change does not count. See
-[the tutorial](/tutorial/verify-a-change/).
-
-### Most gates say `skip`
-
-Each skipped gate says why. Without `--task` there are no criteria, scope or probes. Sweep, style
-and live need Flutter.
-
-### `verify` passes although my committed code is broken
-
-The default base is `HEAD`, so only uncommitted work is checked. Pass `--base main`.
-
-## Running a task
-
-### `Skill not loaded: .ritual/skills/<file>: <problem>`
-
-A skill in `.ritual/skills/` does not parse, so agents run without it. Fix the key the message
-names; see the [skills reference](/reference/skills/#file-format).
-
-### `No contract at <path>`
-
-Create it with `ritual task new <id> "<goal>"`. Exit code 66.
-
-### `could not start claude` (or `codex`, `agy`)
-
-Install the agent named by `runner.kind` in `ritual.yaml`, sign in, and check that its command
-runs in the same shell. `ritual doctor` shows whether it is on your `PATH`.
-
-### The run is `blocked`
-
-The second line of the output and `bundle.md` give the reason:
-
-| Reason | What to do |
-|---|---|
-| `same failure twice` | The agent cannot fix it. Read the failure; the contract or a test may be wrong. |
-| `failures grew for two rounds` | Split the task into smaller ones. |
-| `repair rounds used up` | Split the task, or raise `budgets.repair_rounds`. |
-| `run budget spent` | Raise `budgets.run_usd` if the task is worth it. |
-| `run time over … minutes` | Raise `budgets.run_minutes`. |
-| `plan invalid twice` | The listed problems usually point at a scope that is too narrow. |
-| `… failed twice` | The agent is failing, often from a usage limit. Read the error after the colon. |
-
-Then add feedback and run again:
-
-```bash
-ritual task revise <id> "<feedback>"
-ritual run <id>
-```
-
-## Agents and the plugin
-
-### The `ritual` MCP server does not show up in my agent
-
-The agent starts `ritual mcp` itself, often without your shell's `PATH`. Put the full path of
-the command in the agent's config (find it with `which ritual`), and pass `--project <dir>` if
-the agent does not start in your project folder.
-
-### The checks did not run when my agent finished
-
-The stop hook runs `ritual hook stop` only when all of these hold:
-
-- the hook is installed: the plugin for Claude Code, or the file
-  [`ritual init --agent`](/how-to/connect-your-agent/) writes for Codex, Antigravity or Cursor;
-- Codex only: you approved the hooks with `/hooks`, in a project you trust;
-- `ritual` is on the `PATH` that the agent sees;
-- the project has a `ritual.yaml`;
-- Dart files or `pubspec.yaml` changed since the session started.
-
-If the checks still block after one repair, the hook lets the agent stop and tells you to run
-`ritual verify`.
-
-## Still stuck
-
-[Open an issue](https://github.com/steach-dev/ritual/issues) with the command, its output and
-`ritual doctor` output. Remove anything private first.
+G8 runs widget tests across multiple surfaces in one isolate with `AutomatedTestWidgetsFlutterBinding`.
+Reset global service locators (e.g., `GetIt.I.reset()`) in `tearDown`, or narrow `gates:` in your
+task contract if a specific test suite uses an incompatible binding.

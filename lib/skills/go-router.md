@@ -1,6 +1,6 @@
 ---
 name: go-router
-applies_when: {dependency: go_router, version: ">=14.0.0"}
+applies_when: {dependency: go_router, version: ">=12.0.0", framework: go_router}
 stages: [plan, implement, repair, review]
 prevents: "Navigator.push alongside GoRouter, locations built by string concatenation, redirects that loop or never return null, and go where push was meant"
 max_tokens: 800

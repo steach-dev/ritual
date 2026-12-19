@@ -202,6 +202,12 @@ class StyleGate implements Gate {
   }
 }
 
+/// Neutral `Colors.*` constants that are layout/transparent primitives rather than brand palette.
+const _allowedColorConstants = {'transparent', 'white', 'black'};
+
+/// Static `Color.*` methods that construct literal colors (excluding `lerp`, `alphaBlend`, etc.).
+const _literalColorConstructors = {'fromARGB', 'fromRGBO', 'from'};
+
 /// Collects literal colors and font sizes, and widgets a design-system component wraps.
 class _StyleVisitor extends RecursiveAstVisitor<void> {
   _StyleVisitor(this.colorAdvice, this.wrapMap);
@@ -216,33 +222,42 @@ class _StyleVisitor extends RecursiveAstVisitor<void> {
       node,
       node.constructorName.type.name.lexeme,
       node.argumentList,
+      methodName: node.constructorName.name?.name,
     );
     super.visitInstanceCreationExpression(node);
   }
 
   @override
   void visitMethodInvocation(MethodInvocation node) {
-    final type = switch (node.target) {
-      null => node.methodName.name,
-      SimpleIdentifier(:final name) => name,
-      _ => null,
+    final (type, method) = switch (node.target) {
+      null => (node.methodName.name, null),
+      SimpleIdentifier(:final name) => (name, node.methodName.name),
+      _ => (null, null),
     };
     if (type != null && type.startsWith(RegExp('[A-Z]'))) {
-      _constructed(node, type, node.argumentList);
+      _constructed(node, type, node.argumentList, methodName: method);
     }
     super.visitMethodInvocation(node);
   }
 
   @override
   void visitPrefixedIdentifier(PrefixedIdentifier node) {
-    if (node.prefix.name == 'Colors') {
+    if (node.prefix.name == 'Colors' &&
+        !_allowedColorConstants.contains(node.identifier.name)) {
       _add(node, StyleIssue.literalColor, '${node.toSource()}: $colorAdvice');
     }
     super.visitPrefixedIdentifier(node);
   }
 
-  void _constructed(AstNode node, String type, ArgumentList arguments) {
-    if (type == 'Color') {
+  void _constructed(
+    AstNode node,
+    String type,
+    ArgumentList arguments, {
+    String? methodName,
+  }) {
+    if (type == 'Color' &&
+        (methodName == null ||
+            _literalColorConstructors.contains(methodName))) {
       _add(node, StyleIssue.literalColor, 'literal Color: $colorAdvice');
     } else if (type == 'TextStyle' && _literalFontSize(arguments)) {
       _add(
@@ -250,8 +265,10 @@ class _StyleVisitor extends RecursiveAstVisitor<void> {
         StyleIssue.literalFontSize,
         'literal fontSize: use Theme.of(context).textTheme',
       );
-    } else if (wrapMap[type] case final component?) {
-      _add(node, StyleIssue.rawWidget, 'use $component instead of $type');
+    } else if (methodName == null) {
+      if (wrapMap[type] case final component?) {
+        _add(node, StyleIssue.rawWidget, 'use $component instead of $type');
+      }
     }
   }
 

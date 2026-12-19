@@ -6,10 +6,13 @@ import 'package:ritual_cli/src/contract/contract_check.dart';
 import 'package:ritual_cli/src/design/design_system.dart';
 import 'package:ritual_cli/src/index/index_model.dart';
 import 'package:ritual_cli/src/project.dart';
+import 'package:ritual_cli/src/skills/skill.dart';
 import 'package:ritual_cli/src/verify/verify.dart';
 import 'package:ritual_cli/src/version.dart';
 
-/// The tools `ritual mcp` serves (ARCHITECTURE §3.10).
+const _defaultResultLimit = 25;
+
+/// The tools `ritual mcp` serves.
 enum RitualTool {
   find(
     'ritual_find',
@@ -22,12 +25,18 @@ enum RitualTool {
   ),
   context(
     'ritual_context',
-    'A budgeted context pack for a free-text `goal`: project rules, related files, '
-        'the APIs they use, and existing symbols to reuse.',
+    'A budgeted context pack for a free-text `goal`: project rules, matching skills, '
+        'related files, the APIs they use, and existing symbols to reuse.',
   ),
   conventions(
     'ritual_conventions',
-    "The project's rules from ritual.yaml: generated files, layers, tests, chosen frameworks.",
+    "The project's rules from ritual.yaml: generated files, layers, tests, "
+        'chosen frameworks, design system, and matching skills.',
+  ),
+  skills(
+    'ritual_skills',
+    'Dart and Flutter best-practice skills that match this project '
+        '(bundled + .ritual/skills/*.md). Call before writing code.',
   ),
   dependents(
     'ritual_dependents',
@@ -40,8 +49,8 @@ enum RitualTool {
   ),
   verify(
     'ritual_verify',
-    'Run the verification gates on the working tree against git ref `base` (default HEAD), '
-        'with task `task_id`\'s contract when given: the gate table and what to fix.',
+    'Run the verification gates (read-only) on the working tree against git ref `base` '
+        "(default HEAD), with task `task_id`'s contract when given: gate table and fixes.",
   );
 
   const RitualTool(this.id, this.description);
@@ -58,47 +67,63 @@ enum RitualTool {
         'name',
         'A symbol name you are about to create.',
       ),
-      context => ObjectSchema(
-        properties: {
+      context => _withProject(
+        {
           'goal': Schema.string(description: 'What the change should achieve.'),
           'budget_tokens': Schema.int(
             description:
                 'Approximate size limit (default $defaultBudgetTokens).',
           ),
         },
-        required: ['goal'],
+        required: const ['goal'],
       ),
-      conventions => ObjectSchema(),
-      verify => ObjectSchema(
-        properties: {
-          'base': Schema.string(description: 'Git ref (default HEAD).'),
-          'task_id': Schema.string(description: 'Task id with a contract.'),
-        },
+      conventions => _withProject(const {}),
+      skills => _withProject({
+        'name': Schema.string(
+          description: 'Optional skill name to read; omit for all matching.',
+        ),
+      }),
+      verify => _withProject({
+        'base': Schema.string(description: 'Git ref (default HEAD).'),
+        'task_id': Schema.string(description: 'Task id with a contract.'),
+      }),
+      contractCheck => _withProject(
+        {'contract': Schema.string(description: 'The contract.yaml text.')},
+        required: const ['contract'],
       ),
-      contractCheck => ObjectSchema(
-        properties: {
-          'contract': Schema.string(description: 'The contract.yaml text.'),
-        },
-        required: ['contract'],
-      ),
-      dependents => ObjectSchema(
-        properties: {
+      dependents => _withProject(
+        {
           'path': Schema.string(
             description: 'Project-relative file path, e.g. lib/a.dart.',
           ),
         },
-        required: ['path'],
+        required: const ['path'],
       ),
     },
   );
 }
 
-ObjectSchema _queryWithKind(String key, String description) => ObjectSchema(
-  properties: {
+final _projectSchema = Schema.string(
+  description: 'Optional project directory (defaults to the server workspace).',
+);
+
+ObjectSchema _withProject(
+  Map<String, Schema> properties, {
+  List<String> required = const [],
+}) => ObjectSchema(
+  properties: {...properties, 'project': _projectSchema},
+  required: required.isEmpty ? null : required,
+);
+
+ObjectSchema _queryWithKind(String key, String description) => _withProject(
+  {
     key: Schema.string(description: description),
     'kind': Schema.string(
       description:
           'Only this kind: ${[for (final kind in SymbolKind.values) kind.id].join(', ')}.',
+    ),
+    'limit': Schema.int(
+      description: 'Maximum results to return (default $_defaultResultLimit).',
     ),
   },
   required: [key],
@@ -112,14 +137,15 @@ class _BadArgument implements Exception {
 }
 
 /// Serves Ritual's deterministic tools over MCP for the project at [root]. Every call
-/// refreshes the index first (incremental), so answers match the files on disk.
+/// refreshes the index incrementally so answers match the files on disk.
 base class RitualMcpServer extends MCPServer with ToolsSupport {
   RitualMcpServer(super.channel, {required this.root})
     : super.fromStreamChannel(
         implementation: Implementation(name: 'ritual', version: ritualVersion),
         instructions:
-            'Ritual knows this Dart/Flutter project: search its symbols before writing '
-            'new ones, and read ritual_conventions before changing code.',
+            'Ritual knows this Dart/Flutter project: call ritual_conventions and '
+            'ritual_skills before changing code, call ritual_similar before creating '
+            'a new class or widget, and call ritual_verify before reporting done.',
       ) {
     for (final tool in RitualTool.values) {
       registerTool(tool.definition, (request) => _call(tool, request));
@@ -130,19 +156,18 @@ base class RitualMcpServer extends MCPServer with ToolsSupport {
 
   Future<CallToolResult> _call(RitualTool tool, CallToolRequest request) async {
     final arguments = request.arguments ?? const <String, Object?>{};
+    final target = _targetDir(arguments);
     try {
       if (tool == RitualTool.verify) {
-        final report = await _verify(arguments);
+        final report = await _verify(target, arguments);
         return CallToolResult(
           content: [TextContent(text: report.toText())],
           structuredContent: report.toJson(),
         );
       }
-      return CallToolResult(
-        content: [
-          TextContent(text: _answer(tool, openProject(root), arguments)),
-        ],
-      );
+      final project = openProject(target);
+      final text = await _answer(tool, project, arguments);
+      return CallToolResult(content: [TextContent(text: text)]);
     } on ProjectUnavailable catch (error) {
       return _error(error.message);
     } on _BadArgument catch (error) {
@@ -150,8 +175,17 @@ base class RitualMcpServer extends MCPServer with ToolsSupport {
     }
   }
 
-  Future<VerifyReport> _verify(Map<String, Object?> arguments) => verify(
-    root,
+  Directory _targetDir(Map<String, Object?> arguments) =>
+      switch (arguments['project']) {
+        final String path when path.isNotEmpty => Directory(path),
+        _ => root,
+      };
+
+  Future<VerifyReport> _verify(
+    Directory target,
+    Map<String, Object?> arguments,
+  ) => verify(
+    target,
     base: switch (arguments['base']) {
       final String base when base.isNotEmpty => base,
       _ => 'HEAD',
@@ -162,29 +196,22 @@ base class RitualMcpServer extends MCPServer with ToolsSupport {
     },
   );
 
-  String _answer(
+  Future<String> _answer(
     RitualTool tool,
     OpenProject project,
     Map<String, Object?> arguments,
-  ) => switch (tool) {
+  ) async => switch (tool) {
     RitualTool.find => _listing(
       project.index.find(_string(arguments, 'query'), kind: _kind(arguments)),
+      limit: _limit(arguments),
     ),
     RitualTool.similar => _listing(
       project.index.similar(_string(arguments, 'name'), kind: _kind(arguments)),
+      limit: _limit(arguments),
     ),
-    RitualTool.context => buildPack(
-      project,
-      _string(arguments, 'goal'),
-      budgetTokens: switch (arguments['budget_tokens']) {
-        final int budget => budget,
-        _ => defaultBudgetTokens,
-      },
-    ).toMarkdown(),
-    RitualTool.conventions => [
-      conventions(project.config),
-      ?DesignCatalog.of(project.config, project.index)?.rules(),
-    ].join('\n'),
+    RitualTool.context => _context(project, arguments),
+    RitualTool.conventions => _conventions(project),
+    RitualTool.skills => _skills(project, arguments),
     RitualTool.dependents => _dependents(project, _string(arguments, 'path')),
     RitualTool.contractCheck => switch (checkContractText(
       _string(arguments, 'contract'),
@@ -195,6 +222,58 @@ base class RitualMcpServer extends MCPServer with ToolsSupport {
     },
     RitualTool.verify => throw StateError('verify is async: see _verify'),
   };
+
+  Future<String> _context(
+    OpenProject project,
+    Map<String, Object?> arguments,
+  ) async {
+    final matched = await skillsForProject(project);
+    final skillNames = [for (final skill in matched) skill.name].join(', ');
+    return buildPack(
+      project,
+      _string(arguments, 'goal'),
+      budgetTokens: switch (arguments['budget_tokens']) {
+        final int budget => budget,
+        _ => defaultBudgetTokens,
+      },
+      skills: [
+        if (skillNames.isNotEmpty)
+          'Matching skills (call `ritual_skills` to read): $skillNames.',
+      ],
+    ).toMarkdown();
+  }
+
+  Future<String> _conventions(OpenProject project) async {
+    final matched = await skillsForProject(project);
+    return [
+      conventions(project.config),
+      ?DesignCatalog.of(project.config, project.index)?.rules(),
+      if (matched.isNotEmpty)
+        '- Matching Dart/Flutter skills (call `ritual_skills` to read): '
+            '${[for (final skill in matched) skill.name].join(', ')}.',
+    ].join('\n');
+  }
+
+  Future<String> _skills(
+    OpenProject project,
+    Map<String, Object?> arguments,
+  ) async {
+    final matched = await skillsForProject(project);
+    final requested = switch (arguments['name']) {
+      final String name when name.isNotEmpty => name,
+      _ => null,
+    };
+    final chosen = requested == null
+        ? matched
+        : matched.where((skill) => skill.name == requested).toList();
+    if (chosen.isEmpty) {
+      return requested == null
+          ? 'No skills match this project.'
+          : 'No matching skill named `$requested`. Available: '
+                '${[for (final skill in matched) skill.name].join(', ')}.';
+    }
+    return [for (final skill in chosen) skill.body].join('\n\n---\n\n');
+  }
 }
 
 CallToolResult _error(String message) =>
@@ -206,6 +285,14 @@ String _string(Map<String, Object?> arguments, String key) =>
       _ => throw _BadArgument('`$key` must be a non-empty string.'),
     };
 
+int _limit(Map<String, Object?> arguments) => switch (arguments['limit']) {
+  final int count when count > 0 => count,
+  null => _defaultResultLimit,
+  final Object other => throw _BadArgument(
+    '`limit` must be a positive integer, got `$other`.',
+  ),
+};
+
 SymbolKind? _kind(Map<String, Object?> arguments) =>
     switch (arguments['kind']) {
       null => null,
@@ -213,9 +300,16 @@ SymbolKind? _kind(Map<String, Object?> arguments) =>
       final Object other => throw _BadArgument('Unknown kind `$other`.'),
     };
 
-String _listing(List<IndexedSymbol> symbols) => symbols.isEmpty
-    ? 'No matching symbols.'
-    : [for (final symbol in symbols) symbol.summary].join('\n');
+String _listing(List<IndexedSymbol> symbols, {required int limit}) {
+  if (symbols.isEmpty) return 'No matching symbols.';
+  final shown = symbols.take(limit);
+  final remaining = symbols.length - shown.length;
+  return [
+    for (final symbol in shown) symbol.summary,
+    if (remaining > 0)
+      '... and $remaining more (pass `limit` or refine your query).',
+  ].join('\n');
+}
 
 String _dependents(OpenProject project, String path) {
   if (!project.index.files.containsKey(path)) {

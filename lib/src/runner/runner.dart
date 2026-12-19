@@ -41,6 +41,7 @@ class StageRequest {
     this.timeLimit,
     this.outputSchema,
     this.mcpServers = const [],
+    this.abort,
   });
 
   final Stage stage;
@@ -61,6 +62,21 @@ class StageRequest {
   /// JSON schema the final answer must match (plan, review); null for edit stages.
   final Map<String, Object?>? outputSchema;
   final List<McpServer> mcpServers;
+
+  /// Completes if the user interrupts the run; active agent processes are killed immediately.
+  final Future<void>? abort;
+
+  StageRequest withAbort(Future<void>? abort) => StageRequest(
+    stage: stage,
+    prompt: prompt,
+    role: role,
+    workingDirectory: workingDirectory,
+    budgetUsd: budgetUsd,
+    timeLimit: timeLimit,
+    outputSchema: outputSchema,
+    mcpServers: mcpServers,
+    abort: abort,
+  );
 }
 
 /// How a stage ended.

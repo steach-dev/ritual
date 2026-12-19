@@ -1,89 +1,95 @@
 ---
-title: "ritual.yaml"
-description: "Every key of ritual.yaml, its default and its meaning."
+title: ritual.yaml reference
+description: Every configuration key in ritual.yaml, defaults, and autonomous runner differences.
 sidebar:
-  order: 2
+  label: ritual.yaml
+  order: 4
 ---
 
-Project settings, at the project root. `ritual init` writes it. Only `version` is required.
-Unknown keys and wrong types are errors.
+`ritual.yaml` lives at your project root and should be committed to git. Unknown keys are
+rejected with exit code `78`.
 
 ```yaml
 version: 1
-codegen:
-  command: null
+
+runner:
+  kind: claude_code
+  # model: claude-sonnet-4-6
+
 generated_globs:
   - "**/*.g.dart"
   - "**/*.freezed.dart"
+  - "**/*.gr.dart"
+  - "**/*.mocks.dart"
+
+# codegen:
+#   command: "dart run build_runner build --delete-conflicting-outputs"
+
+frameworks:
+  state: riverpod
+
 layers:
+  - name: presentation
+    paths: ["lib/features/*/presentation/**"]
+    may_import: [domain, core]
   - name: domain
-    paths: ["lib/domain/**"]
-    may_import: []
+    paths: ["lib/features/*/domain/**"]
+    may_import: [core]
   - name: data
-    paths: ["lib/data/**"]
-    may_import: ["domain"]
+    paths: ["lib/features/*/data/**"]
+    may_import: [domain, core]
+  - name: core
+    paths: ["lib/core/**"]
+    may_import: []
+
 ui:
-  theme_files: ["lib/theme/**"]
   sweep:
     surfaces:
-      - width: 360
-        height: 640
-        text_scale: 2
+      - { width: 360, height: 640, text_scale: 2.0 }
+      - { width: 390, height: 844, text_scale: 1.0 }
+      - { width: 1280, height: 800, text_scale: 1.0 }
+  theme_files:
+    - "lib/theme/**"
+  # design_system:
+  #   package: app_ui
+  #   components: ["packages/app_ui/lib/src/widgets/**"]
+  #   tokens: ["packages/app_ui/lib/src/tokens/**"]
+
 tests:
   require_for_new_public_api: true
+
 budgets:
   repair_rounds: 4
   run_minutes: 45
-  run_usd: 5
-runner:
-  kind: claude_code
-  model: null
+  run_usd: 5.0
 ```
+
+## Keys
 
 | Key | Default | Meaning |
 |---|---|---|
-| `version` | required | `1`. |
-| `codegen.command` | by project | Replaces the code generation command: `dart_frog build`, `serverpod generate` or `build_runner build`. Split on spaces; no shell. |
-| `generated_globs` | `*.g.dart`, `*.freezed.dart`, `*.gr.dart`, `*.mocks.dart` | Files that are generated and must not be edited by hand. |
-| `frameworks.<category>` | detected | Which framework to use when a project has several; see [frameworks](#frameworks). |
-| `layers[]` | none | `name`, `paths` (globs, at least one), `may_import` (layer names). |
-| `ui.theme_files` | none | Files allowed to hold literal colors and text styles. |
-| `ui.design_system` | none | `package`, `components` (globs), `tokens` (globs). |
-| `ui.sweep.surfaces[]` | 360×640 at text scale 1 and 2, 1280×800 | `width`, `height`, `text_scale` (default 1). `init` omits the wide surface for phone-only projects. |
-| `tests.require_for_new_public_api` | `true` | A rule given to agents. No gate checks it. |
-| `budgets.repair_rounds` | `4` | Repair rounds before a run is blocked. |
-| `budgets.run_minutes` | `45` | Wall-clock limit for one run. A step still running when it runs out is stopped. |
-| `budgets.run_usd` | `5` | Spend limit for one run. Only Claude Code reports cost, so other runners ignore it. |
-| `runner.kind` | `claude_code` | The agent `ritual run` and `ritual task new --agent` start: `claude_code`, `codex` or `antigravity`. See [runner](#runner). |
-| `runner.model` | the agent's default | Model passed to the agent. |
+| `version` | Required (`1`) | Schema version. |
+| `runner.kind` | `claude_code` | Agent CLI for `ritual run` and `ritual task new --agent`: `claude_code`, `antigravity`, or `codex`. |
+| `runner.model` | Agent default | Optional model name passed to the runner CLI. |
+| `generated_globs` | `**/*.g.dart`, `**/*.freezed.dart`, `**/*.gr.dart`, `**/*.mocks.dart` | Globs protected by G0 (`guard`) and skipped by G2/G3/G10/G11. `ritual init` also adds `.dart_frog/**`, `build/**`, `lib/src/generated/**`, or `lib/flutter_flow/**` when detected. |
+| `codegen.command` | Auto-detected | Override command run by G1 (`codegen`). Supports quoted arguments. |
+| `frameworks.<category>` | Auto-detected | Preferred framework when a repo depends on multiple (e.g. `state: riverpod`). Also filters conflicting skills. |
+| `layers` | `[]` | Architecture layer rules enforced by G5 (`layers`). |
+| `ui.sweep.surfaces` | `360×640@2.0`, `390×844@1.0`, `1280×800@1.0` | Screen sizes and text scales swept by G8 (`sweep`). Mobile-only apps omit `1280×800`. |
+| `ui.theme_files` | `[]` | File globs exempt from G11 (`style`) literal color/fontSize warnings. |
+| `ui.design_system` | `null` | `{package?, components[], tokens[]}` indexed for `ritual_conventions`, G10, and G11. |
+| `tests.require_for_new_public_api` | `true` | Advisory rule surfaced in `ritual_conventions` and context packs (not enforced by a gate). |
+| `budgets.repair_rounds` | `4` | Maximum repair rounds in `ritual run`. |
+| `budgets.run_minutes` | `45` | Wall-clock limit for `ritual run` (preserved across `--resume`). |
+| `budgets.run_usd` | `5.0` | Spend limit for `ritual run` (enforced on Claude Code; Antigravity and Codex do not report USD cost, so `run_minutes` bounds them). |
 
 ## Runner
 
-Each runner starts the agent's own command-line tool, which must be installed and signed in:
-`claude`, `codex` or `agy`. They differ in what they can enforce:
-
-|  | `claude_code` | `codex` | `antigravity` |
+| Boundary | `claude_code` | `antigravity` | `codex` |
 |---|---|---|---|
-| Plan and review steps | Can only read and search. | Run in Codex's read-only sandbox. | Run in plan mode; file writes are denied. |
-| Implement and repair steps | May edit files and run `dart` and `flutter`. | Run in Codex's `workspace-write` sandbox. | Accept edits; may run `dart` and `flutter`. |
-| `git` commands | Denied. | Not blocked. | Denied. |
-| Ritual's MCP tools during a run | Given to each step. | Given to each step. | Only if `.agents/mcp_config.json` has them; `ritual init --agent antigravity` adds them. |
-| Spend limit (`run_usd`) | Enforced. | Not reported, so not enforced. | Not reported, so not enforced. |
-| Time limit (`run_minutes`) | Enforced. | Enforced. | Enforced. |
-
-Codex and Antigravity do not report cost, so set `run_minutes` to what you are willing to spend
-in time, and watch your account's usage.
-
-## Frameworks
-
-Each category takes one of its framework names, for example `frameworks: {state: riverpod}`.
-
-| Category | Names |
-|---|---|
-| `state` | `riverpod`, `bloc`, `provider`, `getx`, `mobx`, `signals`, `redux`, `stacked` |
-| `routing` | `go_router`, `auto_route`, `beamer` |
-| `models` | `freezed`, `json_serializable`, `built_value`, `dart_mappable` |
-| `di` | `get_it`, `injectable` |
-| `server` | `serverpod`, `dart_frog`, `shelf` |
-| `web` | `jaspr` |
-| `design` | `mix`, `forui`, `shad`, `shadcn_flutter`, `moon_design`, `fluent_ui`, `macos_ui` |
+| Read-only stages (`plan`, `review`) | Edits & Bash denied | `--mode plan`, `write_file`/`edit_file` denied | `--sandbox read-only` |
+| Allowed edit commands | `dart`, `flutter`, `fvm`, `dart_frog`, `serverpod` | `dart`, `flutter`, `fvm`, `dart_frog`, `serverpod` | Workspace sandbox |
+| `git` commands | Denied | Denied | Not blocked |
+| Web / sub-agents | Denied | Not blocked | Sandbox network rules |
+| MCP servers | `ritual` + `dart` per-stage | From plugin (`ritual setup antigravity` / `.agents/plugins/ritual`) | `ritual` + `dart` via `-c` |
+| Cost budget (`run_usd`) | Enforced | Time budget only (`run_minutes`) | Time budget only (`run_minutes`) |

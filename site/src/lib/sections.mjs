@@ -1,10 +1,17 @@
-// The Diátaxis sections in the order a reader, or an agent, should meet them: folder and
-// sidebar label (doc/WRITING.md). The sidebar, llms.txt and llms-full.txt all follow it.
+// Sidebar sections in reader order.
 export const sections = [
   ['get-started', 'Get started'],
-  ['tutorial', 'Tutorial'],
-  ['explanation', 'Concepts'],
+  ['tutorial', 'Tutorials'],
   ['how-to', 'How-to guides'],
   ['reference', 'Reference'],
   ['help', 'Help'],
+];
+
+// Agent-first order for llms-full.txt: setup & reference before tutorials.
+export const agentSectionOrder = [
+  'get-started',
+  'reference',
+  'how-to',
+  'help',
+  'tutorial',
 ];

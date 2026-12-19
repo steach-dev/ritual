@@ -26,13 +26,20 @@ class InitCommand extends Command<int> with ProjectOption {
       _err = err ?? stderr,
       _readLine = readLine ?? stdin.readLineSync {
     addProjectOption();
-    argParser.addMultiOption(
-      'agent',
-      allowed: [for (final agent in Agent.values) agent.id],
-      help:
-          'Set up this coding agent for Ritual (repeatable). '
-          'Without it, init asks.',
-    );
+    argParser
+      ..addMultiOption(
+        'agent',
+        allowed: [for (final agent in Agent.values) agent.id],
+        help:
+            'Set up this coding agent for Ritual in the project (repeatable). '
+            'Without it, init asks (or skips under --yes).',
+      )
+      ..addFlag(
+        'yes',
+        abbr: 'y',
+        negatable: false,
+        help: 'Accept defaults without prompting (for agents and CI).',
+      );
   }
 
   final StringSink _out;
@@ -45,7 +52,8 @@ class InitCommand extends Command<int> with ProjectOption {
   final description = 'Detect the project and write ritual.yaml.';
   @override
   String get invocation =>
-      'ritual init [--project <dir>] [--agent claude|codex|antigravity|cursor]';
+      'ritual init [--project <dir>] [--yes] '
+      '[--agent claude|antigravity|codex|cursor]';
 
   @override
   Future<int> run() async {
@@ -61,16 +69,22 @@ class InitCommand extends Command<int> with ProjectOption {
       return error.exitCode;
     }
     _describe(profile, proposal);
-    final prompter = _Prompter(_out, _readLine);
+    final nonInteractive = argResults!.flag('yes');
+    final prompter = _Prompter(
+      _out,
+      nonInteractive ? () => null : _readLine,
+      nonInteractive: nonInteractive,
+    );
     final config = proposal.toConfig(_ask(proposal, prompter));
     final exitCode = _save(root, config, prompter);
+    if (exitCode != 0) return exitCode;
     _ignoreRuntimePaths(root);
     _offerAgentSection(root, prompter);
     await _setUpAgents(root, prompter);
-    return exitCode;
+    return 0;
   }
 
-  /// Gives the chosen agents the ritual-intake skill, the MCP server and the stop hook (§4.2).
+  /// Gives the chosen agents Ritual's skills, MCP server, and stop hook.
   Future<void> _setUpAgents(Directory root, _Prompter prompter) async {
     final chosen = argResults!.multiOption('agent');
     final agents = chosen.isNotEmpty
@@ -80,15 +94,16 @@ class InitCommand extends Command<int> with ProjectOption {
           ]
         : [
             ?prompter.choose<Agent?>(
-              'Set up a coding agent for Ritual (skill, MCP server, stop hook)?',
-              [...Agent.values, null],
+              'Set up a coding agent in this project (skills, MCP server, stop hook)?',
+              [null, ...Agent.values],
               (agent) => agent?.id ?? 'none',
             ),
           ];
-    final skill = await intakeSkill();
+    if (agents.isEmpty) return;
+    final skills = await packagedAgentSkills();
     for (final agent in agents) {
       _out.writeln('${agent.label}:');
-      for (final (:path, :outcome) in setUpAgent(root, agent, skill)) {
+      for (final (:path, :outcome) in setUpAgent(root, agent, skills)) {
         _out.writeln(
           outcome == SetupOutcome.unreadable
               ? '  $path: not a JSON object, left alone; add the ritual entry by hand'
@@ -190,18 +205,7 @@ class InitCommand extends Command<int> with ProjectOption {
 const _agentSectionHeading = '## Ritual';
 
 /// Points the project's agents at Ritual's MCP tools (asked, default no; never added twice).
-const _agentSection =
-    """
-
-$_agentSectionHeading
-
-This project uses Ritual (`ritual.yaml`). With the `ritual` MCP server (`ritual mcp`):
-- Before creating a class or widget, call `ritual_similar` and reuse what exists.
-- Read `ritual_conventions` before changing code; never edit generated files.
-- `ritual_context` packs the context for a goal; `ritual_dependents` lists a file's importers and tests.
-- Do not report a change as done until `ritual_verify` (or `ritual verify`) passes. Fix the cause of
-  a failure; never delete or weaken a test to get past it.
-""";
+const _agentSection = '\n$_agentSectionHeading\n\n$ritualWorkflowRule';
 
 String _list(List<String> items) => items.isEmpty ? 'none' : items.join(', ');
 
@@ -239,12 +243,14 @@ void _offerAgentSection(Directory root, _Prompter prompter) {
 /// Line-based questions: an empty answer or end of input takes the default; anything
 /// unrecognised asks again.
 class _Prompter {
-  _Prompter(this._out, this._readLine);
+  _Prompter(this._out, this._readLine, {this.nonInteractive = false});
 
   final StringSink _out;
   final String? Function() _readLine;
+  final bool nonInteractive;
 
   bool confirm(String question, {bool byDefault = true}) {
+    if (nonInteractive) return byDefault;
     while (true) {
       _out.write('$question ${byDefault ? '[Y/n]' : '[y/N]'} ');
       switch (_readLine()?.trim().toLowerCase()) {
@@ -260,6 +266,7 @@ class _Prompter {
 
   /// Picks one of [options] by its [label]; the first option is the default.
   T choose<T>(String question, List<T> options, String Function(T) label) {
+    if (nonInteractive) return options.first;
     final labels = [for (final option in options) label(option)];
     while (true) {
       _out.write('$question [${labels.join('/')}] ');

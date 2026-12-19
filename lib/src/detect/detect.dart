@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:glob/glob.dart';
 import 'package:path/path.dart' as pathlib;
 import 'package:ritual_cli/src/detect/traits.dart';
 import 'package:yaml/yaml.dart';
@@ -69,7 +70,7 @@ enum Framework {
   fluentUi(FrameworkCategory.design, ['fluent_ui'], id: 'fluent_ui'),
   macosUi(FrameworkCategory.design, ['macos_ui'], id: 'macos_ui');
 
-  const Framework(this.category, this.packages, {this._id});
+  const Framework(this.category, this.packages, {String? id}) : _id = id;
 
   final FrameworkCategory category;
 
@@ -204,20 +205,21 @@ class ProjectProfile {
   };
 }
 
-/// Builds a [ProjectProfile] for the pub package at [root].
+/// Builds a [ProjectProfile] for the pub package (or workspace/Melos root) at [root].
 /// Throws [FileSystemException] if there is no pubspec.yaml.
 ProjectProfile detect(Directory root) {
   final pubspec =
       _readYaml(root, 'pubspec.yaml') ??
       (throw FileSystemException('No pubspec.yaml', root.path));
   final lock = _readYaml(root, 'pubspec.lock');
-  final packages = _directPackages(pubspec, lock);
-  final frameworks = _frameworks(
-    _mapOf(pubspec['dependencies']).keys.cast<String>().toSet(),
-  );
-  final kind = _kind(root, pubspec, frameworks);
+  final workspace = _workspaceMembers(root, pubspec);
+  final localPackages = _localPackages(root, pubspec, workspace);
+  final aggregated = _aggregateDeps(root, pubspec, lock, workspace);
+  final packages = aggregated.packages;
+  final frameworks = _frameworks(aggregated.runtimeDeps);
+  final usesFlutter = aggregated.usesFlutter;
+  final kind = _kind(root, pubspec, frameworks, usesFlutter: usesFlutter);
   final environment = _sdkConstraints(pubspec['environment'], dartKey: 'sdk');
-  final usesFlutter = _isSdkDep(_mapOf(pubspec['dependencies'])['flutter']);
   return ProjectProfile(
     name: pubspec['name'] as String,
     kind: kind,
@@ -232,8 +234,8 @@ ProjectProfile detect(Directory root) {
     hasBuildYaml: File('${root.path}/build.yaml').existsSync(),
     tests: _testSetup(root),
     lints: _lintIncludes(root),
-    workspace: _listOf(pubspec['workspace']).cast<String>(),
-    localPackages: _localPackages(root, pubspec),
+    workspace: workspace,
+    localPackages: localPackages,
     platforms: usesFlutter ? detectPlatforms(root) : const [],
     traits: detectTraits((
       root: root,
@@ -248,10 +250,85 @@ ProjectProfile detect(Directory root) {
   );
 }
 
+typedef _AggregatedDeps = ({
+  Map<String, String?> packages,
+  Set<String> runtimeDeps,
+  bool usesFlutter,
+});
+
+_AggregatedDeps _aggregateDeps(
+  Directory root,
+  Map<Object?, Object?> pubspec,
+  Map<Object?, Object?>? lock,
+  List<String> workspace,
+) {
+  final packages = {..._directPackages(pubspec, lock)};
+  final runtimeDeps = _mapOf(
+    pubspec['dependencies'],
+  ).keys.cast<String>().toSet();
+  var usesFlutter = _isSdkDep(_mapOf(pubspec['dependencies'])['flutter']);
+  for (final member in workspace) {
+    final dir = Directory(pathlib.join(root.path, member));
+    final memberSpec = _readYaml(dir, 'pubspec.yaml');
+    if (memberSpec == null) continue;
+    final memberLock = _readYaml(dir, 'pubspec.lock') ?? lock;
+    for (final entry in _directPackages(memberSpec, memberLock).entries) {
+      packages.putIfAbsent(entry.key, () => entry.value);
+    }
+    final memberDeps = _mapOf(memberSpec['dependencies']);
+    runtimeDeps.addAll(memberDeps.keys.cast<String>());
+    if (_isSdkDep(memberDeps['flutter'])) usesFlutter = true;
+  }
+  final sorted = Map.fromEntries(
+    packages.entries.toList()
+      ..sort((left, right) => left.key.compareTo(right.key)),
+  );
+  return (packages: sorted, runtimeDeps: runtimeDeps, usesFlutter: usesFlutter);
+}
+
+/// Workspace members declared via Dart `workspace:` or `melos.yaml` `packages:`.
+List<String> _workspaceMembers(Directory root, Map<Object?, Object?> pubspec) {
+  final pubWorkspace = _listOf(
+    pubspec['workspace'],
+  ).whereType<String>().toList();
+  if (pubWorkspace.isNotEmpty) return pubWorkspace;
+  final melos = _readYaml(root, 'melos.yaml');
+  if (melos == null) return const [];
+  final patterns = [
+    for (final pattern in _listOf(melos['packages']).whereType<String>())
+      if (!pattern.startsWith('!')) Glob(pattern),
+  ];
+  if (patterns.isEmpty) return const [];
+  return _discoverMelosPackages(root, patterns);
+}
+
+List<String> _discoverMelosPackages(Directory root, List<Glob> patterns) {
+  final members = <String>[];
+  void walk(Directory dir, String prefix) {
+    for (final entity in dir.listSync()) {
+      if (entity is! Directory) continue;
+      final name = pathlib.basename(entity.path);
+      if (name.startsWith('.') || name == 'build') continue;
+      final relative = prefix.isEmpty ? name : '$prefix/$name';
+      if (File(pathlib.join(entity.path, 'pubspec.yaml')).existsSync()) {
+        if (patterns.any((glob) => glob.matches(relative))) {
+          members.add(relative);
+        }
+        continue;
+      }
+      walk(entity, relative);
+    }
+  }
+
+  walk(root, '');
+  return members..sort();
+}
+
 /// Path dependencies and workspace members that resolve to a folder inside [root].
 Map<String, String> _localPackages(
   Directory root,
   Map<Object?, Object?> pubspec,
+  List<String> workspace,
 ) {
   final folders = {
     for (final spec in {
@@ -259,7 +336,7 @@ Map<String, String> _localPackages(
       ..._mapOf(pubspec['dev_dependencies']),
     }.values)
       if (spec case {'path': final String path}) path,
-    ..._listOf(pubspec['workspace']).cast<String>(),
+    ...workspace,
   };
   final local = <String, String>{};
   for (final folder in folders) {
@@ -316,10 +393,11 @@ SdkConstraints _sdkConstraints(Object? section, {required String dartKey}) {
 ProjectKind _kind(
   Directory root,
   Map<Object?, Object?> pubspec,
-  Map<FrameworkCategory, Framework> frameworks,
-) {
-  if (_isSdkDep(_mapOf(pubspec['dependencies'])['flutter'])) {
-    return File('${root.path}/lib/main.dart').existsSync()
+  Map<FrameworkCategory, Framework> frameworks, {
+  required bool usesFlutter,
+}) {
+  if (usesFlutter) {
+    return _hasFlutterEntrypoint(root)
         ? ProjectKind.flutterApp
         : ProjectKind.flutterPackage;
   }
@@ -334,6 +412,20 @@ ProjectKind _kind(
   return pubspec['executables'] != null || hasBinScript
       ? ProjectKind.dartCli
       : ProjectKind.dartPackage;
+}
+
+bool _hasFlutterEntrypoint(Directory root) {
+  final lib = Directory('${root.path}/lib');
+  if (lib.existsSync()) {
+    for (final entity in lib.listSync().whereType<File>()) {
+      final name = pathlib.basename(entity.path);
+      if (name == 'main.dart' ||
+          (name.startsWith('main_') && name.endsWith('.dart'))) {
+        return true;
+      }
+    }
+  }
+  return false;
 }
 
 TestSetup _testSetup(Directory root) {
@@ -366,9 +458,15 @@ List<String> _lintIncludes(Directory root) =>
 
 Map<Object?, Object?>? _readYaml(Directory root, String fileName) {
   final file = File('${root.path}/$fileName');
-  return file.existsSync()
-      ? loadYaml(file.readAsStringSync()) as Map<Object?, Object?>?
-      : null;
+  if (!file.existsSync()) return null;
+  try {
+    final doc = loadYaml(file.readAsStringSync());
+    return doc is Map<Object?, Object?> ? doc : null;
+  } on YamlException {
+    return null;
+  } on FileSystemException {
+    return null;
+  }
 }
 
 Map<Object?, Object?> _mapOf(Object? value) =>
@@ -377,11 +475,17 @@ Map<Object?, Object?> _mapOf(Object? value) =>
 List<Object?> _listOf(Object? value) =>
     value is List<Object?> ? value : const [];
 
-/// The packages one task may change, relative to [root]: the project itself and, for a
-/// Serverpod server, its generated client and Flutter app next to it.
+/// The packages one task may change, relative to [root]: the project itself, its workspace/Melos
+/// members (if any), and for a Serverpod server its generated client and Flutter app next to it.
 List<String> taskPackages(Directory root) {
   if (!File('${root.path}/pubspec.yaml').existsSync()) return const ['.'];
   final profile = detect(root);
+  if (profile.workspace.isNotEmpty) {
+    final hasRootCode =
+        Directory('${root.path}/lib').existsSync() ||
+        Directory('${root.path}/test').existsSync();
+    return [if (hasRootCode) '.', ...profile.workspace];
+  }
   final stem = profile.name.replaceFirst(RegExp(r'_server$'), '');
   return [
     '.',

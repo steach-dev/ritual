@@ -1,44 +1,54 @@
 ---
 title: FAQ
-description: "Cost, safety, file changes, CI and which agents work."
+description: Direct answers to common questions about Ritual's cost, safety, speed, and workflow.
 sidebar:
+  label: FAQ
   order: 2
 ---
 
-### Does it cost anything?
+## Does `ritual verify` call an LLM or cost money?
 
-`init`, `doctor`, `verify`, `find`, `context` and `mcp` call no model. `run` and `task new --agent`
-start your agent (Claude Code, Codex or Antigravity), billed to your account. With Claude Code,
-`budgets.run_usd` caps one run at 5 USD by default; the others do not report cost, so
-`budgets.run_minutes` is their only limit. `task new --agent` is an ordinary agent session with no
-Ritual cap; end it when you want.
+No. `ritual verify`, `ritual mcp`, `ritual doctor`, `ritual index`, `ritual find`, and
+`ritual context` are 100% local and deterministic. Only `ritual run` and `ritual task new --agent`
+start agent sessions billed to your own agent account.
 
-### Does it change my files?
+## Do I need to write `contract.yaml` files to use Ritual?
 
-`verify` runs `dart format` and `dart fix` on changed files. `run` works in a separate worktree and
-never merges or pushes. `init` writes `ritual.yaml` and adds runtime paths to `.gitignore`.
+No. Connecting your agent (`ritual setup <agent>` / Claude plugin) plus `ritual init` gives you
+MCP project intelligence, matching Dart/Flutter skills, and automatic stop-hook verification with
+zero contracts. Contracts are only needed for acceptance-criterion coverage (G7), Flutter UI
+sweeps (G8), CLI/HTTP probes (G9), or autonomous `ritual run`.
 
-### Is it safe to run on any repository?
+## Will `ritual verify` or the stop hook rewrite my files?
 
-No. It runs the project's tests and commands with your permissions. See
-[what Ritual runs](/reference/what-ritual-runs/).
+No. `ritual verify` is read-only by default. Pass `ritual verify --fix` when you want Ritual to
+apply `dart format` and `dart fix`. Autonomous `ritual run` passes `--fix` inside its isolated git
+worktree only.
 
-### Does it replace CI?
+## Does the stop hook slow down normal Q&A chat turns?
 
-No. It can [run in CI](/how-to/run-in-ci/), and it adds checks on the change itself.
+No. If you ask your agent a question without editing `.dart` files or `pubspec.yaml` — even on a
+dirty working tree — the stop hook detects an unchanged Dart fingerprint and exits `0` in under
+50 ms. Cancelled turns also exit immediately.
 
-### Do the gates make the agent's results better?
+## What happens to my existing analyzer debt or broken tests?
 
-That is still being measured, so there are no performance numbers to quote. What the gates do is
-show what was checked and what was not.
+Pre-existing analyzer errors/warnings and pre-existing failing tests are baselined against `base`
+(default `HEAD`) and do not fail your change. When your working tree analyzes with zero
+errors/warnings, Ritual skips creating a base worktree altogether to stay fast.
 
-### Which agents work?
+## Does Ritual work with Melos, Dart pub workspaces, and Flutter flavors?
 
-Claude Code, Codex, Antigravity and Cursor get Ritual's tools and the checks when they stop;
-`ritual run` can drive Claude Code, Codex or Antigravity. Any other agent can run
-`ritual verify` or use the [MCP tools](/reference/mcp-tools/). See
-[connect your agent](/how-to/connect-your-agent/).
+Yes. `ritual init` and `ritual verify` detect `melos.yaml` packages, Dart `workspace:` members,
+and Flutter flavor entrypoints (`lib/main_*.dart`).
 
-### My project has old analyzer warnings or failing tests. Will they block me?
+## Does Ritual support Windows?
 
-No. Findings and test failures that already exist on the base commit do not block.
+Not yet. Ritual supports macOS and Linux (Dart 3.8+).
+
+## Key terms
+
+- **Gate (`G0`–`G12`):** one deterministic check in `ritual verify`. Blocking gates fail exit code `1`; non-blocking gates (`format`, `fix`, `reuse`, `style`) warn.
+- **Skill:** a focused Markdown guide (bundled or in `.ritual/skills/*.md`) loaded based on your project's dependencies.
+- **Contract:** optional `.ritual/tasks/<id>/contract.yaml` defining acceptance criteria, scope, UI targets, and probes.
+- **Bundle:** `.ritual/runs/<task>/<n>/bundle.md`, the evidence report from an autonomous `ritual run`.

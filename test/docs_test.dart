@@ -54,9 +54,10 @@ Iterable<String> _undocumented(
         .substring(start + heading.length)
         .split(RegExp(r'^##', multiLine: true))
         .first;
-    for (final option in command.argParser.options.keys) {
-      if (option != 'help' && !section.contains('| `--$option')) {
-        yield 'ritual $path --$option';
+    for (final MapEntry(:key, value: spec)
+        in command.argParser.options.entries) {
+      if (key != 'help' && !spec.hide && !section.contains('| `--$key')) {
+        yield 'ritual $path --$key';
       }
     }
   }

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:path/path.dart' as pathlib;
@@ -22,18 +23,27 @@ import 'package:ritual_cli/src/verify/verify.dart';
 
 const _noInputExitCode = 66; // EX_NOINPUT
 
-/// Set by Ctrl-C; the run stops as `aborted` before its next step, keeping the worktree.
+/// Set by Ctrl-C; kills any active agent subprocess and stops the run as `aborted`.
 class AbortSignal {
-  bool requested = false;
+  final _completer = Completer<void>();
+
+  bool get requested => _completer.isCompleted;
+  set requested(bool value) {
+    if (value && !_completer.isCompleted) _completer.complete();
+  }
+
+  /// Completes as soon as [requested] is set to true.
+  Future<void> get onAbort => _completer.future;
 }
 
 /// Parts of a run the eval switches off to measure what they add (PLAN §4.2 ablations); a
 /// normal run keeps both.
 class RunOptions {
-  const RunOptions({this.review = true, this.skills = true});
+  const RunOptions({this.review = true, this.skills = true, this.onProgress});
 
   final bool review;
   final bool skills;
+  final void Function(String message)? onProgress;
 }
 
 /// `ritual run <task>`: the state machine of ARCHITECTURE §4.3 (plan → implement → gates →
@@ -81,7 +91,7 @@ class Orchestrator {
       contract,
       state,
       worktree,
-      budgets: project.config.budgets,
+      rootConfig: project.config,
       shipped: loadSkills(await shippedSkillsDir()).skills,
     );
     await session.loop();
@@ -100,22 +110,24 @@ class _Session {
     this.contract,
     this.state,
     this.worktree, {
-    required this._budgets,
+    required RitualConfig rootConfig,
     required this.shipped,
-  });
+  }) : _rootConfig = rootConfig;
 
   final Orchestrator orchestrator;
   final Contract contract;
   final RunState state;
   final Directory worktree;
   final Map<String, Skill> shipped;
-  final Budgets _budgets;
+  final RitualConfig _rootConfig;
   final _started = DateTime.now();
   late final _elapsedBefore = state.elapsed;
   AnalyzerBaseline? _baseline;
 
+  Budgets get _budgets => _rootConfig.budgets;
   Directory get _root => orchestrator.root;
-  OpenProject get _project => openProject(worktree);
+  OpenProject get _project =>
+      openProject(worktree, configOverride: _rootConfig);
 
   Future<void> loop() async {
     while (state.status == RunStatus.running) {
@@ -179,15 +191,17 @@ class _Session {
     ..status = status
     ..reason = reason;
 
-  List<Skill> _skills(Stage stage) => orchestrator.options.skills
-      ? selectSkills(
-          _project.profile,
-          stage,
-          shipped: shipped,
-          project: loadSkills(Directory('${_root.path}/$projectSkillsPath'))
-              .skills,
-        )
-      : const [];
+  List<Skill> _skills(Stage stage) {
+    if (!orchestrator.options.skills) return const [];
+    final project = _project;
+    return selectSkills(
+      project.profile,
+      stage,
+      shipped: shipped,
+      project: loadSkills(Directory('${_root.path}/$projectSkillsPath')).skills,
+      frameworkOverrides: project.config.frameworkOverrides,
+    );
+  }
 
   List<McpServer> get _mcp =>
       stageMcpServers(worktree, Toolchain.resolve(worktree));
@@ -196,12 +210,15 @@ class _Session {
 
   Duration get _remainingTime =>
       Duration(minutes: _budgets.runMinutes) -
-      DateTime.now().difference(_started);
+      (_elapsedBefore + DateTime.now().difference(_started));
 
   /// Runs one stage and records it; null when it must be retried or the run stopped. The caller
   /// resets [RunState.stageFailures] once it accepts the output.
   Future<StageResult?> _stage(StageRequest request) async {
-    final result = await orchestrator.runner.run(request);
+    orchestrator.options.onProgress?.call('ritual run: ${request.stage.name}…');
+    final result = await orchestrator.runner.run(
+      request.withAbort(orchestrator.abort.onAbort),
+    );
     state
       ..spentUsd += result.usage.costUsd
       ..stages = [...state.stages, result];
@@ -332,9 +349,13 @@ class _Session {
     final results = await runGatesOn(
       project,
       base: state.base,
-      contract: contract,
-      baseline: _baseline ??= await analyzerBaselineAt(project, state.base),
-      report: report,
+      options: GateRunOptions(
+        contract: contract,
+        loadBaseline: () async =>
+            _baseline ??= await analyzerBaselineAt(project, state.base),
+        report: report,
+        fix: true,
+      ),
     );
     state
       ..gates = [for (final result in results) GateRecord.of(result)]
@@ -393,5 +414,6 @@ class _Session {
 
 bool _same(List<String> left, List<String> right) =>
     left.length == right.length &&
-    [for (final (index, key) in left.indexed) key == right[index]]
-        .every((equal) => equal);
+    [
+      for (final (index, key) in left.indexed) key == right[index],
+    ].every((equal) => equal);

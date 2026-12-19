@@ -1,25 +1,32 @@
 ---
-title: "MCP tools"
-description: "The tools ritual mcp serves, their arguments and what they return."
+title: MCP tools
+description: Every tool served by ritual mcp, its arguments, and valid enum values.
 sidebar:
-  order: 6
+  label: MCP tools
+  order: 2
 ---
 
-Served by `ritual mcp` over stdio. The index is refreshed on every call.
+`ritual mcp` serves 8 deterministic tools over stdio. Every call refreshes the incremental AST
+index automatically (writing `.ritual/index.json` only when files actually changed).
 
-| Tool | Arguments | Returns |
+Every tool also accepts an optional `project` string argument (path to a Dart/Flutter project
+directory), defaulting to the MCP server's working directory — allowing globally installed MCP
+servers to target any workspace cleanly.
+
+| Tool | Arguments | What it returns |
 |---|---|---|
-| `ritual_find` | `query`, `kind?` | Symbols whose name contains `query`, exact matches first. |
-| `ritual_similar` | `name`, `kind?` | Symbols named with the same words. |
-| `ritual_context` | `goal`, `budget_tokens?` | Project rules, related files, their APIs and symbols to reuse. |
-| `ritual_conventions` | none | Rules from `ritual.yaml`. |
-| `ritual_dependents` | `path` | Files that import `path`, and its tests. |
-| `ritual_contract_check` | `contract` (YAML text) | `valid`, or each problem with its path. |
-| `ritual_verify` | `base?`, `task_id?` | The gate table and what to fix, as text. The [`--json` object](/reference/commands/#ritual-verify) as structured content. |
+| `ritual_find` | `query`, `kind?`, `limit?`, `project?` | Project symbols containing `query` (exact matches first, then prefixes). Capped at `limit` (default `25`). |
+| `ritual_similar` | `name`, `kind?`, `limit?`, `project?` | Existing symbols sharing words with `name` (`AppPrimaryButton` ~ `PrimaryButton`). Call before creating new classes or widgets. |
+| `ritual_context` | `goal`, `budget_tokens?`, `project?` | Budgeted Markdown pack: rules, design system, matching skills, top related files (capped at 300 lines/file), dependency signatures, and reuse hints. |
+| `ritual_conventions` | `project?` | Active rules from `ritual.yaml` (generated globs, layers, framework overrides, design system, and matching skill names). |
+| `ritual_skills` | `name?`, `project?` | Full Markdown bodies of Dart/Flutter skills matching this project (bundled + `.ritual/skills/*.md`). Pass `name` to read one specific skill. |
+| `ritual_dependents` | `path`, `project?` | Every project file that imports `path` (project-relative, e.g. `lib/a.dart`) and every test covering it. |
+| `ritual_contract_check` | `contract`, `project?` | Validates `contract.yaml` text against the project: returns `"valid"` or every problem with its YAML path. |
+| `ritual_verify` | `base?`, `task_id?`, `project?` | Runs read-only verification gates against `base` (default `HEAD`), returning both text and structured JSON (`{blocked, gates}`). |
 
-A missing or wrong argument, or a project that cannot be opened, returns a tool error.
+## Valid `kind` values
 
-`ritual_verify` is the only tool with side effects. It runs the same gates as
-[`ritual verify`](/reference/commands/#ritual-verify): it may reformat changed files, and it runs
-the project's tests and, with `task_id`, the contract's shell commands. The other tools only
-read.
+For `ritual_find` and `ritual_similar` (and `ritual find --kind`):
+
+`class`, `widget`, `mixin`, `extension`, `extension_type`, `enum`, `function`, `typedef`,
+`variable`, `provider`, `token`.

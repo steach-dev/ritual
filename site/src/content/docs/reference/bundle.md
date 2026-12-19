@@ -1,70 +1,67 @@
 ---
-title: Run bundle
-description: The files a run leaves for review.
+title: Reading bundle.md
+description: Structure of .ritual/runs/<task>/<n>/bundle.md and how to review an autonomous run.
 sidebar:
-  order: 5
+  label: bundle.md
+  order: 6
 ---
 
-`ritual run` writes `.ritual/runs/<task>/<number>/`.
+Every `ritual run <task>` writes an evidence bundle at `.ritual/runs/<task>/<n>/bundle.md`
+(alongside `state.json` and `diff.patch`). Read `bundle.md` before merging `ritual/<task>`.
 
-| File | Holds |
-|---|---|
-| `bundle.md` | The summary below |
-| `diff.patch` | The whole change against the base |
-| `plan.json` | The accepted plan |
-| `findings.json` | Review findings |
-| `stages.json` | Outcome, tokens and cost of each agent stage |
+## What to check in order
 
-If the live gate took a screenshot, it is copied here too.
+1. **Verdict & status (`green`, `blocked`, `aborted`):** if `blocked`, the reason line names the
+   breaker (failing gate, repair limit, budget, or repeated failure).
+2. **Acceptance criteria:** verify every `unit_test` / `widget_test` / `probe` criterion links to
+   a passing test or probe, and inspect any `review` criteria yourself.
+3. **Gates:** scan for `warn` (`reuse`, `style`) and `skip` (a skipped gate proved nothing).
+4. **Reviewer findings:** read any non-blocking findings or trade-offs flagged by the review stage.
+5. **Diff & branch:** inspect the full branch diff (`git diff HEAD..ritual/<task>`) and merge or
+   discard it yourself.
 
-## `bundle.md`
-
-An example, shortened from Ritual's test suite:
+## Example `bundle.md`
 
 ```markdown
-# shout: GREEN
+# Verification bundle — initials (run 1)
 
-**Goal:** Add shout.
-**Branch:** `ritual/shout` from `0123456` · run 2
+**Status:** `green` · **Branch:** `ritual/initials` · **Base:** `4c91f2a`
 
-## Criteria
-| Criterion | Verified by | Evidence | Result |
+## Acceptance criteria
+
+| ID | Criterion | Verification | Evidence |
 |---|---|---|---|
-| A1: shout uppercases its input. | unit_test | `A1: shouts` (test/shout_test.dart) | pass |
-| A2: The CLI prints the shouted name. | probe | G9 probes | pass |
-| A3: The API reads naturally. | review | reviewer | no blocking finding |
+| A1 | Two-word name "Ada Lovelace" returns "AL" | `unit_test` | `test/initials_test.dart`: `A1: two words return both initials` (pass) |
+| A2 | Single-word name "Ada" returns "A" | `unit_test` | `test/initials_test.dart`: `A2: single word returns one initial` (pass) |
+| A3 | Empty or whitespace-only input returns "" | `unit_test` | `test/initials_test.dart`: `A3: empty input returns empty string` (pass) |
 
 ## Gates
-| Gate | Result | Time |
-|---|---|---|
-| G0 guard | pass | 1.5 s |
-| G6 tests | pass | 1.5 s |
-| G9 probes | pass | 1.5 s |
-| G10 reuse | warn | 1.5 s |
 
-## Repair rounds
-| Round | Failures | Repair summary |
-|---|---|---|
-| 1 | 1 | Uppercased with toUpperCase. |
+| # | Gate | Verdict | Time |
+|---|---|---|---|
+| G0 | `guard` | pass | 0.1 s |
+| G4 | `analyze` | pass | 2.4 s |
+| G6 | `tests` | pass | 1.9 s |
+| G7 | `contract` | pass | 0.0 s |
+| G10 | `reuse` | pass | 0.1 s |
 
-## Cost
-| Stage | Outcome | Tokens in / out | Turns | USD |
+## Review findings
+
+No blocking findings.
+
+## Diff
+
+`lib/src/initials.dart | 14 ++++++++++++++`
+`test/initials_test.dart | 22 ++++++++++++++++++++++`
+
+## Usage
+
+| Stage | Outcome | Turns | Input / Output tokens | Cost |
 |---|---|---|---|---|
-| plan | completed | 1200 / 300 | 4 | 0.10 |
-| implement | completed | 1200 / 300 | 4 | 0.40 |
-| repair | completed | 1200 / 300 | 4 | 0.20 |
-| review | completed | 1200 / 300 | 4 | 0.10 |
-
-Total $0.80 · wall clock 3m 07s
+| plan | completed | 3 | 11,420 / 610 | $0.06 |
+| implement | completed | 5 | 14,890 / 1,180 | $0.11 |
+| review | completed | 2 | 8,310 / 420 | $0.05 |
 ```
 
-The numbers are test data, not a measured cost. A full bundle also has Change, Warnings, Review and
-Decisions sections.
-
-## Status
-
-| Title | Meaning |
-|---|---|
-| `GREEN` | Gates passed, review done, change committed |
-| `BLOCKED` | A limit stopped the run; the reason is under the title |
-| `ABORTED` | You interrupted it |
+If a run was `blocked` or `aborted`, you can resume from the last finished step with
+`ritual run <task> --resume`, or start clean from the base commit with `ritual run <task>`.

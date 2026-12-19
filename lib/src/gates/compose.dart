@@ -1,7 +1,10 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:path/path.dart' as pathlib;
 import 'package:ritual_cli/src/gates/gate.dart';
+
+const _composeUpTimeout = Duration(seconds: 120);
 
 const _composeFiles = [
   'docker-compose.yaml',
@@ -42,7 +45,15 @@ Future<String?> withCompose(
   }
   final wasUp = '${running.stdout}'.trim().isNotEmpty;
   try {
-    final up = await compose(['up', '--detach', '--wait']);
+    final up = await compose(['up', '--detach', '--wait']).timeout(
+      _composeUpTimeout,
+      onTimeout: () => ProcessResult(
+        0,
+        -1,
+        '',
+        'timed out after ${_composeUpTimeout.inSeconds} s',
+      ),
+    );
     if (up.exitCode != 0) return 'docker compose up failed: ${up.stderr}';
     await body();
     return null;
