@@ -1,25 +1,26 @@
 ---
 title: Ritual
-description: "When your coding agent says a Dart or Flutter change is finished, Ritual checks it with your own analyzer and tests."
+description: Give your AI coding agent Dart and Flutter guardrails — project intelligence, framework skills, and deterministic verification gates.
 template: splash
 hero:
-  title: Don't take the agent's word for it
-  tagline: When your agent says it's finished, Ritual checks. It runs your analyzer and tests, tries your screens at other sizes, and gives anything that fails back to the agent. You review the evidence.
+  title: Give your coding agent Dart & Flutter guardrails
+  tagline: Ritual plugs into Claude Code, Antigravity, Codex, or Cursor with project-aware MCP tools, curated Dart/Flutter skills, and deterministic verification gates that catch broken code before the agent calls it done.
   actions:
     - text: Quickstart
       link: /get-started/quickstart/
       icon: right-arrow
-    - text: How it works
-      link: /get-started/how-ritual-works/
+    - text: Connect your agent
+      link: /get-started/connect-your-agent/
       variant: minimal
 ---
 
 import { Card, CardGrid, LinkCard } from '@astrojs/starlight/components';
 
-## What a check looks like
+## Caught before you review
 
-Someone added a row to the counter screen of a Flutter app. The code analyzes clean and the tests
-pass, so an agent would report the change as finished. Ritual does not accept it:
+An agent added a row to a Flutter counter screen. Analysis passed, unit and widget tests passed,
+and a plain agent would call it done. Ritual's `sweep` gate re-ran the widget test at `360×640`
+with 200% text scaling and real fonts, caught the overflow, and sent it back:
 
 ```text ins=/\bpass(ed)?\b/ del=/\b(fail|FAILED|BLOCKED)\b/
 $ ritual verify --task counter
@@ -34,43 +35,34 @@ GATE sweep FAILED (1 test run(s))
 BLOCKED: fix the failing gates.
 ```
 
-How to read it:
-
-- Each line is one **gate**, a check such as running your tests. Gates are numbered in the order
-  they run; this output is cut to four of the thirteen.
-- `sweep` reran the screen's widget test on other screen sizes. `360x640@2.0` is a 360×640
-  phone with text at 200%. At that size the new row is 302 pixels too wide.
-- `counter page matches golden after one tap` is the name of the test that caught it.
-- `BLOCKED` means a gate that must pass did not, so Ritual does not accept the change.
-
-`--task counter` also checks the change against the task's contract: a list of what the change
-must do, written before the work started.
-
-## What you can do
+## What Ritual adds to your workflow
 
 <CardGrid>
-  <Card title="Check any change" icon="approve-check">
-    `ritual verify` runs the gates on the changes you have not committed. No agent and no API cost.
+  <Card title="Project intelligence over MCP" icon="puzzle">
+    Your agent gets symbol search, near-duplicate widget checks (`ritual_similar`), budgeted
+    context packs, layer rules, and matching Dart/Flutter skills (`ritual_skills`).
   </Card>
-  <Card title="Hand off a task" icon="rocket">
-    List what the change must do, then `ritual run` works in its own branch until the gates pass or
-    a limit stops it.
+  <Card title="Automatic verification gates" icon="approve-check">
+    `ritual verify` checks generated files, codegen, formatting, baselined analysis, deprecations,
+    layers, tests, responsive Flutter sweeps, probes, and style — read-only by default.
   </Card>
-  <Card title="Keep your own agent" icon="puzzle">
-    `ritual mcp` gives it project search, context and the checks over MCP.
+  <Card title="Smart stop hooks" icon="setting">
+    Whenever your agent finishes editing Dart files, Ritual verifies automatically and sends
+    failures back for repair — skipping read-only Q&A turns and cancellations.
   </Card>
-  <Card title="Review evidence" icon="document">
-    Each run leaves a bundle: criteria with their proof, gate results, decisions and cost.
+  <Card title="Optional autonomous runs" icon="rocket">
+    For larger features, define acceptance criteria in a contract and let `ritual run` execute in
+    an isolated git worktree (`ritual/<task>`) and leave an evidence bundle.
   </Card>
 </CardGrid>
 
 ## Start here
 
 <CardGrid>
-  <LinkCard title="Quickstart" href="/get-started/quickstart/" description="Check your own project in a few commands." />
-  <LinkCard title="Tutorial" href="/tutorial/verify-a-change/" description="Watch the gates catch a real bug, then fix it." />
-  <LinkCard title="Contracts" href="/explanation/contracts/" description="Why you write down what the change must do, and how each point is checked." />
-  <LinkCard title="Gates" href="/reference/gates/" description="Every check, what fails it and how to fix it." />
-  <LinkCard title="Troubleshooting" href="/help/troubleshooting/" description="Find your error message." />
-  <LinkCard title="What Ritual runs" href="/reference/what-ritual-runs/" description="Read this before you run it on code you did not write." />
+  <LinkCard title="Quickstart" href="/get-started/quickstart/" description="Install Ritual and connect your agent in two minutes." />
+  <LinkCard title="Connect your agent" href="/get-started/connect-your-agent/" description="Global and per-project setup for Claude Code, Antigravity, Codex, and Cursor." />
+  <LinkCard title="Flutter + agent tutorial" href="/tutorial/verify-a-change/" description="See Ritual catch an overflow, hardcoded color, and duplicate widget on a real Flutter screen." />
+  <LinkCard title="Gates reference" href="/reference/gates/" description="All 13 gates, what each catches, and how to fix failures." />
+  <LinkCard title="MCP tools" href="/reference/mcp-tools/" description="Every tool served by ritual mcp." />
+  <LinkCard title="Safety & what Ritual runs" href="/reference/what-ritual-runs/" description="Exactly what commands execute on your machine." />
 </CardGrid>

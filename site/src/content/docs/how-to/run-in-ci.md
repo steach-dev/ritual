@@ -1,18 +1,21 @@
 ---
-title: How to run the gates in CI
-description: "Run ritual verify on every pull request with GitHub Actions."
+title: Run Ritual in CI
+description: Run read-only ritual verify in GitHub Actions against the pull request base commit.
 sidebar:
-  label: Run the gates in CI
-  order: 6
+  label: Run in CI
+  order: 5
 ---
 
-`ritual verify` calls no model, so it can check every pull request.
+`ritual verify` is read-only by default, makes no LLM calls, and exits `1` when any blocking gate
+fails — making it straightforward to run on pull requests.
 
-Commit `ritual.yaml`, then measure the change against where the branch left the target:
+## GitHub Actions example
 
 ```yaml
-name: ritual
-on: pull_request
+name: Ritual verify
+
+on:
+  pull_request:
 
 jobs:
   verify:
@@ -20,20 +23,32 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          # Full history so Ritual can diff against the PR base commit.
           fetch-depth: 0
+
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
-      - run: dart pub global activate ritual_cli
-      - run: echo "$HOME/.pub-cache/bin" >> "$GITHUB_PATH"
-      - run: flutter pub get
-      - run: ritual verify --base "$(git merge-base origin/${{ github.base_ref }} HEAD)"
+          cache: true
+
+      - name: Install Ritual
+        run: |
+          dart pub global activate ritual_cli
+          echo "$HOME/.pub-cache/bin" >> "$GITHUB_PATH"
+
+      - name: Resolve dependencies
+        run: flutter pub get # or: dart pub get
+
+      - name: Verify changes
+        run: ritual verify --base origin/${{ github.base_ref }}
 ```
 
-- For a pure Dart project, use `dart-lang/setup-dart` and `dart pub get`.
-- `fetch-depth: 0` is needed: Ritual checks out the base commit to know which analyzer findings and
-  test failures were already there.
-- The job fails when a blocking gate fails.
+## Notes for CI
 
-The `verify` command with a merge base has been run locally. This workflow file has not been run on
-GitHub Actions.
+- **Full git history:** `fetch-depth: 0` ensures `origin/<base_ref>` is available for diffing and
+  analyzer/test baselining.
+- **No file mutations:** `ritual verify` runs read-only without `--fix`.
+- **Machine output:** pass `--json` if you want to parse individual gate verdicts in a follow-up
+  step.
+- **Linux vs macOS:** G12 (`live`) runs on macOS only and skips cleanly on `ubuntu-latest`. Every
+  other gate (including G8 Flutter responsive sweep) runs on Linux.

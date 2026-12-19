@@ -1,6 +1,6 @@
 # Ritual — Architecture
 
-Companion to `PRD.md`. Covers architecture, workflows, agent roles, component boundaries,
+Covers Ritual's architecture, workflows, agent roles, component boundaries,
 context management, skills/knowledge, validation, failure recovery, extensibility.
 
 ## 1. Guiding decisions

@@ -1,201 +1,120 @@
 ---
-title: "Tutorial: hand a task to the agent"
-description: Write a contract, let Ritual run it, read the bundle and merge the branch.
+title: "Tutorial: Hand off a task autonomously"
+description: Agree on acceptance criteria, let ritual run execute in an isolated worktree, and review the evidence bundle.
 sidebar:
-  label: Hand a task to the agent
+  label: Hand off a task
   order: 2
 ---
 
-import { Aside, LinkCard, Steps } from '@astrojs/starlight/components';
+import { LinkCard, Steps } from '@astrojs/starlight/components';
 
-In this tutorial an agent adds a length limit to the `slugify` function from
-[the first tutorial](/tutorial/verify-a-change/). We write down what the change must do, start the run,
-and judge the result from its evidence.
+This tutorial covers Ritual's optional autonomous mode (`ritual task` + `ritual run`), where an
+agent plans, implements, repairs, and reviews a task in an isolated git worktree (`ritual/<task>`).
 
-You need that `greeter` package, and [Claude Code](https://claude.com/claude-code) installed and
-signed in. We use Claude Code because the run below was recorded with it. To follow along with
-Codex or Antigravity, set `kind: codex` or `kind: antigravity` in step 1 and leave out `model`.
-Neither reports cost, so the 2 USD cap does not apply to them: the 45-minute limit does.
-
-<Aside type="caution">
-  This tutorial calls a model and is billed to your Claude Code account. We cap the run at 2 USD.
-  Our run on 2026-12-17 cost 0.40 USD and took 57 seconds. Yours will differ.
-</Aside>
-
-## Prepare the project
+**Requirements:** `ritual` installed, plus Claude Code (`claude`), Antigravity (`agy`), or Codex
+(`codex`) on `PATH` and logged in.
 
 <Steps>
 
-1. In `ritual.yaml`, set the limits and the model:
+1. **Create a Dart package and initialize Ritual**
+
+   ```bash
+   dart create -t package greeter
+   cd greeter
+   git init && git add -A && git commit -m "initial"
+   ritual init --yes
+   ```
+
+   Edit `ritual.yaml` to set your preferred runner and budgets (keep `version: 1` at the top):
 
    ```yaml
-   budgets:
-     repair_rounds: 4
-     run_minutes: 45
-     run_usd: 2.0
+   version: 1
    runner:
-     kind: "claude_code"
-     model: "sonnet"
+     kind: claude_code # or antigravity, or codex
+   budgets:
+     repair_rounds: 3
+     run_minutes: 15
+     run_usd: 2.0
    ```
 
-   When a check fails, the agent gets the failure and tries again. Each try is a repair round.
-   The run stops after 4 rounds, 45 minutes or 2 USD, whichever comes first. `model` picks the
-   Claude model the agent uses.
-
-2. Commit everything. A run starts from the last commit, so uncommitted work is not in it:
+   Commit `ritual.yaml` and `.gitignore`:
 
    ```bash
-   git add -A
-   git commit -m "add slugify"
+   git add ritual.yaml .gitignore && git commit -m "configure ritual"
    ```
 
-</Steps>
+2. **Create a task contract**
 
-## Write down what the change must do
-
-<Steps>
-
-1. Create the contract:
+   Either draft one interactively with your agent (`ritual task new initials "Format initials from a full name" --agent`)
+   or create the file directly:
 
    ```bash
-   ritual task new slug-limit "Let slugify limit the length of a slug"
+   ritual task new initials "Format initials from a full name"
    ```
 
-2. Replace `.ritual/tasks/slug-limit/contract.yaml` with this:
+   Edit `.ritual/tasks/initials/contract.yaml`:
 
    ```yaml
-   id: slug-limit
+   id: initials
    kind: feature
-   goal: slugify takes an optional maxLength and never cuts a word in half
+   goal: Add an initials(String name) helper returning uppercase initials from the first and last words.
    acceptance:
      - id: A1
-       text: slugify("The quick brown fox", maxLength: 12) returns "the-quick".
+       text: Two-word name "Ada Lovelace" returns "AL"
        verify: unit_test
      - id: A2
-       text: When the first word alone is longer than maxLength, that word is cut to maxLength.
+       text: Single-word name "Ada" returns "A"
        verify: unit_test
      - id: A3
-       text: Without maxLength the result is the same as before.
+       text: Empty or whitespace-only input returns ""
        verify: unit_test
    scope:
-     allow: ["lib/**", "test/**"]
+     allow: [lib/**, test/**]
      deny_new_dependencies: true
+   gates: default
    ```
 
-3. Check it:
+   Validate the contract before spending any tokens:
 
    ```bash
-   ritual task check slug-limit
+   ritual task check initials
    ```
+
+3. **Run the task**
+
+   ```bash
+   ritual run initials
+   ```
+
+   Ritual creates a per-task git worktree at `.ritual/wt/initials` on branch `ritual/initials`,
+   runs **Plan → Implement → Gates (`--fix`) → Repair (if needed) → Review**, and prints the
+   summary:
 
    ```text
-   Contract slug-limit is valid.
+   initials: green
+   branch: ritual/initials
+   bundle: .ritual/runs/initials/1/bundle.md
    ```
 
-</Steps>
+   Your main working tree stays untouched, and Ritual never merges or pushes `ritual/initials`.
+   Pressing `Ctrl-C` kills the active agent process immediately and saves state so you can continue
+   later with `ritual run initials --resume`.
 
-This contract has three criteria, all proven by unit tests, and lets the change touch only `lib/`
-and `test/`. Notice A2. Without it, nothing says what happens to a single long word, and the agent
-would have to guess.
+4. **Review the bundle and merge if satisfied**
 
-## Run it
-
-<Steps>
-
-1. Start the run and wait:
+   Open `.ritual/runs/initials/1/bundle.md` to inspect the acceptance criteria proof, gate verdicts,
+   reviewer findings, diff stat, and token/cost usage. Inspect the branch diff and merge or discard
+   it yourself:
 
    ```bash
-   ritual run slug-limit
-   ```
-
-   ```text
-   slug-limit: green
-   branch: ritual/slug-limit
-   worktree: ./.ritual/wt
-   bundle: ./.ritual/runs/slug-limit/1/bundle.md
-   cost: $0.40
+   git diff HEAD..ritual/initials
+   git merge --ff-only ritual/initials   # or: git branch -D ritual/initials
    ```
 
 </Steps>
 
-`green` means every check passed and the change is committed. Ritual did the work in a separate
-checkout of your repository (a git worktree, at `.ritual/wt`) on a new branch,
-`ritual/slug-limit`. Your own files did not change. The bundle is the evidence for you to read
-next, and `cost` is what the run spent.
+## Next
 
-If your run says `blocked` instead, the second line gives the reason. See
-[troubleshooting](/help/troubleshooting/#the-run-is-blocked).
-
-## Read the evidence
-
-<Steps>
-
-1. Open `.ritual/runs/slug-limit/1/bundle.md`. Start with the criteria:
-
-   ```text ins=/\bpass(ed)?\b/ del=/\b(fail|FAILED|BLOCKED)\b/
-   # slug-limit: GREEN
-
-   | Criterion | Verified by | Evidence | Result |
-   |---|---|---|---|
-   | A1: ... | unit_test | `A1: slugify('The quick brown fox', maxLength: 12) returns 'the-quick'` | pass |
-   | A2: ... | unit_test | `A2: a first word longer than maxLength is cut to maxLength` | pass |
-   | A3: ... | unit_test | `A3: without maxLength the result is unchanged` | pass |
-   ```
-
-   Each criterion names the test that proves it, and whether it passed.
-
-2. Read the Warnings and Review sections. In ours, Warnings said Ritual had reformatted one test
-   file. Review holds what the reviewing agent noticed; this note does not block the change:
-
-   ```text
-   note test/slugify_test.dart:18 The plan's risks named two guards: maxLength <= 0 and input
-   with no words. The code handles both by returning '', but no test covers them. The contract
-   only asks for A1-A3, so this is not blocking.
-   ```
-
-3. Read the change:
-
-   ```bash
-   cat .ritual/runs/slug-limit/1/diff.patch
-   ```
-
-   The agent gave `slugify` an optional named parameter, so existing callers still work:
-
-   ```dart
-   String slugify(String title, {int? maxLength}) {
-   ```
-
-</Steps>
-
-The reviewer's note is the kind of thing to decide for yourself. A green run proves A1 to A3, and
-nothing about inputs no criterion mentions.
-
-## Accept the change
-
-<Steps>
-
-1. Merge the branch and run the tests:
-
-   ```bash
-   git merge ritual/slug-limit
-   dart test
-   ```
-
-   ```text ins=/\bpass(ed)?\b/ del=/\b(fail|FAILED|BLOCKED)\b/
-   +4: All tests passed!
-   ```
-
-</Steps>
-
-<Aside type="note">
-  To send it back instead, run `ritual task revise slug-limit "<feedback>"` and then
-  `ritual run slug-limit` again. The new run resets the branch to the base commit.
-</Aside>
-
-## What you did
-
-You wrote three criteria and read one file of evidence. Ritual planned, implemented, checked and
-reviewed the change in its own branch, and merging stayed your decision.
-
-<LinkCard title="About the run loop" href="/explanation/the-run-loop/" description="What happened during those 57 seconds." />
-<LinkCard title="Write a contract" href="/how-to/write-a-contract/" description="Do it on your own project." />
+<LinkCard title="Write a contract" href="/how-to/write-a-contract/" description="Criteria types, CLI/HTTP probes, and scopes." />
+<LinkCard title="Reading bundle.md" href="/reference/bundle/" description="Every section of a run's evidence bundle." />
+<LinkCard title="ritual.yaml reference" href="/reference/ritual-yaml/" description="Budgets, runner differences, and gate settings." />

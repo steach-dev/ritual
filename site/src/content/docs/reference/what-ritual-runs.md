@@ -1,35 +1,38 @@
 ---
-title: "What Ritual runs on your machine"
-description: "Every command Ritual runs on your machine, and when. Read before running it on code you did not write."
+title: What Ritual runs (Safety)
+description: Every external command Ritual executes during verify, hooks, MCP calls, and autonomous runs.
 sidebar:
   label: What Ritual runs
-  order: 9
+  order: 8
 ---
 
-Ritual runs code with your user account's permissions. It is not a sandbox.
+Ritual is a verification harness, **not a security sandbox**. It executes your project's own tools
+and tests directly on your machine under your user account. Read a repo's `ritual.yaml` and
+`contract.yaml` before running Ritual on code you did not write.
 
-| What | When |
-|---|---|
-| Your tests, and `build_runner`, `dart_frog` or `serverpod` | `ritual verify`, `ritual run` |
-| The `codegen.command` in `ritual.yaml` | The codegen gate |
-| The `run` commands of a contract's probes, through `sh` | The probes gate |
-| Your server, started on a local port | The probes gate, for HTTP probes |
-| Your app, built and launched | The live gate, on macOS |
-| `docker compose up` and, if Ritual started the services, `down` (volumes are kept) | Serverpod tests and probes |
-| Your tests and the other gates, when your agent finishes a turn that changed Dart files | The agent's stop hook (the Claude Code plugin, or the hooks `ritual init --agent` writes), in projects with `ritual.yaml` |
-| Everything `ritual verify` runs, when an agent calls `ritual_verify` | `ritual mcp` |
-| The agent named by `runner.kind` (Claude Code, Codex or Antigravity), which reads your code, sends it to its model provider and edits files | `ritual run`, `ritual task new --agent` |
+## Commands by mode
 
-`ritual run` works in a git worktree at `.ritual/wt` and commits to a `ritual/<task>` branch, so
-your checkout keeps its files. A worktree separates files only: the commands above can still
-reach the rest of your machine and network.
+### `ritual verify` (default, read-only) & `ritual hook stop`
+- `git` (`diff`, `status`, `ls-files`, `show`, `worktree` only when errors/warnings or test
+  failures require baselining).
+- Project codegen when G1 triggers (`dart run build_runner build --delete-conflicting-outputs`,
+  `dart_frog build`, `serverpod generate`, or `codegen.command` from `ritual.yaml`).
+- `dart format --output=none --set-exit-if-changed` and `dart fix --dry-run` (read-only).
+- `dart analyze --format=machine` and `dart test` / `flutter test`.
+- With `--task`: G8 temporary widget sweep test (`test/ritual_sweep_test.dart`, deleted in
+  `finally`), G9 `probes` shell commands (`sh -c`, 60 s timeout), G9 `http_probes` (starts your
+  server on localhost; on Serverpod runs `docker compose up/down`), and G12 macOS debug build +
+  `dart mcp-server` launch.
 
-`ritual run` is billed to your agent's account. With Claude Code, `budgets.run_usd` in
-`ritual.yaml` caps one run, 5 USD by default. Codex and Antigravity do not report cost, so only
-`budgets.run_minutes` limits them.
+### `ritual verify --fix`
+- Same as above, plus `dart format` and `dart fix --apply` on changed non-generated Dart files.
 
-## Before you run
+### `ritual mcp`
+- Read-only AST indexing and queries (writes `.ritual/index.json` only when files changed).
+- `ritual_verify` runs read-only `ritual verify`.
 
-- Read a contract's probes, and `codegen.command`, if you did not write them.
-- Do not run Ritual on a repository you do not trust.
-- Keep production credentials out of the environment your tests and server read.
+### `ritual run` & `ritual task new --agent`
+- Launches your configured coding agent CLI (`claude`, `agy`, or `codex`) billed to your account.
+- Works inside `.ritual/wt/<task>` on branch `ritual/<task>`. Commits inside that worktree only;
+  never merges, rebases, or pushes to remotes.
+- See [runner boundaries](/reference/ritual-yaml/#runner) for what each agent CLI enforces.

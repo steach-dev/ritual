@@ -1,4 +1,4 @@
-import { pages, section, url } from '../lib/markdown';
+import { agentPreamble, pages, section, url } from '../lib/markdown';
 import { sections } from '../lib/sections.mjs';
 
 export async function GET() {
@@ -18,26 +18,13 @@ export async function GET() {
     [
       '# Ritual',
       '',
-      "> A Dart CLI and MCP server that checks a coding agent's work on Dart and Flutter projects with",
-      "> the project's own analyzer and tests, and gives failures back to the agent. You review the",
-      "> evidence, not the agent's report.",
+      '> A Dart/Flutter quality harness for AI coding agents: MCP project intelligence,',
+      '> framework skills, and deterministic verification gates (`ritual verify` and stop hooks).',
       '',
-      'Install with `dart pub global activate ritual_cli`, then run `ritual init` and `ritual verify`',
-      'in your project. Every page below is Markdown; all of them in one file:',
+      'Every page below is Markdown; all pages (agent-ordered) in one file:',
       'https://ritual.steach.dev/llms-full.txt',
       '',
-      '## For AI agents',
-      '',
-      '- Before you call a Dart or Flutter change done, run `ritual verify` and fix what it reports',
-      '  until it exits 0. Exit 1 means a blocking gate failed. Pass `--base <ref>` if you committed',
-      '  during the task: the default, `HEAD`, only sees uncommitted work. Add `--json` to read the',
-      '  result as data; `blocked` is true when a gate that blocks failed.',
-      '- `ritual verify` formats and runs `dart fix` on changed files, runs the tests and, with',
-      "  `--task`, the contract's shell commands. Expect your files to be rewritten.",
-      '- `ritual run` and `ritual task new --agent` start agent sessions (Claude Code, Codex or',
-      '  Antigravity, by `runner.kind` in ritual.yaml) billed to the user.',
-      '  Do not start them unless the user asked.',
-      `- Setup for your agent: ${url('how-to/connect-your-agent')}`,
+      agentPreamble,
       '',
       ...groups,
     ].join('\n'),

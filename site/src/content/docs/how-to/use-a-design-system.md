@@ -1,38 +1,50 @@
 ---
-title: How to make agents use your design system
-description: "Point agents at your components and tokens, and get warnings for literal styles."
+title: Use a design system
+description: Teach agents your widgets and tokens, warn on raw Material widgets and hardcoded colors, and exempt theme files.
 sidebar:
-  label: Use your design system
-  order: 8
+  label: Use a design system
+  order: 2
 ---
 
-For a Flutter project with its own components or a UI package.
+When a Flutter project has a design system, Ritual indexes its widgets and tokens, feeds them to
+agents via `ritual_conventions` and `ritual_context`, and checks new lines in G10 (`reuse`) and
+G11 (`style`).
 
-1. Run `ritual init`. It looks for a design system, such as a local package, a `lib/` folder of
-   components, or a package like `forui` or `shadcn_ui`, and asks whether agents should use it.
+## Automatic detection
 
-2. To set it by hand, add to `ritual.yaml`:
+`ritual init` automatically looks for:
 
-   ```yaml
-   ui:
-     design_system:
-       components: ["lib/design/components/**"]
-       tokens: ["lib/design/tokens/**"]
-     theme_files: ["lib/theme/**"]
-   ```
+1. **In-house design systems** (local packages or `lib/` folders named `ui`, `ui_kit`, `design`,
+   `design_system`, `ds`, `components`, or `*_ui` / `*_ui_kit` / `*_design_system` / `*_ds`
+   containing widgets).
+2. **Third-party design packages** (`mix`, `forui`, `shad` / `shadcn_ui`, `shadcn_flutter`,
+   `moon_design`, `fluent_ui`, `macos_ui`).
 
-   For a published or local package, add `package: <name>`.
+## Configuring `ritual.yaml`
 
-3. Check what agents will be told:
+```yaml
+ui:
+  theme_files:
+    - "lib/theme/**"
+  design_system:
+    package: app_ui            # optional if in-house under lib/
+    components:
+      - "packages/app_ui/lib/src/widgets/**"
+    tokens:
+      - "packages/app_ui/lib/src/tokens/**"
+```
 
-   ```bash
-   ritual context "Add a settings screen"
-   ```
+## What G10 and G11 check
 
-With this set:
-
-- your components are listed first as things to reuse;
-- the `style` gate warns about literal colors and font sizes, and about widgets your components
-  already wrap. Files in `theme_files` are exempt.
-
-Both warn and do not block. Read the warnings in the gate output or the bundle.
+- **G10 `reuse` (warn):** flags new public widgets or classes whose names match existing symbols
+  (ranking design-system components first) or that re-wrap a widget your design system already
+  wraps (e.g., creating another wrapper around `FilledButton` when `AppButton` already wraps it).
+- **G11 `style` (warn):** on newly added lines outside `ui.theme_files` and the design system
+  itself, warns on:
+  - Hardcoded colors (`Colors.blue`, `Color(0xFF...)`, `Color.fromARGB(...)`). Neutral layout
+    constants (`Colors.transparent`, `Colors.white`, `Colors.black`) and combinators (`Color.lerp`,
+    `Color.alphaBlend`) are allowed.
+  - Hardcoded `TextStyle(fontSize: 16)` literals instead of `Theme.of(context).textTheme`.
+  - Raw framework widgets directly wrapped by a design-system component (generic layout primitives
+    like `Container`, `Row`, `Column`, `Padding`, `Center`, `SizedBox`, and `Scaffold` are never
+    flagged as raw widgets).

@@ -1,66 +1,77 @@
 ---
 title: Quickstart
-description: Install Ritual and check your own Dart or Flutter project.
+description: Install Ritual, connect your coding agent, and run your first verification in two minutes.
 sidebar:
-  order: 2
+  label: Quickstart
+  order: 1
 ---
 
-import { Aside, LinkCard } from '@astrojs/starlight/components';
+import { LinkCard, Steps } from '@astrojs/starlight/components';
 
-Run Ritual's checks on a project you already have. Nothing here calls a model or costs money.
+**Requirements:** macOS or Linux (Windows is not yet supported), `git`, **Dart 3.8+**, and your
+project's Dart or Flutter SDK.
 
-You need git, [Dart 3.14 or later](/get-started/install/#requirements), and a
-[supported project](/reference/supported-projects/) in a git repository. Run `dart pub get` (or
-`flutter pub get`) in it first.
+<Steps>
 
-## 1. Install Ritual
+1. **Install the CLI**
+
+   ```bash
+   dart pub global activate ritual_cli
+   ```
+
+   The pub.dev package is `ritual_cli`; the command it installs is `ritual`. Make sure pub's bin
+   directory is on your `PATH` (`~/.pub-cache/bin` on macOS/Linux) and check `ritual --help`.
+
+2. **Connect your coding agent (one-time global setup)**
+
+   - **Claude Code:** run `/plugin marketplace add steach-dev/ritual` then `/plugin install ritual@ritual` inside Claude Code.
+   - **Antigravity:** run `ritual setup antigravity`.
+   - **Codex or Cursor:** run `ritual setup codex` or `ritual setup cursor`.
+
+   Or paste this prompt directly into any agent:
+
+   > Install and set up Ritual in this project using https://ritual.steach.dev/llms.txt
+
+3. **Initialize your project**
+
+   ```bash
+   cd your_project
+   ritual doctor   # verify SDKs, FVM pin (if any), and tools
+   ritual init     # detects stack, layers, design system; writes ritual.yaml
+   ```
+
+   `ritual init` detects your frameworks, Flutter flavors, Melos/pub workspace members, layer layout,
+   and design system, then writes `ritual.yaml` and adds `.ritual/` runtime paths to `.gitignore`.
+   In CI or from an agent, pass `ritual init --yes` to accept defaults without prompting.
+
+   To commit team-shared agent config in the repo (instead of global setup), pass `--agent`:
+   `ritual init --yes --agent antigravity` (or `claude`, `codex`, `cursor`).
+
+4. **Verify your changes**
+
+   ```bash
+   ritual verify          # read-only check against HEAD
+   ritual verify --fix    # apply dart format and dart fix to changed files
+   ```
+
+   If you already committed your work, pass `--base main` (or another git ref). Once `ritual.yaml`
+   is in place, your connected agent gets Ritual's MCP tools, matching Dart/Flutter skills, and
+   automatic stop-hook verification whenever it edits Dart files.
+
+</Steps>
+
+## Want hands-off autonomous runs?
+
+Interactive agent mode works with zero extra setup or contracts. When you want to hand off a larger
+task in an isolated git worktree (`ritual/<task>`, never merged or pushed):
 
 ```bash
-dart pub global activate ritual_cli
+ritual task new avatar "Add an avatar to the profile screen" --agent
+ritual run avatar
 ```
-
-If `ritual` is not found afterwards, add pub's `bin` folder to your `PATH`, as the command's output
-shows. [Install Ritual](/get-started/install/) has the other ways.
-
-## 2. Write the settings
-
-```bash
-cd your_project
-ritual init
-```
-
-`init` works out what kind of project it is, asks a few yes/no questions and writes
-[`ritual.yaml`](/reference/ritual-yaml/), Ritual's settings for this project. Commit it.
-
-## 3. Check a change
-
-Change some code without committing it, then run:
-
-```bash
-ritual verify
-```
-
-```text ins=/\bpass(ed)?\b/ del=/\b(fail|FAILED|BLOCKED)\b/
-G0  guard    pass
-G4  analyze  pass
-G6  tests    pass
-...
-Ready for review.
-```
-
-Each line is one [gate](/reference/gates/): a check, such as running your tests, numbered in the
-order it runs. The output above is shortened; yours lists all thirteen, and says why any were
-skipped. `Ready for review.` means every gate that can stop a change passed. The command then exits
-`0`; it exits `1` when a gate failed.
-
-`verify` formats the files you changed and applies `dart fix` to them, so it may rewrite them.
-
-<Aside type="note">
-  Several gates check a change against a task's contract, a list of what the change must do.
-  You have none yet, so they are skipped. The [tutorial](/tutorial/verify-a-change/) writes one.
-</Aside>
 
 ## Next
 
-<LinkCard title="Tutorial: verify a change" href="/tutorial/verify-a-change/" description="Add a contract and see a bug get caught." />
-<LinkCard title="Connect your agent" href="/how-to/connect-your-agent/" description="Let Claude Code, Codex, Antigravity or Cursor run the checks itself." />
+<LinkCard title="Connect your agent" href="/get-started/connect-your-agent/" description="Full setup details for Claude Code, Antigravity, Codex, Cursor, and generic agents." />
+<LinkCard title="Flutter + agent tutorial" href="/tutorial/verify-a-change/" description="Walk through catching and fixing real Flutter issues with Ritual." />
+<LinkCard title="How Ritual works" href="/get-started/how-ritual-works/" description="Architecture of the MCP tools, skills, 13 gates, and optional run loop." />

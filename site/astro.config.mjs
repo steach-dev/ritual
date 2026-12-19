@@ -27,8 +27,20 @@ export default defineConfig({
   site: 'https://ritual.steach.dev',
   redirects: {
     '/explanation/how-ritual-works/': '/get-started/how-ritual-works/',
-    '/how-to/use-with-claude-code/': '/how-to/connect-your-agent/',
-    '/how-to/use-with-other-agents/': '/how-to/connect-your-agent/',
+    '/explanation/about-the-gates/': '/get-started/how-ritual-works/',
+    '/explanation/about-human-at-both-ends/': '/get-started/how-ritual-works/',
+    '/explanation/the-run-loop/': '/get-started/how-ritual-works/',
+    '/explanation/contracts/': '/how-to/write-a-contract/',
+    '/explanation/context-and-skills/': '/how-to/add-project-skills/',
+    '/get-started/install/': '/get-started/quickstart/',
+    '/how-to/set-up-a-project/': '/get-started/quickstart/',
+    '/how-to/use-with-claude-code/': '/get-started/connect-your-agent/',
+    '/how-to/use-with-other-agents/': '/get-started/connect-your-agent/',
+    '/how-to/connect-your-agent/': '/get-started/connect-your-agent/',
+    '/how-to/add-probes/': '/how-to/write-a-contract/',
+    '/how-to/read-a-bundle/': '/reference/bundle/',
+    '/reference/skills/': '/how-to/add-project-skills/',
+    '/help/glossary/': '/help/faq/',
   },
   integrations: [
     starlight({

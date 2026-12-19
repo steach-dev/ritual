@@ -1,234 +1,164 @@
 ---
-title: "Tutorial: verify a change"
-description: Build a small package, let the gates catch a real bug, and fix it.
+title: "Tutorial: Catch Flutter bugs with your agent"
+description: Connect Ritual to a Flutter project, watch it catch a 200% text-scale overflow, hardcoded color, and duplicate widget, then fix them cleanly.
 sidebar:
-  label: Verify a change
+  label: Catch Flutter bugs
   order: 1
 ---
 
-import { Aside, LinkCard, Steps } from '@astrojs/starlight/components';
+import { LinkCard, Steps } from '@astrojs/starlight/components';
 
-In this tutorial we add a `slugify` function to a new Dart package: it turns a title such as
-"Hello, World!" into `hello-world`, for use in a URL. First we write down what the function must do.
-Then we write the code and watch Ritual refuse it until it really works. Nothing here calls a model or
-costs money.
-
-You need [Ritual installed](/get-started/install/) and git.
-
-## Set up the package
+This tutorial walks through Ritual's main workflow: using Ritual alongside your interactive coding
+agent on a Flutter app.
 
 <Steps>
 
-1. Create a package and put it under git:
+1. **Create a small Flutter app and initialize Ritual**
 
    ```bash
-   dart create -t package greeter
-   cd greeter
-   git init
-   git add -A
-   git commit -m "start"
+   flutter create --empty demo_app
+   cd demo_app
+   git init && git add -A && git commit -m "initial"
+   ritual init --yes
+   git add ritual.yaml .gitignore && git commit -m "add ritual config"
    ```
 
-2. Set up Ritual. It asks a few questions; press Enter to accept each default:
+   If you haven't connected your agent yet, run `ritual setup antigravity` (or install the Claude
+   Code plugin — see [Connect your agent](/get-started/connect-your-agent/)).
 
-   ```bash
-   ritual init
-   ```
+2. **Add an existing reusable button so the project has a convention**
 
-   It reports `Project: greeter (dart_package)` and writes `ritual.yaml`, Ritual's settings for
-   this project.
-
-3. Commit the settings:
-
-   ```bash
-   git add -A
-   git commit -m "add ritual"
-   ```
-
-</Steps>
-
-## Write down what the change must do
-
-A contract is a short list of what one change must do, and how each point is checked.
-
-<Steps>
-
-1. Create a draft contract for a task called `slugify`:
-
-   ```bash
-   ritual task new slugify "Turn a title into a URL slug"
-   ```
-
-2. Replace `.ritual/tasks/slugify/contract.yaml` with this:
-
-   ```yaml
-   id: slugify
-   kind: feature
-   goal: Turn a title into a URL slug
-   acceptance:
-     - id: A1
-       text: slugify("Hello, World!") returns "hello-world".
-       verify: unit_test
-     - id: A2
-       text: The example program prints the slug.
-       verify: probe
-   scope:
-     allow: ["lib/**", "test/**", "example/**"]
-     deny_new_dependencies: true
-   probes:
-     - criterion: A2
-       run: "dart run example/greeter_example.dart"
-       exit: 0
-       stdout_contains: "hello-world"
-   ```
-
-   Read it from the top:
-
-   - `acceptance` lists the criteria: what must be true once the change is made. Each has an id
-     (`A1`), a sentence, and how it is proven (`verify`).
-   - `A1` is proven by a unit test. Ritual finds that test by its name, which must start
-     with `A1:`.
-   - `A2` is proven by a probe: Ritual runs the example program and checks that it exits
-     with code 0 and prints `hello-world`. The `probes` list at the bottom says how.
-   - `scope.allow` lists the folders the change may touch. `deny_new_dependencies` forbids
-     adding packages.
-
-3. Check it:
-
-   ```bash
-   ritual task check slugify
-   ```
-
-   ```text
-   Contract slugify is valid.
-   ```
-
-</Steps>
-
-## Write the code
-
-<Steps>
-
-1. Add this to the end of `lib/src/greeter_base.dart`:
+   Create `lib/widgets/primary_button.dart`:
 
    ```dart
-   /// A lowercase, hyphenated form of [title] for use in a URL.
-   String slugify(String title) =>
-       title.toLowerCase().split(RegExp('[^a-z0-9]+')).join('-');
+   import 'package:flutter/material.dart';
+
+   class PrimaryButton extends StatelessWidget {
+     const PrimaryButton({super.key, required this.label, required this.onPressed});
+
+     final String label;
+     final VoidCallback onPressed;
+
+     @override
+     Widget build(BuildContext context) =>
+         FilledButton(onPressed: onPressed, child: Text(label));
+   }
    ```
 
-2. Replace `example/greeter_example.dart` with:
-
-   ```dart
-   import 'package:greeter/greeter.dart';
-
-   void main() => print(slugify('Hello, World!'));
-   ```
-
-3. Verify against the contract:
+   Commit it so it becomes part of the base project:
 
    ```bash
-   ritual verify --task slugify
+   git add -A && git commit -m "add PrimaryButton"
    ```
 
-   Ritual runs its checks, called gates, in order and prints one line for each. The outputs in
-   this tutorial are cut to the lines that matter. Yours list all thirteen gates, G0 to G12, and
-   say why any were skipped.
+3. **Make a typical "looks fine on my laptop" change**
 
-   ```text ins=/\bpass(ed)?\b/ del=/\b(fail|FAILED|BLOCKED)\b/
-   G4  analyze  pass
-   G6  tests    pass
-   G7  contract fail
-
-   GATE contract FAILED (1 of 1 criteria)
-   - A1: no test named 'A1: …' in a changed test file (slugify("Hello, World!") returns "hello-world".)
-   ```
-
-</Steps>
-
-The analyzer (G4) and the existing tests (G6) pass, but the contract gate (G7) fails: nothing
-proves `A1` yet. Passing tests are not enough; a criterion needs a test named after it.
-
-## Add the proof
-
-<Steps>
-
-1. Create `test/slugify_test.dart`. The test name starts with the criterion id:
+   Create `lib/profile_banner.dart` with three realistic issues that slip past plain `dart analyze`
+   and basic widget tests: a duplicate button class (`AppPrimaryButton`), a hardcoded `Colors.blue`,
+   and an unflexed `Row` that overflows at 200% text scale:
 
    ```dart
-   import 'package:greeter/greeter.dart';
-   import 'package:test/test.dart';
+   import 'package:flutter/material.dart';
+
+   class AppPrimaryButton extends StatelessWidget {
+     const AppPrimaryButton({super.key, required this.label, required this.onPressed});
+     final String label;
+     final VoidCallback onPressed;
+
+     @override
+     Widget build(BuildContext context) =>
+         ElevatedButton(onPressed: onPressed, child: Text(label));
+   }
+
+   class ProfileBanner extends StatelessWidget {
+     const ProfileBanner({super.key});
+
+     @override
+     Widget build(BuildContext context) => Container(
+       color: Colors.blue,
+       padding: const EdgeInsets.all(16),
+       child: Row(
+         children: [
+           const Text('Welcome back, Ayotomide Babalola'),
+           const SizedBox(width: 12),
+           AppPrimaryButton(label: 'Edit profile', onPressed: () {}),
+         ],
+       ),
+     );
+   }
+   ```
+
+   Add `test/profile_banner_test.dart`:
+
+   ```dart
+   import 'package:demo_app/profile_banner.dart';
+   import 'package:flutter/material.dart';
+   import 'package:flutter_test/flutter_test.dart';
 
    void main() {
-     test('A1: makes a slug', () {
-       expect(slugify('Hello, World!'), 'hello-world');
+     testWidgets('A1: shows profile banner', (tester) async {
+       await tester.pumpWidget(const MaterialApp(home: Scaffold(body: ProfileBanner())));
+       expect(find.text('Edit profile'), findsOneWidget);
      });
    }
    ```
 
-2. Verify again:
+4. **Run `ritual verify` (or let your agent's Stop hook run it)**
+
+   Even without a task contract, `ritual verify` immediately flags the near-duplicate widget and
+   hardcoded color:
 
    ```bash
-   ritual verify --task slugify
+   ritual verify
    ```
 
-   ```text ins=/\bpass(ed)?\b/ del=/\b(fail|FAILED|BLOCKED)\b/
-   G6  tests    fail
-
-   GATE tests FAILED (1 of 2 tests, affected tests)
-   - test/slugify_test.dart: A1: makes a slug
-       Expected: 'hello-world'
-         Actual: 'hello-world-'
-   ```
-
-</Steps>
-
-This time the tests gate fails. It ran the two tests that touch the changed code, and yours failed:
-it expected `hello-world` and got `hello-world-`. The test found a real bug: the
-`!` at the end became a trailing hyphen.
-
-## Fix it
-
-<Steps>
-
-1. Drop the empty words in `slugify`:
-
-   ```dart
-   String slugify(String title) => title
-       .toLowerCase()
-       .split(RegExp('[^a-z0-9]+'))
-       .where((word) => word.isNotEmpty)
-       .join('-');
-   ```
-
-2. Verify once more:
-
-   ```bash
-   ritual verify --task slugify
-   ```
-
-   ```text ins=/\bpass(ed)?\b/ del=/\b(fail|FAILED|BLOCKED)\b/
+   ```text
    G0  guard    pass
+   G1  codegen  skip
    G2  format   warn
+   G3  fix      pass
    G4  analyze  pass
+   G5  layers   skip
    G6  tests    pass
-   G7  contract pass
-   G9  probes   pass
+   ...
+   G10 reuse    warn
+   G11 style    warn
 
-   Ready for review.
+   needs formatting: lib/profile_banner.dart, test/profile_banner_test.dart (run `ritual verify --fix`)
+
+   GATE reuse: reuse or extend these instead of adding near-duplicates
+   - AppPrimaryButton (lib/profile_banner.dart:3) is like: PrimaryButton (lib/widgets/primary_button.dart:3)
+
+   GATE style: 1 finding(s)
+   - lib/profile_banner.dart:16 literal_color: Colors.blue: use Theme.of(context).colorScheme
    ```
+
+   Notice `ritual verify` did not modify any files (read-only by default).
+
+5. **Add a UI target to enable the responsive sweep gate (G8)**
+
+   Create `.ritual/tasks/banner/contract.yaml` with `ui_targets: [ProfileBanner]` and run:
+
+   ```bash
+   ritual verify --task banner
+   ```
+
+   G8 re-runs `profile_banner_test.dart` on `360×640@2.0` (small phone, 200% text scale) with real
+   Roboto fonts and **blocks** on the `RenderFlex` overflow that passed at the default 800×600
+   test surface.
+
+6. **Fix the root causes and re-verify**
+
+   - Delete `AppPrimaryButton` and import `PrimaryButton` (which your connected agent finds up
+     front with `ritual_similar`).
+   - Replace `Colors.blue` with `Theme.of(context).colorScheme.primaryContainer`.
+   - Wrap the `Text` in `Expanded` (or use `Wrap`) so the row adapts cleanly at 200% text scale.
+   - Run `ritual verify --fix --task banner` to format and verify green.
 
 </Steps>
 
-Every gate that can stop a change passed, including the probe (G9) that ran the example.
-`format warn` is not a problem: the format gate reformatted your file and is telling you so.
+## Next
 
-## What you did
-
-You wrote down two criteria, and Ritual held the change to both: a named test for one and a program
-run for the other. `ritual run` uses the same contract and the same gates, with an agent writing
-the code.
-
-<LinkCard title="Tutorial: hand a task to the agent" href="/tutorial/hand-off-a-task/" description="An agent writes the next change. This one costs money." />
-<LinkCard title="About contracts" href="/explanation/contracts/" description="Why criteria are written this way." />
-<LinkCard title="Write a contract" href="/how-to/write-a-contract/" description="Do it on your own project." />
+<LinkCard title="Connect your agent" href="/get-started/connect-your-agent/" description="Wire MCP tools, Dart/Flutter skills, and stop hooks into your editor or CLI." />
+<LinkCard title="Tutorial: Hand off a task" href="/tutorial/hand-off-a-task/" description="Run a task autonomously in a separate git worktree." />
+<LinkCard title="Gates reference" href="/reference/gates/" description="Every gate from G0 to G12." />

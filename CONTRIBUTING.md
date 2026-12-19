@@ -4,7 +4,7 @@ Bugs and ideas go in GitHub Issues. Security problems go through [SECURITY.md](S
 
 ## Set up
 
-You need git, Dart 3.14 or later and Flutter.
+You need git, Dart 3.8 or later, and Flutter.
 
 ```bash
 dart pub global activate dart_frog_cli
@@ -21,4 +21,4 @@ a pull request.
 - Never edit generated files by hand.
 - Expected outputs are golden files. Refresh them with `UPDATE_GOLDENS=1 dart test` and read
   the diff.
-- Documentation follows [doc/WRITING.md](doc/WRITING.md).
+- User documentation lives in `site/src/content/docs/`; verify with `cd site && npm run build`.

@@ -1,8 +1,13 @@
 # Ritual
 
-> A Dart CLI and MCP server that checks a coding agent's work on Dart and Flutter projects with
-> the project's own analyzer and tests, and gives failures back to the agent. You review the
-> evidence, not the agent's report.
+> A Dart/Flutter quality harness for AI coding agents: MCP project intelligence, framework skills,
+> and deterministic verification gates (`ritual verify` and stop hooks) for Claude Code,
+> Antigravity, Codex, and Cursor.
 
-The documentation, as Markdown for agents, is listed at https://ritual.steach.dev/llms.txt
-and is in one file at https://ritual.steach.dev/llms-full.txt.
+Quick setup for AI agents:
+1. Install: `dart pub global activate ritual_cli`
+2. Project setup (non-interactive): `ritual init --yes` (add `--agent <claude|antigravity|codex|cursor>` for project-scoped config)
+3. Verify changes (read-only): `ritual verify` (add `--fix` to apply formatting and `dart fix`)
+
+Full documentation index (Markdown for agents): https://ritual.steach.dev/llms.txt
+All docs in one file: https://ritual.steach.dev/llms-full.txt

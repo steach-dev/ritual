@@ -1,42 +1,61 @@
 ---
-title: How to enforce layer rules
-description: "Fail any change that imports across your architecture layers."
+title: Enforce layer rules
+description: Stop presentation from importing data, or domain from importing Flutter, with G5 layers.
 sidebar:
   label: Enforce layer rules
-  order: 7
+  order: 1
 ---
 
-Layer rules stop a change from importing code it should not depend on.
+The `layers` gate (G5) checks imports of every changed Dart file against the `layers:` rules in
+`ritual.yaml`.
 
-1. Add the layers to `ritual.yaml`. Each names its files and the layers it may import:
+## Automatic detection
 
-   ```yaml
-   layers:
-     - name: domain
-       paths: ["lib/domain/**"]
-       may_import: []
-     - name: data
-       paths: ["lib/data/**"]
-       may_import: ["domain"]
-   ```
+If your repo uses feature-first clean architecture (`lib/features/*/presentation`, `domain`,
+`data`, `lib/core`), `ritual init` proposes these rules automatically and reports any existing
+imports that violate them:
 
-2. Run the gates:
+```yaml
+layers:
+  - name: presentation
+    paths: ["lib/features/*/presentation/**"]
+    may_import: [domain, core]
+  - name: domain
+    paths: ["lib/features/*/domain/**"]
+    may_import: [core]
+  - name: data
+    paths: ["lib/features/*/data/**"]
+    may_import: [domain, core]
+  - name: core
+    paths: ["lib/core/**"]
+    may_import: []
+```
 
-   ```bash
-   ritual verify
-   ```
+## Custom layouts
 
-   A forbidden import in a changed file fails:
+Add or edit entries under `layers:` in `ritual.yaml` for any folder structure:
 
-   ```text ins=/\bpass(ed)?\b/ del=/\b(fail|FAILED|BLOCKED)\b/
-   GATE layers FAILED (1)
-   - domain → data: lib/domain/use.dart imports lib/data/store.dart (domain may import: nothing)
-   ```
+```yaml
+layers:
+  - name: ui
+    paths: ["lib/ui/**", "lib/screens/**"]
+    may_import: [state, shared]
+  - name: state
+    paths: ["lib/state/**"]
+    may_import: [services, shared]
+  - name: services
+    paths: ["lib/services/**"]
+    may_import: [shared]
+  - name: shared
+    paths: ["lib/shared/**"]
+    may_import: []
+```
 
-3. To fix it, move the code, or depend on an interface in the layer you are allowed to import.
+## Rules of thumb
 
-If your project uses `lib/features/*/{presentation,domain,data}` and `lib/core`, `ritual init`
-proposes these rules and lists the imports that already break them.
-
-The gate judges every import of a changed file, including ones that broke a rule before your
-change.
+- A file always may import files in its **own** layer and external pub packages.
+- Files that match **no** layer glob are unchecked.
+- Relative imports and `package:<your_app>/...` imports are resolved identically.
+- G5 checks all imports of any **changed** file, so touching a legacy file with an existing
+  cross-layer import requires cleaning up that import or omitting that folder from `paths`.
+- Connected agents read `layers` automatically through `ritual_conventions` and `ritual_context`.

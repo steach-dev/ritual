@@ -1,10 +1,10 @@
 # Ritual
 
-When your coding agent says a Dart or Flutter change is finished, Ritual checks. It runs your
-analyzer and tests, tries your screens at other sizes, and gives anything that fails back to the
-agent. You review the evidence.
+**Give your coding agent Dart and Flutter guardrails.**
 
-Here it is checking a change to a counter screen. The code analyzes clean and the tests pass:
+Ritual plugs into Claude Code, Antigravity, Codex, or Cursor to give your agent project-aware
+intelligence (symbol index, conventions, design system, and Dart/Flutter skills over MCP) and
+deterministic verification gates that catch broken code before the agent calls a task done.
 
 ```text
 $ ritual verify --task counter
@@ -19,113 +19,117 @@ GATE sweep FAILED (1 test run(s))
 BLOCKED: fix the failing gates.
 ```
 
-Each line is one check, a gate, numbered in the order it runs (four of the thirteen are shown).
-The `sweep` gate reran the screen's widget test on a 360×640 phone with text at 200%
-(`360x640@2.0`), and there the new row is 302 pixels too wide. During an autonomous run, that
-message goes back to the agent, which has to fix the row before the run can finish.
-
-## How it works
+The code analyzed clean and every unit/widget test passed. Ritual's `sweep` gate re-ran the
+screen's widget test at `360×640` with 200% text scaling and real fonts, caught a 302 px overflow,
+and handed the exact failure back to the agent.
 
 ![An agent says “done”. Ritual’s checks find the screen 302 pixels too wide and send it back. You review only after every check passes.](doc/images/how-ritual-works.png)
 
-## What you get
+## Quick start (2 minutes)
 
-- A branch, `ritual/<task>`, that Ritual never merges or pushes.
-- A `bundle.md` for each run: your acceptance criteria with their evidence, gate results, the
-  agent's decisions, and what the run cost.
-- Limits on repair rounds, minutes and dollars, set in `ritual.yaml`.
+**Requirements:** macOS or Linux (Windows is not yet supported), git, Dart 3.8+, and your project's
+Dart or Flutter SDK.
 
-## What it catches
-
-- Hand edits to `*.g.dart` and `*.freezed.dart`, and codegen nobody reran.
-- Deprecated APIs on new lines, judged against the versions you have locked.
-- Imports that cross your layer boundaries.
-- Acceptance criteria with no passing test.
-- Overflow, small tap targets, missing labels and low contrast, across screen sizes.
-- Runtime errors when the app launches on macOS.
-- Wrong output from a CLI, or a wrong response from your server.
-- New widgets that duplicate yours, and hard-coded colours (these two warn without blocking).
-
-## Install
-
-You need git, Dart 3.14, and your project's own Dart or Flutter SDK. Autonomous runs also need a
-coding agent, billed to your account: Claude Code, Codex or Antigravity.
+### 1. Install the CLI
 
 ```bash
 dart pub global activate ritual_cli
 ```
 
-The package is `ritual_cli`; the command it installs is `ritual`.
+The pub package is `ritual_cli`; the command it installs is `ritual`.
 
-Then connect your agent, so it gets Ritual's tools and the checks run each time it stops. For
-Codex, Antigravity or Cursor, run `ritual init --agent codex` (or `antigravity`, `cursor`) in the
-project. For Claude Code, add the plugin:
+### 2. Connect your coding agent (one-time global setup)
 
-```
-/plugin marketplace add steach-dev/ritual
-/plugin install ritual@ritual
-```
+- **Claude Code** (verified end-to-end):
+  ```text
+  /plugin marketplace add steach-dev/ritual
+  /plugin install ritual@ritual
+  ```
+- **Antigravity** (verified end-to-end):
+  ```bash
+  ritual setup antigravity
+  ```
+- **Codex / Cursor** (community-tested):
+  ```bash
+  ritual setup codex   # or: ritual setup cursor
+  ```
 
-See [connect your agent](https://ritual.steach.dev/how-to/connect-your-agent/) for what each one gets.
+Or just paste this prompt into your coding agent:
 
-## Use it
+> Set up Ritual in this project using https://ritual.steach.dev/llms.txt
 
-Check the changes you already have:
+### 3. Enable Ritual in your Dart or Flutter project
 
 ```bash
 cd your_project
-ritual init      # asks a few questions, writes ritual.yaml
-ritual verify
+ritual init      # detects stack, layers, design system; writes ritual.yaml (use --yes for agents/CI)
+ritual verify    # read-only check; pass --fix to apply dart format and dart fix
 ```
 
-Hand a task to the agent:
+Once `ritual.yaml` exists, your connected agent automatically receives project conventions and
+matching Dart/Flutter skills, searches existing widgets before creating new ones (`ritual_similar`),
+and runs verification automatically when it finishes editing Dart files (skipping read-only Q&A
+turns and cancellations).
+
+Want team-shared agent config committed to the repo instead of global setup? Run
+`ritual init --agent antigravity` (or `claude`, `codex`, `cursor`).
+
+## What Ritual gives your agent
+
+- **MCP project intelligence (`ritual mcp`):** `ritual_find`, `ritual_similar`, `ritual_context`,
+  `ritual_conventions`, `ritual_skills`, `ritual_dependents`, `ritual_contract_check`, and
+  `ritual_verify`.
+- **Curated Dart & Flutter skills:** Idiomatic Dart 3, Riverpod, Bloc, GoRouter, Flutter widgets,
+  Flutter/Dart testing, codegen, Shelf, Dart Frog — plus your own `.ritual/skills/*.md` overrides.
+- **13 deterministic verification gates (`ritual verify`):**
+  - Blocks hand edits to generated files (`*.g.dart`, `*.freezed.dart`, FlutterFlow, Serverpod) and
+    runs `build_runner --delete-conflicting-outputs` / `dart_frog` / `serverpod`.
+  - Checks formatting and `dart fix` (read-only by default; `--fix` to rewrite).
+  - Runs baselined `dart analyze` (pre-existing debt stays quiet; new errors, warnings, and new-line
+    deprecations fail).
+  - Enforces architecture layer boundaries (`presentation` / `domain` / `data` / `core`).
+  - Runs affected + full tests with pre-existing failure baselining and flake detection.
+  - Verifies contract acceptance criteria coverage, multi-surface Flutter layout/accessibility sweeps
+    with real fonts, CLI/HTTP/HTML probes, macOS live runtime checks, and duplicate/hardcoded-style
+    warnings.
+
+## Optional: hands-off autonomous runs
+
+For larger tasks where you want an isolated git worktree (`ritual/<task>`, never merged or pushed)
+and a `bundle.md` evidence report:
 
 ```bash
 ritual task new avatar "Add an avatar to the profile screen" --agent
 ritual run avatar
 ```
 
-With `--agent`, your agent asks you what the change must do and writes it down as a contract.
-`ritual run` works in a separate git worktree, so your checkout stays as it was. Both start the
-agent set by `runner.kind` in `ritual.yaml`: Claude Code by default, or Codex or Antigravity.
-`ritual help` lists every command.
-
 ## Works with
 
-Flutter apps and packages, Dart packages and CLIs, Shelf, Dart Frog, Jaspr (server mode) and
-Serverpod (experimental).
+Flutter apps (including flavors) and packages, Melos and Dart pub workspaces, Dart packages and
+CLIs, Shelf, Dart Frog, Jaspr (server mode), and Serverpod (experimental).
 
 ## Status
 
-Version 1.2.0. It has been used on macOS only. An evaluation against a plain agent is unfinished, <!-- x-release-please-version -->
-so there are no performance numbers to quote.
+Version 1.2.0. Tested on macOS and Linux; Windows is not yet supported. <!-- x-release-please-version -->
 
-Ritual runs your tests, the shell commands written in a task contract, and your compose services.
-Read a contract before you run it.
+Ritual runs your project's Dart/Flutter tools, tests, and any shell commands written in a task
+contract. Read a contract before running it.
 
-## Next
+## Documentation
 
-More agent runners, browser checks for web apps, and the evaluation results.
+Full docs at **[ritual.steach.dev](https://ritual.steach.dev)** (and Markdown for agents at
+[llms.txt](https://ritual.steach.dev/llms.txt)):
 
-## Docs
+- [Quickstart](https://ritual.steach.dev/get-started/quickstart/) ·
+  [Connect your agent](https://ritual.steach.dev/get-started/connect-your-agent/) ·
+  [How Ritual works](https://ritual.steach.dev/get-started/how-ritual-works/)
+- [Flutter + agent tutorial](https://ritual.steach.dev/tutorial/verify-a-change/) ·
+  [Autonomous run tutorial](https://ritual.steach.dev/tutorial/hand-off-a-task/)
+- Reference: [commands](https://ritual.steach.dev/reference/commands/) ·
+  [MCP tools](https://ritual.steach.dev/reference/mcp-tools/) ·
+  [gates](https://ritual.steach.dev/reference/gates/) ·
+  [ritual.yaml](https://ritual.steach.dev/reference/ritual-yaml/) ·
+  [contracts](https://ritual.steach.dev/reference/contract/) ·
+  [safety](https://ritual.steach.dev/reference/what-ritual-runs/)
 
-The documentation is at [ritual.steach.dev](https://ritual.steach.dev).
-
-Start with the [quickstart](https://ritual.steach.dev/get-started/quickstart/), the
-[tutorial](https://ritual.steach.dev/tutorial/verify-a-change/) or [how Ritual works](https://ritual.steach.dev/get-started/how-ritual-works/).
-Stuck? See [troubleshooting](https://ritual.steach.dev/help/troubleshooting/).
-
-How to [set up a project](https://ritual.steach.dev/how-to/set-up-a-project/),
-[write a contract](https://ritual.steach.dev/how-to/write-a-contract/), [add probes](https://ritual.steach.dev/how-to/add-probes/) and
-[review a run](https://ritual.steach.dev/how-to/read-a-bundle/).
-
-Reference: [commands](https://ritual.steach.dev/reference/commands/), [ritual.yaml](https://ritual.steach.dev/reference/ritual-yaml/),
-[contracts](https://ritual.steach.dev/reference/contract/), [gates](https://ritual.steach.dev/reference/gates/),
-[MCP tools](https://ritual.steach.dev/reference/mcp-tools/).
-
-Background: [about the gates](https://ritual.steach.dev/explanation/about-the-gates/) and
-[the human at both ends](https://ritual.steach.dev/explanation/about-human-at-both-ends/).
-
-[Safety](https://ritual.steach.dev/reference/what-ritual-runs/) · [Architecture](doc/ARCHITECTURE.md) · [Requirements](doc/PRD.md) ·
-[Release plan](doc/RELEASE.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) ·
-[MIT license](LICENSE)
+[Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [MIT license](LICENSE)

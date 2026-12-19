@@ -1,0 +1,156 @@
+---
+title: Connect your coding agent
+description: Set up Claude Code, Antigravity, Codex, Cursor, or any MCP-capable agent globally or per project.
+sidebar:
+  label: Connect your agent
+  order: 2
+---
+
+import { Aside, TabItem, Tabs } from '@astrojs/starlight/components';
+import Diagram from '../../../components/Diagram.astro';
+
+Ritual works best connected to the coding agent you already use. Once connected, your agent gets:
+
+- **MCP project intelligence** (`ritual_conventions`, `ritual_skills`, `ritual_similar`,
+  `ritual_find`, `ritual_context`, `ritual_dependents`, `ritual_contract_check`, `ritual_verify`).
+- **Session-start guidance** naming the project's matching Dart/Flutter skills.
+- **Automatic stop-hook verification** whenever the agent finishes editing `.dart` files or
+  `pubspec.yaml` in a repo with `ritual.yaml`.
+
+## Support matrix
+
+| Capability | Claude Code | Antigravity | Codex | Cursor | Other agents |
+|---|---|---|---|---|---|
+| Maturity | Verified E2E | Verified E2E | Community-tested | Community-tested | Generic |
+| Global one-time setup | `/plugin install` | `ritual setup antigravity` | `ritual setup codex` | `ritual setup cursor` | User MCP config |
+| Project-scoped setup | `ritual init --agent claude` | `ritual init --agent antigravity` | `ritual init --agent codex` | `ritual init --agent cursor` | `AGENTS.md` + MCP |
+| MCP tools & skills | Yes | Yes | Yes | Yes | If MCP-capable |
+| Stop hook | Yes | Yes | Yes | Yes | Instruction in `AGENTS.md` |
+| Autonomous `ritual run` | Yes | Yes | Yes | No | No |
+
+## Set up your agent
+
+<Tabs syncKey="agent">
+  <TabItem label="Claude Code">
+    **Recommended (global plugin, one time):** inside Claude Code, run:
+
+    ```text
+    /plugin marketplace add steach-dev/ritual
+    /plugin install ritual@ritual
+    ```
+
+    The plugin bundles the `ritual` MCP server, the `ritual-verify` and `ritual-intake` skills,
+    and guarded `SessionStart` / `Stop` hooks (600 s timeout).
+
+    **Per-project (committed to repo):**
+
+    ```bash
+    ritual init --yes --agent claude
+    ```
+
+    Writes `.claude/skills/ritual-verify/SKILL.md`, `.claude/skills/ritual-intake/SKILL.md`,
+    `.mcp.json`, and guarded hooks in `.claude/settings.json`.
+  </TabItem>
+  <TabItem label="Antigravity">
+    **Recommended (global plugin, one time):**
+
+    ```bash
+    ritual setup antigravity
+    ```
+
+    Writes a native Antigravity plugin to `~/.gemini/config/plugins/ritual/` (`plugin.json`,
+    `mcp_config.json` pinned to your installed `ritual` binary path for macOS GUI reliability,
+    `hooks.json`, always-on `rules/AGENTS.md`, and both skills). Antigravity discovers it
+    automatically on the next turn.
+
+    **Per-project (committed to repo):**
+
+    ```bash
+    ritual init --yes --agent antigravity
+    ```
+
+    Writes the same plugin structure into `.agents/plugins/ritual/` using portable `ritual` paths.
+  </TabItem>
+  <TabItem label="Codex">
+    **Global (one time):** `ritual setup codex`
+    **Per-project:** `ritual init --yes --agent codex`
+
+    Writes `.agents/skills/{ritual-verify,ritual-intake}/SKILL.md`, adds `[mcp_servers.ritual]` to
+    `.codex/config.toml`, and merges guarded `SessionStart` and `Stop` hooks (600 s timeout) into
+    `.codex/hooks.json`.
+
+    Codex runs project hooks only after you trust the repo and approve them with `/hooks`.
+  </TabItem>
+  <TabItem label="Cursor">
+    **Global (one time):** `ritual setup cursor`
+    **Per-project:** `ritual init --yes --agent cursor`
+
+    Writes `.agents/skills/{ritual-verify,ritual-intake}/SKILL.md`, adds `ritual` to
+    `.cursor/mcp.json`, and merges guarded `sessionStart` and `stop` hooks (`loop_limit: 1`,
+    600 s timeout) into `.cursor/hooks.json`.
+  </TabItem>
+  <TabItem label="Other agents">
+    Any agent with shell access can run `ritual verify`. Add this to `AGENTS.md` (or ask
+    `ritual init` to append it):
+
+    ```markdown
+    ## Ritual
+
+    Before editing Dart or Flutter code, call `ritual_conventions` and `ritual_skills` (or
+    `ritual_context`), and check `ritual_similar` before creating a new widget or class.
+    Before reporting a change done, run `ritual verify` (read-only) and fix any blocking failure.
+    Run `ritual verify --fix` for formatting or `dart fix` issues.
+    Do not run `ritual run` or `ritual task new --agent` unless explicitly asked.
+    ```
+
+    If your agent supports stdio MCP servers, register:
+
+    ```json
+    {"mcpServers": {"ritual": {"command": "ritual", "args": ["mcp"]}}}
+    ```
+  </TabItem>
+</Tabs>
+
+Existing user configs are always merged rather than replaced. All generated hooks check
+`command -v ritual` (and `~/.pub-cache/bin/ritual`), so committing project configs never breaks
+teammates who do not have Ritual installed.
+
+## How the stop hook behaves
+
+<Diagram name="stopHook" />
+
+- **Silent on non-Ritual repos:** projects without `ritual.yaml` are ignored immediately.
+- **Silent on read-only Q&A turns:** Ritual fingerprints the `.dart` and `pubspec.yaml` state at
+  session start and after each check. Asking questions on a dirty working tree skips verification
+  in under 50 ms.
+- **Respects cancellations:** cancelled or errored turns (`USER_CANCELED`, `aborted`) never force
+  the agent to continue.
+- **Read-only:** the stop hook never rewrites your files; it reports failures back to the agent for
+  at most one repair turn, then hands control back to you.
+
+## Verify the connection
+
+Open your agent in a project with `ritual.yaml` and ask:
+
+> Call `ritual_conventions` and `ritual_skills` for this project.
+
+You should see the project's rules and matching Dart/Flutter skills.
+
+## Choosing a runner for autonomous `ritual run`
+
+Interactive setup (`ritual setup` / `ritual init --agent`) is independent from the autonomous
+runner used by `ritual run` and `ritual task new --agent`. To change the autonomous runner from its
+default (`claude_code`), set `runner.kind` in `ritual.yaml`:
+
+```yaml
+runner:
+  kind: antigravity # claude_code (default), antigravity, or codex
+```
+
+See [what each runner enforces](/reference/ritual-yaml/#runner).
+
+<Aside type="note">
+  Claude Code and Antigravity are verified end-to-end by the maintainers. Codex and Cursor follow
+  each tool's documented hook and MCP formats and are currently community-tested — please
+  [open an issue](https://github.com/steach-dev/ritual/issues) if a format changes.
+</Aside>
