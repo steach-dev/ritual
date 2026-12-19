@@ -36,11 +36,11 @@ void main() {
         },
       );
 
-      test('Then they are the ten MVP skills', () {
+      test('Then they are the eleven shipped skills', () {
         expect(loaded.skills.keys.toList()..sort(), [
-          'bloc-9', 'codegen', 'dart-frog', 'dart-idioms', 'flutter-testing', //
-          'flutter-ui-judgment', 'flutter-widgets', 'go-router', 'riverpod-3',
-          'shelf',
+          'bloc-9', 'codegen', 'dart-frog', 'dart-idioms', 'dart-testing', //
+          'flutter-testing', 'flutter-ui-judgment', 'flutter-widgets',
+          'go-router', 'riverpod-3', 'shelf',
         ]);
       });
     });
@@ -110,9 +110,21 @@ void main() {
           'bloc-9', 'dart-idioms', 'flutter-testing', 'flutter-ui-judgment', //
         ],
       ),
-      ('shelf_server', Stage.implement, ['dart-idioms', 'shelf']),
-      ('dart_frog_server', Stage.implement, ['dart-frog', 'dart-idioms']),
-      ('dart_pkg', Stage.repair, ['dart-idioms']),
+      (
+        'shelf_server',
+        Stage.implement,
+        [
+          'dart-idioms', 'dart-testing', 'shelf', //
+        ],
+      ),
+      (
+        'dart_frog_server',
+        Stage.implement,
+        [
+          'dart-frog', 'dart-idioms', 'dart-testing', //
+        ],
+      ),
+      ('dart_pkg', Stage.repair, ['dart-idioms', 'dart-testing']),
     ]) {
       group('When skills are selected for $fixture at ${stage.name}', () {
         late List<String> names;
@@ -175,6 +187,53 @@ void main() {
           ],
           ['Use our AppNotifier base class.'],
         );
+      });
+    });
+
+    group('When frameworkOverrides chooses bloc over riverpod', () {
+      late List<String> names;
+      setUp(() async {
+        names = [
+          for (final skill in selectSkills(
+            profile,
+            Stage.implement,
+            shipped: await _shipped(),
+            frameworkOverrides: const {FrameworkCategory.state: Framework.bloc},
+          ))
+            skill.name,
+        ];
+      });
+
+      test('Then riverpod-3 is excluded by the override', () {
+        expect(names, isNot(contains('riverpod-3')));
+      });
+    });
+  });
+
+  group('Given a hooks_riverpod project with no pubspec.lock', () {
+    final dir = tempDirPerTest('ritual_nolock_');
+    setUp(() {
+      File('${dir().path}/pubspec.yaml').writeAsStringSync(
+        'name: demo\ndependencies:\n  flutter:\n    sdk: flutter\n'
+        '  hooks_riverpod: ^3.0.0\n',
+      );
+    });
+
+    group('When interactive skills are selected (stage null)', () {
+      late List<String> names;
+      setUp(() async {
+        names = [
+          for (final skill in selectSkills(
+            detect(dir()),
+            null,
+            shipped: await _shipped(),
+          ))
+            skill.name,
+        ];
+      });
+
+      test('Then riverpod-3 matches without pubspec.lock', () {
+        expect(names, contains('riverpod-3'));
       });
     });
   });

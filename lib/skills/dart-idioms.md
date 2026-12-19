@@ -20,12 +20,13 @@ max_tokens: 900
   No getters/setters that only wrap a field: use a `final` field.
 - **Immutability by default.** `final` locals and fields, `const` constructors when every field
   is final, unmodifiable collections at API boundaries.
-- **Collections are expressions.** Collection `if`/`for`/spread, `?element` for nullable
-  elements, `.where`/`.map` only when clearer than a literal.
+- **Collections are expressions.** Collection `if`/`for`/spread (and `?element` on Dart 3.8+),
+  `.where`/`.map` only when clearer than a literal.
 - **Async.** `await` every future you start, or mark it `unawaited` on purpose. Use
   `Future.wait` for independent work. Never block on `sleep` in async code.
 - **Errors.** Throw `Exception` subclasses for expected failures callers handle, `Error` for bugs.
   Catch specific types; never swallow with an empty `catch`.
 - **Names.** Lower camel case for members, upper camel case for types, `lower_snake_case.dart`
   files. Names say what, not how (`activeUsers`, not `filteredList`).
-- **Imports.** Package imports (`package:app/...`) inside `lib/`; no unused imports.
+- **Imports.** Match the project's import lint (package imports `package:app/...` unless
+  `prefer_relative_imports` is enabled); no unused imports.

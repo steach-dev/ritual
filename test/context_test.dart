@@ -110,8 +110,9 @@ void main() {
     final project = tempDirPerTest('ritual_context_');
     setUp(() {
       File('${project().path}/pubspec.yaml').writeAsStringSync('name: app\n');
-      File('${project().path}/AGENTS.md')
-          .writeAsStringSync('Always use go_router.\n');
+      File(
+        '${project().path}/AGENTS.md',
+      ).writeAsStringSync('Always use go_router.\n');
     });
 
     group('When any goal is packed', () {

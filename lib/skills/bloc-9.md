@@ -1,6 +1,6 @@
 ---
 name: bloc-9
-applies_when: {dependency: flutter_bloc, version: ">=9.0.0 <10.0.0"}
+applies_when: {dependencies: [flutter_bloc, bloc], version: ">=8.0.0 <10.0.0", framework: bloc}
 stages: [plan, implement, repair, review]
 prevents: "Business logic in widgets, emitting after close or after an await without care, mutable state objects, and blocs created in build so they reset on rebuild"
 max_tokens: 1000

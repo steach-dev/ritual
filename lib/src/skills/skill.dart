@@ -5,27 +5,51 @@ import 'package:path/path.dart' as pathlib;
 import 'package:pub_semver/pub_semver.dart';
 import 'package:ritual_cli/src/context/context_pack.dart';
 import 'package:ritual_cli/src/detect/detect.dart';
+import 'package:ritual_cli/src/project.dart';
 import 'package:ritual_cli/src/runner/runner.dart';
 import 'package:ritual_cli/src/yaml/yaml_doc.dart';
 import 'package:yaml/yaml.dart';
 
-/// When a skill loads: a resolved dependency (optionally within a version range), Flutter
-/// projects only, or always when both are absent.
+/// When a skill loads: one or more dependencies (optionally within a version range), Flutter
+/// or pure-Dart projects only, or always when unset.
 class AppliesWhen {
-  const AppliesWhen({this.dependency, this.version, this.flutter = false});
+  const AppliesWhen({
+    this.dependencies = const [],
+    this.version,
+    this.flutter,
+    this.framework,
+  });
 
-  final String? dependency;
+  final List<String> dependencies;
   final VersionConstraint? version;
-  final bool flutter;
 
-  bool matches(ProjectProfile profile) {
-    if (flutter && !profile.usesFlutter) return false;
-    final dependency = this.dependency;
-    if (dependency == null) return true;
-    final resolved = profile.packages[dependency];
-    if (resolved == null) return false;
+  /// True = Flutter projects only; false = non-Flutter Dart only; null = both.
+  final bool? flutter;
+
+  /// Optional framework this skill belongs to, filtered by `ritual.yaml` framework overrides.
+  final Framework? framework;
+
+  bool matches(
+    ProjectProfile profile, {
+    Map<FrameworkCategory, Framework> frameworkOverrides = const {},
+  }) {
+    if (flutter != null && profile.usesFlutter != flutter) return false;
+    final framework = this.framework;
+    if (framework != null) {
+      final chosen = frameworkOverrides[framework.category];
+      if (chosen != null && chosen != framework) return false;
+    }
+    if (dependencies.isEmpty) return true;
+    return dependencies.any((dep) => _matchesDependency(profile, dep));
+  }
+
+  bool _matchesDependency(ProjectProfile profile, String dependency) {
+    if (!profile.packages.containsKey(dependency)) return false;
     final version = this.version;
     if (version == null) return true;
+    final resolved = profile.packages[dependency];
+    // Without pubspec.lock (packages, fresh clones), treat declared dependency as matching.
+    if (resolved == null) return true;
     try {
       return version.allows(Version.parse(resolved));
     } on FormatException {
@@ -34,7 +58,7 @@ class AppliesWhen {
   }
 }
 
-/// Judgment code can't check, loaded into the stages that need it (ARCHITECTURE §6).
+/// Judgment code can't check, loaded into the stages or interactive sessions that need it.
 class Skill {
   const Skill({
     required this.name,
@@ -113,9 +137,20 @@ String _prevents(CheckedNode node) {
 }
 
 AppliesWhen _appliesWhen(CheckedNode node) {
-  if (!node.isMappingOf(const {'dependency', 'version', 'flutter'})) {
+  if (!node.isMappingOf(const {
+    'dependency',
+    'dependencies',
+    'version',
+    'flutter',
+    'framework',
+  })) {
     return const AppliesWhen();
   }
+  final single = node['dependency'].string();
+  final multiple = [
+    for (final item in node['dependencies'].items())
+      ?item.string(required: true),
+  ];
   final range = node['version'].string();
   VersionConstraint? version;
   if (range != null) {
@@ -126,10 +161,21 @@ AppliesWhen _appliesWhen(CheckedNode node) {
     }
   }
   return AppliesWhen(
-    dependency: node['dependency'].string(),
+    dependencies: [?single, ...multiple],
     version: version,
-    flutter: node['flutter'].boolean() ?? false,
+    flutter: node['flutter'].boolean(),
+    framework: _frameworkById(node['framework']),
   );
+}
+
+Framework? _frameworkById(CheckedNode node) {
+  final id = node.string();
+  if (id == null) return null;
+  final found = Framework.values
+      .where((framework) => framework.id == id)
+      .firstOrNull;
+  if (found == null) node.fail('unknown framework "$id"');
+  return found;
 }
 
 /// Where a project keeps its own skills, relative to the project root.
@@ -162,9 +208,6 @@ const projectSkillsPath = '.ritual/skills';
 }
 
 /// The skills shipped with Ritual (`lib/skills/`).
-///
-/// shortcut: resolves through the package config, so it works under `dart run` and
-/// `pub global activate`, not in an AOT-compiled binary; embed the files when Ritual ships one.
 Future<Directory> shippedSkillsDir() async {
   final uri = await Isolate.resolvePackageUri(
     Uri.parse('package:ritual_cli/skills/'),
@@ -172,15 +215,39 @@ Future<Directory> shippedSkillsDir() async {
   return Directory.fromUri(uri!);
 }
 
-/// The skills for [stage] in a project with [profile]: shipped ones, replaced by a project
-/// override with the same name (`.ritual/skills/*.md`), plus the project's own; sorted by name.
+/// The skills for [stage] (or all matching skills when [stage] is null) in a project with
+/// [profile]: shipped ones, replaced by a project override with the same name
+/// (`.ritual/skills/*.md`), plus the project's own; sorted by name.
 List<Skill> selectSkills(
   ProjectProfile profile,
-  Stage stage, {
+  Stage? stage, {
   required Map<String, Skill> shipped,
   Map<String, Skill> project = const {},
+  Map<FrameworkCategory, Framework> frameworkOverrides = const {},
 }) => [
   for (final skill in {...shipped, ...project}.values)
-    if (skill.stages.contains(stage) && skill.appliesWhen.matches(profile))
+    if ((stage == null || skill.stages.contains(stage)) &&
+        skill.appliesWhen.matches(
+          profile,
+          frameworkOverrides: frameworkOverrides,
+        ))
       skill,
 ]..sort((left, right) => left.name.compareTo(right.name));
+
+/// Loads and selects every skill that applies to [project] (bundled + `.ritual/skills/`).
+Future<List<Skill>> skillsForProject(
+  OpenProject project, {
+  Stage? stage,
+}) async {
+  final shipped = loadSkills(await shippedSkillsDir()).skills;
+  final projectSkills = loadSkills(
+    Directory(pathlib.join(project.root.path, projectSkillsPath)),
+  ).skills;
+  return selectSkills(
+    project.profile,
+    stage,
+    shipped: shipped,
+    project: projectSkills,
+    frameworkOverrides: project.config.frameworkOverrides,
+  );
+}

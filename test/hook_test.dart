@@ -17,24 +17,30 @@ enum _Agent {
   antigravity,
   cursor;
 
-  String input(Directory project, {required bool retried}) =>
-      jsonEncode(switch (this) {
-        claude => {
-          'session_id': 'one',
-          'cwd': project.path,
-          'stop_hook_active': retried,
-        },
-        antigravity => {
-          'conversationId': 'one',
-          'cwd': project.path,
-          'continuationActive': retried,
-        },
-        cursor => {
-          'conversation_id': 'one',
-          'workspace_roots': [project.path],
-          'loop_count': retried ? 1 : 0,
-        },
-      });
+  String input(
+    Directory project, {
+    required bool retried,
+    String? terminationReason,
+    String? status,
+  }) => jsonEncode(switch (this) {
+    claude => {
+      'session_id': 'one',
+      'cwd': project.path,
+      'stop_hook_active': retried,
+    },
+    antigravity => {
+      'conversationId': 'one',
+      'cwd': project.path,
+      'continuationActive': retried,
+      'terminationReason': ?terminationReason,
+    },
+    cursor => {
+      'conversation_id': 'one',
+      'workspace_roots': [project.path],
+      'loop_count': retried ? 1 : 0,
+      'status': ?status,
+    },
+  });
 }
 
 Future<_Run> _hook(
@@ -43,10 +49,17 @@ Future<_Run> _hook(
   Directory sessions, {
   bool retried = false,
   _Agent agent = _Agent.claude,
+  String? terminationReason,
+  String? status,
 }) async {
   final output = StringBuffer();
   final errors = StringBuffer();
-  final input = agent.input(project, retried: retried);
+  final input = agent.input(
+    project,
+    retried: retried,
+    terminationReason: terminationReason,
+    status: status,
+  );
   final exitCode =
       await (CommandRunner<int>('ritual', '')..addCommand(
             HookCommand(
@@ -202,4 +215,64 @@ void main() {
       });
     });
   });
+
+  group('Given a Ritual project with pre-existing dirty broken Dart WIP', () {
+    final project = tempDirPerTest('ritual_hook_dirty_');
+    final sessions = tempDirPerTest('ritual_sessions_dirty_');
+    setUp(() async {
+      copyFixture('dart_pkg', project());
+      writeFile(project(), '.gitignore', '.dart_tool/\n.ritual/\n');
+      writeFile(project(), 'ritual.yaml', 'version: 1\n');
+      await resolveAndCommit(project());
+      writeFile(project(), 'lib/wip.dart', "int broken() => 'no';\n");
+      await _hook('session-start', project(), sessions());
+    });
+
+    group('When the agent stops after a read-only turn (no new edits)', () {
+      late _Run run;
+      setUp(() async => run = await _hook('stop', project(), sessions()));
+
+      test('Then the stop hook skips verification cleanly', () {
+        expect((run.exitCode, run.output, run.errors), (0, '', ''));
+      });
+    });
+  });
+
+  group(
+    'Given an Antigravity session cancelled by the user after broken code',
+    () {
+      final project = tempDirPerTest('ritual_hook_cancel_');
+      final sessions = tempDirPerTest('ritual_sessions_cancel_');
+      setUp(() async {
+        copyFixture('dart_pkg', project());
+        writeFile(project(), '.gitignore', '.dart_tool/\n.ritual/\n');
+        writeFile(project(), 'ritual.yaml', 'version: 1\n');
+        await resolveAndCommit(project());
+        await _hook(
+          'session-start',
+          project(),
+          sessions(),
+          agent: _Agent.antigravity,
+        );
+        writeFile(project(), 'lib/broken.dart', "int broken() => 'no';\n");
+      });
+
+      group('When the stop hook receives terminationReason USER_CANCELED', () {
+        late _Run run;
+        setUp(
+          () async => run = await _hook(
+            'stop',
+            project(),
+            sessions(),
+            agent: _Agent.antigravity,
+            terminationReason: 'USER_CANCELED',
+          ),
+        );
+
+        test('Then it does not force the agent to continue', () {
+          expect((run.exitCode, run.output, run.errors), (0, '', ''));
+        });
+      });
+    },
+  );
 }

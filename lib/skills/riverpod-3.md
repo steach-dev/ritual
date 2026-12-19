@@ -1,6 +1,6 @@
 ---
 name: riverpod-3
-applies_when: {dependency: flutter_riverpod, version: ">=3.0.0 <4.0.0"}
+applies_when: {dependencies: [flutter_riverpod, hooks_riverpod, riverpod], version: ">=3.0.0 <4.0.0", framework: riverpod}
 stages: [plan, implement, repair, review]
 prevents: "Mixing legacy StateNotifier with Notifier, ref.read in build, missing autoDispose for screen-scoped state, and using ref after an await without checking ref.mounted"
 max_tokens: 1000

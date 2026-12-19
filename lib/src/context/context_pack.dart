@@ -63,6 +63,7 @@ int estimateTokens(String text) => (text.length / 4).ceil();
 
 const defaultBudgetTokens = 12000;
 const _maxFiles = 8;
+const _maxFileLines = 300;
 const _maxReuse = 15;
 const _maxRuleLines = 30;
 const _stopWords = {
@@ -98,6 +99,7 @@ ContextPack buildPack(
   OpenProject project,
   String goal, {
   int budgetTokens = defaultBudgetTokens,
+  List<String> skills = const [],
 }) {
   final words = goalWords(goal);
   final generated = [
@@ -118,6 +120,7 @@ ContextPack buildPack(
     (section: PackSection.rules, text: conventions(project.config)),
     if (DesignCatalog.of(project.config, project.index) case final catalog?)
       (section: PackSection.rules, text: catalog.rules()),
+    for (final skill in skills) (section: PackSection.rules, text: skill),
     for (final doc in agentDocs)
       if (File('${project.root.path}/$doc') case final file
           when file.existsSync())
@@ -128,12 +131,20 @@ ContextPack buildPack(
     for (final path in files)
       (
         section: PackSection.files,
-        text:
-            '### $path\n\n```dart\n${File('${project.root.path}/$path').readAsStringSync().trimRight()}\n```',
+        text: '### $path\n\n```dart\n${_readExcerpt(project.root, path)}\n```',
       ),
     ..._signatures(project.index, files, bySymbolFile),
     ..._reuse(project.index, words, files),
   ], budgetTokens);
+}
+
+String _readExcerpt(Directory root, String path) {
+  final raw = File('${root.path}/$path').readAsStringSync().trimRight();
+  final lines = raw.split('\n');
+  if (lines.length <= _maxFileLines) return raw;
+  final kept = lines.take(_maxFileLines).join('\n');
+  final omitted = lines.length - _maxFileLines;
+  return '$kept\n// ... ($omitted more lines omitted)';
 }
 
 /// Non-generated files whose path or symbol names share words with the goal, best first.

@@ -30,21 +30,25 @@ typedef OpenProject = ({
   ProjectIndex index,
 });
 
-/// Detects [root], reads its config (defaults when absent), and updates and saves its index
-/// (re-parsing only changed files). Throws [ProjectUnavailable] without a pubspec or with an
-/// invalid ritual.yaml.
-OpenProject openProject(Directory root) {
+/// Detects [root], reads its config (defaults when absent, or [configOverride] when given),
+/// and updates and saves its index when files changed. Throws [ProjectUnavailable] without a
+/// pubspec or with an invalid ritual.yaml.
+OpenProject openProject(Directory root, {RitualConfig? configOverride}) {
   final RitualConfig config;
-  switch (loadConfig(root)) {
-    case ConfigLoaded(config: final loaded):
-      config = loaded;
-    case ConfigMissing():
-      config = const RitualConfig();
-    case ConfigInvalid(:final errors):
-      throw ProjectUnavailable(
-        '${RitualConfig.fileName} is invalid:\n${errors.join('\n')}',
-        _configExitCode,
-      );
+  if (configOverride != null) {
+    config = configOverride;
+  } else {
+    switch (loadConfig(root)) {
+      case ConfigLoaded(config: final loaded):
+        config = loaded;
+      case ConfigMissing():
+        config = const RitualConfig();
+      case ConfigInvalid(:final errors):
+        throw ProjectUnavailable(
+          '${RitualConfig.fileName} is invalid:\n${errors.join('\n')}',
+          _configExitCode,
+        );
+    }
   }
   final ProjectProfile profile;
   try {
@@ -60,11 +64,13 @@ OpenProject openProject(Directory root) {
     generatedGlobs: config.generatedGlobs,
     localPackages: profile.localPackages,
   );
-  final index = ProjectIndex.build(
-    root,
-    parser,
-    previous: ProjectIndex.load(root),
-  )..save(root);
+  final previous = ProjectIndex.load(root);
+  final index = ProjectIndex.build(root, parser, previous: previous);
+  if (previous == null ||
+      index.reparsed > 0 ||
+      index.files.length != previous.files.length) {
+    index.save(root);
+  }
   return (
     root: root,
     profile: profile,
