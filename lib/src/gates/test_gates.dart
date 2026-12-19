@@ -6,6 +6,7 @@ import 'package:ritual_cli/src/contract/criterion.dart';
 import 'package:ritual_cli/src/detect/detect.dart';
 import 'package:ritual_cli/src/gates/base_checkout.dart';
 import 'package:ritual_cli/src/gates/gate.dart';
+import 'package:ritual_cli/src/project.dart';
 import 'package:ritual_cli/src/toolchain/toolchain.dart';
 
 /// Which test command a project uses.
@@ -306,36 +307,41 @@ class TestsGate implements Gate {
     List<TestOutcome> failed,
   ) async {
     if (failed.isEmpty) return const [];
-    return withBaseCheckout(
-      context.root,
-      context.changes.baseRef,
-      context.toolchain,
-      (copy) async {
-        final directory = Directory(
-          pathlib.normalize(pathlib.join(copy.path, package)),
-        );
-        final files = {
-          for (final test in failed)
-            if (File(pathlib.join(directory.path, test.file)).existsSync())
-              test.file,
-        };
-        if (files.isEmpty) return const [];
-        final List<TestOutcome> before;
-        try {
-          before = await _test(directory, command, [...files]);
-        } on ToolRunFailed {
-          return const []; // The base can't run, so it excuses nothing.
-        }
-        final broken = {
-          for (final test in before)
-            if (!test.passed) (test.file, test.name, _shape(test)),
-        };
-        return [
-          for (final test in failed)
-            if (broken.contains((test.file, test.name, _shape(test)))) test,
-        ];
-      },
-    );
+    try {
+      return await withBaseCheckout(
+        context.root,
+        context.changes.baseRef,
+        context.toolchain,
+        packages: [package],
+        (copy) async {
+          final directory = Directory(
+            pathlib.normalize(pathlib.join(copy.path, package)),
+          );
+          final files = {
+            for (final test in failed)
+              if (File(pathlib.join(directory.path, test.file)).existsSync())
+                test.file,
+          };
+          if (files.isEmpty) return const [];
+          final List<TestOutcome> before;
+          try {
+            before = await _test(directory, command, [...files]);
+          } on ToolRunFailed {
+            return const []; // The base can't run, so it excuses nothing.
+          }
+          final broken = {
+            for (final test in before)
+              if (!test.passed) (test.file, test.name, _shape(test)),
+          };
+          return [
+            for (final test in failed)
+              if (broken.contains((test.file, test.name, _shape(test)))) test,
+          ];
+        },
+      );
+    } on ProjectUnavailable {
+      return const []; // Unresolvable base checkout excuses nothing.
+    }
   }
 
   Future<List<TestOutcome>> _test(
