@@ -6,6 +6,7 @@ import 'package:ritual_cli/src/commands/hook.dart';
 import 'package:ritual_cli/src/commands/index_commands.dart';
 import 'package:ritual_cli/src/commands/init.dart';
 import 'package:ritual_cli/src/commands/run.dart';
+import 'package:ritual_cli/src/commands/setup.dart';
 import 'package:ritual_cli/src/commands/task.dart';
 import 'package:ritual_cli/src/commands/verify.dart';
 
@@ -16,6 +17,7 @@ CommandRunner<int> buildCli() =>
       ..addCommand(ContextCommand())
       ..addCommand(McpCommand())
       ..addCommand(InitCommand())
+      ..addCommand(SetupCommand())
       ..addCommand(IndexCommand())
       ..addCommand(FindCommand())
       ..addCommand(TaskCommand())

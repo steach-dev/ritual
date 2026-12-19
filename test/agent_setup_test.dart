@@ -1,10 +1,15 @@
 import 'dart:convert';
+import 'dart:io';
 
+import 'package:args/command_runner.dart';
 import 'package:ritual_cli/src/agents/agent_setup.dart';
+import 'package:ritual_cli/src/commands/setup.dart';
 import 'package:test/test.dart';
 
 import 'helpers/git_project.dart';
 import 'helpers/temp_dir.dart';
+
+const _skills = (intake: 'intake skill', verify: 'verify skill');
 
 Map<String, Object?> _json(String text) =>
     jsonDecode(text) as Map<String, Object?>;
@@ -23,7 +28,7 @@ void main() {
     group('When Claude Code is set up', () {
       late Map<String, Object?> servers;
       setUp(() {
-        setUpAgent(root(), Agent.claude, 'skill');
+        setUpAgent(root(), Agent.claude, _skills);
         servers =
             _json(readFile(root(), '.mcp.json'))['mcpServers']!
                 as Map<String, Object?>;
@@ -31,6 +36,17 @@ void main() {
 
       test('Then the ritual server joins the existing one', () {
         expect(servers.keys, ['figma', 'ritual']);
+      });
+
+      test('Then Claude gets both skills and guarded stop hooks', () {
+        expect(
+          readFile(root(), '.claude/skills/ritual-verify/SKILL.md'),
+          'verify skill',
+        );
+        expect(
+          readFile(root(), '.claude/settings.json'),
+          contains('"timeout": 600'),
+        );
       });
     });
   });
@@ -42,7 +58,7 @@ void main() {
     setUp(() => writeFile(root(), '.mcp.json', custom));
 
     group('When Claude Code is set up', () {
-      setUp(() => setUpAgent(root(), Agent.claude, 'skill'));
+      setUp(() => setUpAgent(root(), Agent.claude, _skills));
 
       test('Then its ritual entry is kept', () {
         expect(readFile(root(), '.mcp.json'), custom);
@@ -56,7 +72,7 @@ void main() {
     setUp(() => writeFile(root(), '.mcp.json', '{"mcpServers": '));
 
     group('When Claude Code is set up', () {
-      setUp(() => steps = setUpAgent(root(), Agent.claude, 'skill'));
+      setUp(() => steps = setUpAgent(root(), Agent.claude, _skills));
 
       test('Then the file is left as it was', () {
         expect(readFile(root(), '.mcp.json'), '{"mcpServers": ');
@@ -82,7 +98,7 @@ void main() {
     );
 
     group('When Claude Code is set up', () {
-      setUp(() => setUpAgent(root(), Agent.claude, 'shipped skill'));
+      setUp(() => setUpAgent(root(), Agent.claude, _skills));
 
       test('Then the edited skill is kept', () {
         expect(
@@ -98,7 +114,7 @@ void main() {
     setUp(() => writeFile(root(), '.codex/config.toml', 'model = "gpt-6"'));
 
     group('When Codex is set up', () {
-      setUp(() => setUpAgent(root(), Agent.codex, 'skill'));
+      setUp(() => setUpAgent(root(), Agent.codex, _skills));
 
       test('Then the ritual server table follows the existing setting', () {
         expect(
@@ -107,12 +123,18 @@ void main() {
           'command = "ritual"\nargs = ["mcp"]\n',
         );
       });
+
+      test('Then Codex stop hook has a 600s timeout and command guard', () {
+        final hooksText = readFile(root(), '.codex/hooks.json');
+        expect(hooksText, contains('"timeout": 600'));
+        expect(hooksText, contains('command -v ritual'));
+      });
     });
 
     group('When Codex is set up twice', () {
       setUp(() {
-        setUpAgent(root(), Agent.codex, 'skill');
-        setUpAgent(root(), Agent.codex, 'skill');
+        setUpAgent(root(), Agent.codex, _skills);
+        setUpAgent(root(), Agent.codex, _skills);
       });
 
       test('Then the ritual server table appears once', () {
@@ -140,7 +162,7 @@ void main() {
     group('When Cursor is set up', () {
       late Map<String, Object?> hooks;
       setUp(() {
-        setUpAgent(root(), Agent.cursor, 'skill');
+        setUpAgent(root(), Agent.cursor, _skills);
         hooks =
             _json(readFile(root(), '.cursor/hooks.json'))['hooks']!
                 as Map<String, Object?>;
@@ -149,7 +171,11 @@ void main() {
       test('Then the ritual stop hook runs after the existing one', () {
         expect(hooks['stop'], [
           {'command': 'audit.sh'},
-          {'command': 'ritual hook stop', 'loop_limit': 1},
+          {
+            'command': guardedHookCommand('stop'),
+            'loop_limit': 1,
+            'timeout': 600,
+          },
         ]);
       });
 
@@ -164,35 +190,119 @@ void main() {
   group('Given a project without agent files', () {
     final root = tempDirPerTest('ritual_setup_');
 
-    group('When Antigravity is set up', () {
+    group('When Antigravity is set up in the workspace', () {
       late List<SetupStep> steps;
-      setUp(() => steps = setUpAgent(root(), Agent.antigravity, 'skill'));
+      setUp(() => steps = setUpAgent(root(), Agent.antigravity, _skills));
 
-      test('Then the skill, MCP server and hooks are written', () {
+      test('Then a complete Antigravity workspace plugin is written', () {
         expect(steps, [
           (
-            path: '.agents/skills/ritual-intake/SKILL.md',
+            path: '.agents/plugins/ritual/plugin.json',
             outcome: SetupOutcome.written,
           ),
-          (path: '.agents/mcp_config.json', outcome: SetupOutcome.written),
-          (path: '.agents/hooks.json', outcome: SetupOutcome.written),
+          (
+            path: '.agents/plugins/ritual/mcp_config.json',
+            outcome: SetupOutcome.written,
+          ),
+          (
+            path: '.agents/plugins/ritual/hooks.json',
+            outcome: SetupOutcome.written,
+          ),
+          (
+            path: '.agents/plugins/ritual/rules/AGENTS.md',
+            outcome: SetupOutcome.written,
+          ),
+          (
+            path: '.agents/plugins/ritual/skills/ritual-intake/SKILL.md',
+            outcome: SetupOutcome.written,
+          ),
+          (
+            path: '.agents/plugins/ritual/skills/ritual-verify/SKILL.md',
+            outcome: SetupOutcome.written,
+          ),
         ]);
       });
 
-      test('Then the stop hook gets time for a full verify', () {
+      test('Then the plugin stop hook has a 600s timeout and guard', () {
         expect(
-          _json(readFile(root(), '.agents/hooks.json')),
+          _json(readFile(root(), '.agents/plugins/ritual/hooks.json')),
           containsPair(
             'ritual',
             containsPair('Stop', [
               {
                 'type': 'command',
-                'command': 'ritual hook stop',
+                'command': guardedHookCommand('stop'),
                 'timeout': 600,
               },
             ]),
           ),
         );
+      });
+    });
+  });
+
+  group('Given a clean home directory', () {
+    final home = tempDirPerTest('ritual_global_setup_');
+
+    group('When `ritual setup antigravity` runs with a resolved binary', () {
+      late int exitCode;
+      late String output;
+      setUp(() async {
+        final buffer = StringBuffer();
+        final runner = CommandRunner<int>('ritual', 'test')
+          ..addCommand(
+            SetupCommand(
+              out: buffer,
+              err: buffer,
+              home: home(),
+              resolveExecutable: ({Directory? home}) =>
+                  '/Users/dev/.pub-cache/bin/ritual',
+            ),
+          );
+        exitCode = await runner.run(['setup', 'antigravity']) ?? -1;
+        output = buffer.toString();
+      });
+
+      test('Then it exits 0 and writes the global Antigravity plugin', () {
+        expect(exitCode, 0);
+        expect(output, contains('.gemini/config/plugins/ritual/plugin.json'));
+      });
+
+      test('Then mcp_config.json pins the resolved ritual executable path', () {
+        final config = _json(
+          readFile(home(), '.gemini/config/plugins/ritual/mcp_config.json'),
+        );
+        expect(config['mcpServers'], {
+          'ritual': {
+            'command': '/Users/dev/.pub-cache/bin/ritual',
+            'args': ['mcp'],
+          },
+        });
+      });
+    });
+
+    group('When `ritual setup claude` runs without the marketplace plugin', () {
+      late int exitCode;
+      late String output;
+      setUp(() async {
+        final buffer = StringBuffer();
+        final runner = CommandRunner<int>('ritual', 'test')
+          ..addCommand(
+            SetupCommand(
+              out: buffer,
+              err: buffer,
+              home: home(),
+              resolveExecutable: ({Directory? home}) =>
+                  '/Users/dev/.pub-cache/bin/ritual',
+            ),
+          );
+        exitCode = await runner.run(['setup', 'claude']) ?? -1;
+        output = buffer.toString();
+      });
+
+      test('Then it prints the Claude plugin install instructions', () {
+        expect(exitCode, 0);
+        expect(output, contains('/plugin install ritual@ritual'));
       });
     });
   });

@@ -58,8 +58,9 @@ void main() {
       late String edited;
       setUp(() async {
         await _init(project(), const []);
-        edited = _config(project)
-            .replaceFirst('repair_rounds: 4', 'repair_rounds: 9');
+        edited = _config(
+          project,
+        ).replaceFirst('repair_rounds: 4', 'repair_rounds: 9');
         File('${project().path}/ritual.yaml').writeAsStringSync(edited);
       });
 
@@ -154,7 +155,7 @@ void main() {
       test('Then the section tells agents to verify before reporting done', () {
         expect(
           File('${project().path}/AGENTS.md').readAsStringSync(),
-          contains('until `ritual_verify`'),
+          contains('`ritual_verify`'),
         );
       });
 
@@ -173,28 +174,45 @@ void main() {
     });
   });
 
-  group('Given a project without Claude Code set up for Ritual', () {
+  group('Given a project without agent files set up for Ritual', () {
     final project = _givenProject('name: app\n');
 
     group('When init runs with every default', () {
       _whenInitRuns(project, []);
 
-      test('Then .mcp.json registers the ritual MCP server', () {
+      test('Then no agent files are created until an agent is chosen', () {
+        expect(File('${project().path}/.mcp.json').existsSync(), isFalse);
+      });
+    });
+
+    group('When init runs with --yes and --agent antigravity', () {
+      late _InitRun run;
+      setUp(() async {
+        run = await _init(
+          project(),
+          const [],
+          extraArgs: ['--yes', '--agent', 'antigravity'],
+        );
+      });
+
+      test('Then it exits 0 without prompting and installs the plugin', () {
+        expect(run.exitCode, 0);
         expect(
-          File('${project().path}/.mcp.json').readAsStringSync(),
-          contains('"ritual"'),
+          File(
+            '${project().path}/.agents/plugins/ritual/plugin.json',
+          ).existsSync(),
+          isTrue,
         );
       });
     });
 
-    group('When init runs and the intake setup is declined', () {
-      _whenInitRuns(project, ['', 'none']);
+    group('When init runs and claude is chosen interactively', () {
+      _whenInitRuns(project, ['', 'claude']);
 
-      test('Then no intake skill is installed', () {
+      test('Then .mcp.json registers the ritual MCP server', () {
         expect(
-          File('${project().path}/.claude/skills/ritual-intake/SKILL.md')
-              .existsSync(),
-          isFalse,
+          File('${project().path}/.mcp.json').readAsStringSync(),
+          contains('"ritual"'),
         );
       });
     });
@@ -231,7 +249,11 @@ void main() {
 
 typedef _InitRun = ({int exitCode, String output});
 
-Future<_InitRun> _init(Directory root, List<String> answers) async {
+Future<_InitRun> _init(
+  Directory root,
+  List<String> answers, {
+  List<String> extraArgs = const [],
+}) async {
   final out = StringBuffer();
   final pending = [...answers];
   final runner = CommandRunner<int>('ritual', 'test')
@@ -242,7 +264,7 @@ Future<_InitRun> _init(Directory root, List<String> answers) async {
         readLine: () => pending.isEmpty ? null : pending.removeAt(0),
       ),
     );
-  final exitCode = await runner.run(['init', root.path]) ?? -1;
+  final exitCode = await runner.run(['init', ...extraArgs, root.path]) ?? -1;
   return (exitCode: exitCode, output: out.toString());
 }
 

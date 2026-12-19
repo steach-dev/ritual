@@ -10,10 +10,26 @@ void main() {
       late String shipped;
       late String packaged;
       setUp(() {
-        shipped = File('plugin/skills/ritual-intake/SKILL.md')
-            .readAsStringSync();
-        packaged = File('lib/agent_skills/ritual-intake/SKILL.md')
-            .readAsStringSync();
+        shipped = File(
+          'plugin/skills/ritual-intake/SKILL.md',
+        ).readAsStringSync();
+        packaged = File(
+          'lib/agent_skills/ritual-intake/SKILL.md',
+        ).readAsStringSync();
+      });
+      test('Then they are identical', () => expect(shipped, packaged));
+    });
+
+    group('When its verify skill is compared with the packaged one', () {
+      late String shipped;
+      late String packaged;
+      setUp(() {
+        shipped = File(
+          'plugin/skills/ritual-verify/SKILL.md',
+        ).readAsStringSync();
+        packaged = File(
+          'lib/agent_skills/ritual-verify/SKILL.md',
+        ).readAsStringSync();
       });
       test('Then they are identical', () => expect(shipped, packaged));
     });
@@ -27,6 +43,25 @@ void main() {
       );
       test('Then its version is the CLI version', () {
         expect(manifest, containsPair('version', ritualVersion));
+      });
+    });
+
+    group('When its hooks and marketplace JSON are parsed', () {
+      late Object? hooks;
+      late Object? marketplace;
+      setUp(() {
+        hooks = jsonDecode(File('plugin/hooks/hooks.json').readAsStringSync());
+        marketplace = jsonDecode(
+          File('.claude-plugin/marketplace.json').readAsStringSync(),
+        );
+      });
+
+      test('Then hooks.json is valid JSON with a 600s stop hook', () {
+        expect(jsonEncode(hooks), contains('"timeout":600'));
+      });
+
+      test('Then marketplace.json is valid JSON', () {
+        expect(marketplace, isA<Map<String, Object?>>());
       });
     });
   });
