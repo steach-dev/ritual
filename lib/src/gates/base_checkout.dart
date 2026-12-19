@@ -25,11 +25,18 @@ Future<T> withBaseCheckout<T>(
       'pub', 'get', '--offline', //
     ];
     for (final package in taskPackages(copy)) {
-      await Process.run(
+      final resolved = await Process.run(
         pubGet.first,
         pubGet.skip(1).toList(),
         workingDirectory: pathlib.join(copy.path, package),
       );
+      if (resolved.exitCode != 0) {
+        throw ProjectUnavailable(
+          '${pubGet.join(' ')} failed in base checkout ($package): '
+          '${'${resolved.stderr}'.trim()}',
+          _noInputExitCode,
+        );
+      }
     }
     return await body(copy);
   } finally {

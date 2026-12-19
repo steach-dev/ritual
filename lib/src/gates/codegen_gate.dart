@@ -18,13 +18,23 @@ List<String>? codegenCommand(
 ) {
   final override = config.codegenCommand?.trim();
   if (override != null && override.isNotEmpty) {
-    return override.split(RegExp(r'\s+'));
+    return _tokenizeCommand(override);
   }
   if (profile.usesDartFrog) return ['dart_frog', 'build'];
   if (profile.usesServerpod) return ['serverpod', 'generate'];
   if (!profile.usesCodegen) return null;
-  return [...toolchain.dart, 'run', 'build_runner', 'build'];
+  return [
+    ...toolchain.dart, 'run', 'build_runner', 'build', //
+    '--delete-conflicting-outputs',
+  ];
 }
+
+List<String> _tokenizeCommand(String command) => [
+  for (final match in RegExp(
+    r'''"([^"]*)"|'([^']*)'|(\S+)''',
+  ).allMatches(command))
+    match.group(1) ?? match.group(2) ?? match.group(3)!,
+];
 
 /// G1: reruns codegen when the change touches a file that owns or imports generated code, or
 /// `build.yaml`; fails with build_runner's first error block, or when a Serverpod table model
@@ -111,9 +121,12 @@ final _directive = RegExp(
 /// file); add an annotation scan when a fixture needs it.
 bool _touchesCodegen(GateContext context) {
   if (context.changes.paths.contains('build.yaml')) return true;
-  // Serverpod generates from model files and endpoint signatures.
+  // Serverpod models/endpoints and Flutter gen-l10n `.arb` files trigger codegen.
   if (context.changes.paths.any(
-    (path) => path.endsWith(_modelSuffix) || path.endsWith('_endpoint.dart'),
+    (path) =>
+        _isServerpodModel(path) ||
+        path.endsWith('_endpoint.dart') ||
+        path.endsWith('.arb'),
   )) {
     return true;
   }
@@ -128,25 +141,27 @@ bool _touchesCodegen(GateContext context) {
     for (final glob in context.config.generatedGlobs) Glob(glob),
   ];
   bool isGenerated(String path) => generated.any((glob) => glob.matches(path));
+  final packagePrefix = 'package:${context.parser.packageName}/';
   for (final path in context.changes.dartFiles) {
     if (isGenerated(path)) continue;
     final text = File('${context.root.path}/$path').readAsStringSync();
     for (final match in _directive.allMatches(text)) {
       final uri = match.group(1)!;
-      if (uri.contains(':')) continue;
-      if (isGenerated(
-        pathlib.posix.normalize(
-          pathlib.posix.join(pathlib.posix.dirname(path), uri),
-        ),
-      )) {
-        return true;
-      }
+      final resolved = uri.startsWith(packagePrefix)
+          ? 'lib/${uri.substring(packagePrefix.length)}'
+          : uri.contains(':')
+          ? null
+          : pathlib.posix.normalize(
+              pathlib.posix.join(pathlib.posix.dirname(path), uri),
+            );
+      if (resolved != null && isGenerated(resolved)) return true;
     }
   }
   return false;
 }
 
-const _modelSuffix = '.spy.yaml';
+bool _isServerpodModel(String path) =>
+    path.endsWith('.spy.yaml') || path.endsWith('.spy.yml');
 
 final _tableKey = RegExp(r'^table:', multiLine: true);
 
@@ -160,7 +175,7 @@ Future<List<String>> _unmigratedModels(GateContext context) async {
   if (migrated) return const [];
   return [
     for (final file in context.changes.files)
-      if (file.path.endsWith(_modelSuffix) &&
+      if (_isServerpodModel(file.path) &&
           _tableKey.hasMatch(
             file.kind == ChangeKind.deleted
                 ? await readAtRef(

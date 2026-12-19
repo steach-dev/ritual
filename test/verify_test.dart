@@ -80,9 +80,9 @@ void main() {
         late Map<String, Object?> json;
         setUp(() async {
           writeFile(project(), 'lib/src/broken.dart', 'int broken() => "x";\n');
-          json = jsonDecode(
-            (await _verify(project().path, ['--json'])).out,
-          ) as Map<String, Object?>;
+          json =
+              jsonDecode((await _verify(project().path, ['--json'])).out)
+                  as Map<String, Object?>;
         });
 
         test('Then it reports the change as blocked', () {

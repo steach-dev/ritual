@@ -10,6 +10,15 @@ final _designName = RegExp(
   r'^(ui|ui_kit|design|design_system|ds|components)$|_(ui|ui_kit|design_system|ds)$',
 );
 
+/// Generic layout/structural widgets that a design-system component may return without
+/// claiming exclusive ownership of that primitive across the entire app.
+const _layoutPrimitives = {
+  'Align', 'Center', 'Column', 'ConstrainedBox', 'Container', 'DecoratedBox', //
+  'Expanded', 'Flexible', 'GestureDetector', 'InkWell', 'ListView', 'Material',
+  'Padding', 'Row', 'Scaffold', 'SingleChildScrollView', 'SizedBox', 'Stack',
+  'Wrap',
+};
+
 /// Components listed in the pack's rules block, at most this many.
 const _maxListed = 20;
 
@@ -55,7 +64,9 @@ class DesignCatalog {
     final map = <String, String>{};
     for (final component in components) {
       final wrapped = component.builds;
-      if (wrapped != null && !names.contains(wrapped)) {
+      if (wrapped != null &&
+          !names.contains(wrapped) &&
+          !_layoutPrimitives.contains(wrapped)) {
         map.putIfAbsent(wrapped, () => component.name);
       }
     }

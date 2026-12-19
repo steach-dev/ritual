@@ -45,8 +45,14 @@ class ChangeSet {
             for (final package in packages)
               ...await _changesIn(root, baseRef, package),
           ]
-          // Ritual's own folder (index, contracts, runs) is never part of the change under review.
-          ..removeWhere((file) => file.path.startsWith('.ritual/'))
+          // Ritual's own folder and Dart/Flutter tool caches are never part of the change under review.
+          ..removeWhere(
+            (file) =>
+                file.path.startsWith('.ritual/') ||
+                file.path.startsWith('.dart_tool/') ||
+                file.path.startsWith('build/test_cache/') ||
+                file.path.startsWith('build/ritual/'),
+          )
           ..sort((left, right) => left.path.compareTo(right.path));
     return ChangeSet(baseRef, files);
   }
@@ -62,14 +68,18 @@ Future<List<FileChange>> _changesIn(
   final directory = package == '.' ? root : Directory('${root.path}/$package');
   String fromRoot(String path) => package == '.' ? path : '$package/$path';
   final status = await _git(directory, [
-    'diff', '--name-status', '--no-renames', '--relative', baseRef, //
+    '-c', 'core.quotePath=false', //
+    'diff', '--no-ext-diff', '--name-status', '--no-renames', '--relative',
+    baseRef,
   ]);
   final untracked = await _git(directory, [
-    'ls-files', '--others', '--exclude-standard', //
+    '-c', 'core.quotePath=false', //
+    'ls-files', '--others', '--exclude-standard',
   ]);
   final added = _addedLines(
     await _git(directory, [
-      'diff', '-U0', '--no-renames', '--relative', baseRef, //
+      '-c', 'diff.noprefix=false', '-c', 'core.quotePath=false', //
+      'diff', '--no-ext-diff', '-U0', '--no-renames', '--relative', baseRef,
     ]),
   );
   return [
@@ -108,7 +118,10 @@ Map<String, Set<int>> _addedLines(String diff) {
     if (line.startsWith('+++ ')) {
       current = line == '+++ /dev/null'
           ? null
-          : (added[line.substring('+++ b/'.length)] = {});
+          : (added[line.startsWith('+++ b/')
+                    ? line.substring('+++ b/'.length)
+                    : line.substring('+++ '.length)] =
+                {});
     } else if (_hunk.firstMatch(line) case final match? when current != null) {
       final start = int.parse(match.group(1)!);
       final count = int.parse(match.group(2) ?? '1');

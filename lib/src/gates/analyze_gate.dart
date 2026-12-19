@@ -147,7 +147,14 @@ class AnalyzeGate implements Gate {
   @override
   Future<GateResult> run(GateContext context) async {
     final current = await analyzeProject(context.root, context.toolchain);
-    final fresh = context.baseline.newIn(current).toSet();
+    final hasNonInfo = current.any(
+      (diagnostic) => diagnostic.severity != DiagnosticSeverity.info,
+    );
+    // Skip creating a base checkout when the working tree already has zero errors/warnings.
+    final baseline = hasNonInfo
+        ? await context.resolveBaseline()
+        : AnalyzerBaseline.empty;
+    final fresh = baseline.newIn(current).toSet();
     final failing = [
       for (final diagnostic in current)
         if ((fresh.contains(diagnostic) &&

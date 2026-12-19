@@ -16,10 +16,9 @@ const fixtureNames = [
 Directory fixtureDir(String name) => Directory('fixtures/$name');
 
 // shortcut: substring check on pubspec, replace with ProjectProfile once feat-003 lands.
-bool _isFlutter(Directory dir) =>
-    File('${dir.path}/pubspec.yaml')
-        .readAsStringSync()
-        .contains('sdk: flutter');
+bool _isFlutter(Directory dir) => File(
+  '${dir.path}/pubspec.yaml',
+).readAsStringSync().contains('sdk: flutter');
 
 /// Resolves dependencies and runs the fixture's own test suite with its own toolchain.
 Future<ProcessResult> runFixtureTests(String name) async {

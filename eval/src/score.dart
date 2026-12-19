@@ -151,19 +151,21 @@ Future<({int duplicates, int deprecations, int layers})> _judge(
   String base,
   EvalTask task,
 ) async {
-  final contract = (parseContract(
-    task.contractFile.readAsStringSync(),
-  ) as ContractParsed).contract;
+  final contract =
+      (parseContract(task.contractFile.readAsStringSync()) as ContractParsed)
+          .contract;
   final results = await runGatesOn(
     openProject(tree),
     base: base,
-    contract: Contract(
-      id: contract.id,
-      kind: contract.kind,
-      goal: contract.goal,
-      acceptance: contract.acceptance,
-      scope: contract.scope,
-      gates: const [GateId.analyze, GateId.layers, GateId.reuse],
+    options: GateRunOptions(
+      contract: Contract(
+        id: contract.id,
+        kind: contract.kind,
+        goal: contract.goal,
+        acceptance: contract.acceptance,
+        scope: contract.scope,
+        gates: const [GateId.analyze, GateId.layers, GateId.reuse],
+      ),
     ),
   );
   int count(GateId gate, bool Function(FailureKey failure) keep) => [

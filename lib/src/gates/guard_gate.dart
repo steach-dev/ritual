@@ -51,32 +51,58 @@ class GuardGate implements Gate {
   }
 }
 
-/// A generated file may change only with its source (`a.g.dart` ← `a.dart`) or `build.yaml`.
+/// A generated file may change only with its source (`a.g.dart` ← `a.dart`), `build.yaml`, or
+/// (for Serverpod generated folders) a changed `.spy.yaml`/`.spy.yml`/`_endpoint.dart`.
 List<_Finding> _generatedEdits(GateContext context) {
   final generated = [
     for (final glob in context.config.generatedGlobs) Glob(glob),
   ];
   final changed = context.changes.paths;
   if (changed.contains('build.yaml')) return const [];
+  final hasServerpodSource = changed.any(
+    (path) =>
+        path.endsWith('.spy.yaml') ||
+        path.endsWith('.spy.yml') ||
+        path.endsWith('_endpoint.dart'),
+  );
   return [
     for (final path in changed)
       if (generated.any((glob) => glob.matches(path)) &&
-          !changed.contains(_sourceOf(path)))
+          !_hasChangedSource(path, changed, hasServerpodSource))
         (
           file: path,
           violation: GuardViolation.generatedEdit,
-          reason:
-              'generated file changed without its source ${_sourceOf(path)}; '
-              'edit the source and let codegen regenerate it',
+          reason: switch (_sourceOf(path)) {
+            final source? =>
+              'generated file changed without its source $source; '
+                  'edit the source and let codegen regenerate it',
+            null =>
+              'generated or tool-owned file edited directly; '
+                  'edit the source instead',
+          },
         ),
   ];
 }
 
-String _sourceOf(String generatedPath) {
+bool _hasChangedSource(
+  String path,
+  Set<String> changed,
+  bool hasServerpodSource,
+) {
+  if (hasServerpodSource && path.startsWith('lib/src/generated/')) return true;
+  final source = _sourceOf(path);
+  return source != null && changed.contains(source);
+}
+
+/// Maps `a.g.dart` / `a.freezed.dart` to `a.dart`; returns null for single-extension or
+/// extensionless files (e.g. `lib/flutter_flow/theme.dart`, `build/foo`) that have no sibling.
+String? _sourceOf(String generatedPath) {
   final name = pathlib.posix.basename(generatedPath);
+  final firstDot = name.indexOf('.');
+  if (firstDot <= 0 || firstDot == name.lastIndexOf('.')) return null;
   return pathlib.posix.join(
     pathlib.posix.dirname(generatedPath),
-    '${name.substring(0, name.indexOf('.'))}.dart',
+    '${name.substring(0, firstDot)}.dart',
   );
 }
 
@@ -115,7 +141,8 @@ Future<List<_Finding>> _dependencyChanges(GateContext context) async {
       (
         file: 'pubspec.lock',
         violation: GuardViolation.lockfileChange,
-        reason: 'resolved versions changed; this task does not allow dependency changes',
+        reason:
+            'resolved versions changed; this task does not allow dependency changes',
       ),
   ];
 }
