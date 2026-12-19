@@ -7,6 +7,6 @@ json
 --mode
 plan
 --settings
-{"permissions":{"allow":[],"deny":["command(git)","write_file"]}}
+{"permissions":{"allow":[],"deny":["command(git)","write_file","edit_file"]}}
 --json-schema
 {"type":"object"}

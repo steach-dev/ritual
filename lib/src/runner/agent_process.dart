@@ -40,12 +40,32 @@ Future<StageResult> runAgentProcess(
   } on IOException {
     // It exited without reading its input; its exit code and stderr say why.
   }
+  final outcome = await _waitForExit(process, request);
+  if (outcome case final early?) return early;
+  return parse((
+    stdout: await stdoutText,
+    stderr: await stderrText,
+    exitCode: await process.exitCode,
+  ));
+}
+
+Future<StageResult?> _waitForExit(Process process, StageRequest request) async {
+  var aborted = false;
+  if (request.abort case final cancel?) {
+    unawaited(
+      cancel.then((_) {
+        aborted = true;
+        process.kill();
+      }),
+    );
+  }
   final limit = request.timeLimit;
-  final int exitCode;
   try {
-    exitCode = limit == null
-        ? await process.exitCode
-        : await process.exitCode.timeout(limit);
+    if (limit == null) {
+      await process.exitCode;
+    } else {
+      await process.exitCode.timeout(limit);
+    }
   } on TimeoutException {
     process.kill();
     return StageResult(
@@ -54,9 +74,10 @@ Future<StageResult> runAgentProcess(
       error: 'stopped after ${limit!.inMinutes} minutes (run time budget)',
     );
   }
-  return parse((
-    stdout: await stdoutText,
-    stderr: await stderrText,
-    exitCode: exitCode,
-  ));
+  if (!aborted) return null;
+  return StageResult(
+    stage: request.stage,
+    outcome: StageOutcome.failed,
+    error: 'interrupted',
+  );
 }

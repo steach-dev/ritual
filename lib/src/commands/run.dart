@@ -16,9 +16,15 @@ const _abortedExitCode = 130; // 128 + SIGINT
 /// `ritual run <task>`: plan, implement and repair the task in a worktree until the gates are
 /// green or a breaker stops it. Exit 0 green, 1 blocked, 130 interrupted.
 class RunCommand extends Command<int> with ProjectOption {
-  RunCommand({this._runner, this._executable, StringSink? out, StringSink? err})
-    : _out = out ?? stdout,
-      _err = err ?? stderr {
+  RunCommand({
+    AgentRunner? runner,
+    String? executable,
+    StringSink? out,
+    StringSink? err,
+  }) : _runner = runner,
+       _executable = executable,
+       _out = out ?? stdout,
+       _err = err ?? stderr {
     addProjectOption();
     argParser
       ..addOption(
@@ -61,6 +67,7 @@ class RunCommand extends Command<int> with ProjectOption {
       (_) => abort.requested = true,
     );
     try {
+      final showProgress = _err == stderr && stderr.hasTerminal;
       final state =
           await Orchestrator(
             runner:
@@ -72,6 +79,7 @@ class RunCommand extends Command<int> with ProjectOption {
             root: projectRoot,
             task: rest.single,
             abort: abort,
+            options: RunOptions(onProgress: showProgress ? _err.writeln : null),
           ).run(
             base: argResults!.option('base')!,
             resume: argResults!.flag('resume'),

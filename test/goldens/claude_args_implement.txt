@@ -10,6 +10,6 @@ project
 --max-budget-usd
 2.0
 --allowedTools
-Read,Glob,Grep,mcp__ritual,mcp__dart,Edit,Write,Bash(dart:*),Bash(flutter:*)
+Read,Glob,Grep,mcp__ritual,mcp__dart,Edit,Write,Bash(dart:*),Bash(flutter:*),Bash(fvm:*),Bash(dart_frog:*),Bash(serverpod:*)
 --disallowedTools
 Task,WebFetch,WebSearch,Bash(git:*)

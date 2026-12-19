@@ -31,7 +31,15 @@ class ClaudeCodeRunner implements AgentRunner {
 /// Tools a stage may use without asking (headless runs deny everything else).
 List<String> _allowedTools(Stage stage) => [
   'Read', 'Glob', 'Grep', 'mcp__ritual', 'mcp__dart', //
-  if (!stage.readOnly) ...['Edit', 'Write', 'Bash(dart:*)', 'Bash(flutter:*)'],
+  if (!stage.readOnly) ...[
+    'Edit',
+    'Write',
+    'Bash(dart:*)',
+    'Bash(flutter:*)',
+    'Bash(fvm:*)',
+    'Bash(dart_frog:*)',
+    'Bash(serverpod:*)',
+  ],
 ];
 
 /// Tools a stage must never use: sub-agents (single-level only), the web, git, and edits for

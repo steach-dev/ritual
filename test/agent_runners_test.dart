@@ -74,8 +74,9 @@ void main() {
         name: 'codex',
         stdout: _codexEvents(jsonEncode(_findings)),
       );
-      result = await CodexRunner(executable: codex.path)
-          .run(_request(dir(), Stage.review, schema: const {'type': 'object'}));
+      result = await CodexRunner(
+        executable: codex.path,
+      ).run(_request(dir(), Stage.review, schema: const {'type': 'object'}));
     });
 
     group('When the stage runs', () {
@@ -109,8 +110,9 @@ void main() {
         name: 'codex',
         stdout: _codexEvents('Looks good to me.'),
       );
-      result = await CodexRunner(executable: codex.path)
-          .run(_request(dir(), Stage.review, schema: const {'type': 'object'}));
+      result = await CodexRunner(
+        executable: codex.path,
+      ).run(_request(dir(), Stage.review, schema: const {'type': 'object'}));
     });
 
     group('When the stage runs', () {
@@ -133,8 +135,9 @@ void main() {
         }),
         exitCode: 1,
       );
-      result = await CodexRunner(executable: codex.path)
-          .run(_request(dir(), Stage.implement));
+      result = await CodexRunner(
+        executable: codex.path,
+      ).run(_request(dir(), Stage.implement));
     });
 
     group('When the stage runs', () {
@@ -225,8 +228,9 @@ void main() {
           },
         }),
       );
-      result = await AntigravityRunner(executable: agy.path)
-          .run(_request(dir(), Stage.review, schema: const {'type': 'object'}));
+      result = await AntigravityRunner(
+        executable: agy.path,
+      ).run(_request(dir(), Stage.review, schema: const {'type': 'object'}));
     });
 
     group('When the stage runs', () {
@@ -251,8 +255,9 @@ void main() {
         stderr: 'Error: Individual quota reached.',
         exitCode: 3,
       );
-      result = await AntigravityRunner(executable: agy.path)
-          .run(_request(dir(), Stage.implement));
+      result = await AntigravityRunner(
+        executable: agy.path,
+      ).run(_request(dir(), Stage.implement));
     });
 
     group('When the stage runs', () {

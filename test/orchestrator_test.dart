@@ -100,60 +100,63 @@ Future<RunState> _run(
 ).run(resume: resume);
 
 void main() {
-  group('Given a ritual.yaml that names a runner model, and a skill missing a key', () {
-    final project = tempDirPerTest('ritual_model_');
-    setUp(() async {
-      copyFixture('dart_pkg', project());
-      writeFile(
-        project(),
-        '.ritual/skills/broken.md',
-        '---\nname: broken\nstages: [implement]\nmax_tokens: 100\n---\nBody.\n',
-      );
-      writeFile(project(), '.gitignore', '.dart_tool/\n.ritual/\n');
-      writeFile(
-        project(),
-        'ritual.yaml',
-        'version: 1\nrunner:\n  model: test-model\n',
-      );
-      writeFile(project(), '.ritual/tasks/$_task/contract.yaml', _contract);
-      writeFile(
-        project(),
-        '.ritual/claude',
-        '#!/bin/sh\necho "\$@" >> "\$0.args"\nexit 1\n',
-      );
-      await Process.run('chmod', ['+x', '${project().path}/.ritual/claude']);
-      await resolveAndCommit(project());
-    });
-
-    group('When ritual run starts Claude Code', () {
-      final out = StringBuffer();
+  group(
+    'Given a ritual.yaml that names a runner model, and a skill missing a key',
+    () {
+      final project = tempDirPerTest('ritual_model_');
       setUp(() async {
-        out.clear();
-        await (CommandRunner<int>('ritual', '')..addCommand(
-              RunCommand(
-                executable: '${project().path}/.ritual/claude',
-                out: out,
-                err: out,
-              ),
-            ))
-            .run(['run', _task, '--project', project().path]);
+        copyFixture('dart_pkg', project());
+        writeFile(
+          project(),
+          '.ritual/skills/broken.md',
+          '---\nname: broken\nstages: [implement]\nmax_tokens: 100\n---\nBody.\n',
+        );
+        writeFile(project(), '.gitignore', '.dart_tool/\n.ritual/\n');
+        writeFile(
+          project(),
+          'ritual.yaml',
+          'version: 1\nrunner:\n  model: test-model\n',
+        );
+        writeFile(project(), '.ritual/tasks/$_task/contract.yaml', _contract);
+        writeFile(
+          project(),
+          '.ritual/claude',
+          '#!/bin/sh\necho "\$@" >> "\$0.args"\nexit 1\n',
+        );
+        await Process.run('chmod', ['+x', '${project().path}/.ritual/claude']);
+        await resolveAndCommit(project());
       });
 
-      test('Then it passes the model', () {
-        expect(
-          readFile(project(), '.ritual/claude.args'),
-          contains('--model test-model'),
-        );
-      });
+      group('When ritual run starts Claude Code', () {
+        final out = StringBuffer();
+        setUp(() async {
+          out.clear();
+          await (CommandRunner<int>('ritual', '')..addCommand(
+                RunCommand(
+                  executable: '${project().path}/.ritual/claude',
+                  out: out,
+                  err: out,
+                ),
+              ))
+              .run(['run', _task, '--project', project().path]);
+        });
 
-      test('Then it warns that the skill was not loaded', () {
-        expect(
-          '$out',
-          contains('Skill not loaded: .ritual/skills/broken.md: prevents'),
-        );
+        test('Then it passes the model', () {
+          expect(
+            readFile(project(), '.ritual/claude.args'),
+            contains('--model test-model'),
+          );
+        });
+
+        test('Then it warns that the skill was not loaded', () {
+          expect(
+            '$out',
+            contains('Skill not loaded: .ritual/skills/broken.md: prevents'),
+          );
+        });
       });
-    });
-  });
+    },
+  );
 
   group('Given a committed Dart package with a task contract', () {
     final project = tempDirPerTest('ritual_run_');

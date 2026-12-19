@@ -17,13 +17,20 @@ class DoctorCommand extends Command<int> with ProjectOption {
   /// [_resolveToolchain], [_hasTool] and the output sinks are injectable so tests don't depend on the
   /// machine's dart/fvm; production uses [Toolchain.resolve], stdout and stderr.
   DoctorCommand({
-    this._resolveToolchain = Toolchain.resolve,
-    this._hasTool = isOnPath,
+    Toolchain Function(Directory root) resolveToolchain = Toolchain.resolve,
+    bool Function(String executable) hasTool = isOnPath,
     StringSink? out,
     StringSink? err,
-  }) : _out = out ?? stdout,
+  }) : _resolveToolchain = resolveToolchain,
+       _hasTool = hasTool,
+       _out = out ?? stdout,
        _err = err ?? stderr {
     addProjectOption();
+    argParser.addFlag(
+      'json',
+      negatable: false,
+      help: 'Print the full detected profile and toolchain as JSON.',
+    );
   }
 
   final Toolchain Function(Directory root) _resolveToolchain;
@@ -34,9 +41,9 @@ class DoctorCommand extends Command<int> with ProjectOption {
   @override
   final name = 'doctor';
   @override
-  final description = 'Print the detected project profile and toolchain.';
+  final description = 'Check the detected project profile, SDKs, and tools.';
   @override
-  String get invocation => 'ritual doctor [--project <dir>]';
+  String get invocation => 'ritual doctor [--project <dir>] [--json]';
 
   @override
   Future<int> run() async {
@@ -56,7 +63,11 @@ class DoctorCommand extends Command<int> with ProjectOption {
       _err.writeln('${error.message}: ${error.path}');
       return 66; // EX_NOINPUT
     }
-    _out.writeln(const JsonEncoder.withIndent('  ').convert(report.toJson()));
+    _out.writeln(
+      argResults!.flag('json')
+          ? const JsonEncoder.withIndent('  ').convert(report.toJson())
+          : report.toText(),
+    );
     return report.healthy ? 0 : 1;
   }
 }
