@@ -1,7 +1,9 @@
+import 'package:ritual_cli/src/config/custom_gate.dart';
 import 'package:ritual_cli/src/config/custom_rule.dart';
 import 'package:ritual_cli/src/config/enforcement.dart';
 import 'package:ritual_cli/src/detect/detect.dart';
 
+export 'package:ritual_cli/src/config/custom_gate.dart';
 export 'package:ritual_cli/src/config/custom_rule.dart';
 export 'package:ritual_cli/src/config/enforcement.dart';
 
@@ -212,6 +214,7 @@ class RitualConfig {
     this.ui = const UiConfig(),
     this.requireTestsForNewPublicApi = true,
     this.enforcement = const EnforcementConfig(),
+    this.customGates = const [],
     this.budgets = const Budgets(),
     this.runner = const RunnerConfig(),
   });
@@ -236,6 +239,7 @@ class RitualConfig {
   final UiConfig ui;
   final bool requireTestsForNewPublicApi;
   final EnforcementConfig enforcement;
+  final List<CustomGateConfig> customGates;
   final Budgets budgets;
   final RunnerConfig runner;
 
@@ -252,6 +256,10 @@ class RitualConfig {
     'ui': ui.toJson(),
     'tests': {'require_for_new_public_api': requireTestsForNewPublicApi},
     if (!enforcement.isDefault) 'enforce': enforcement.toJson(),
+    if (customGates.isNotEmpty)
+      'gates': {
+        'custom': [for (final gate in customGates) gate.toJson()],
+      },
     'budgets': budgets.toJson(),
     'runner': runner.toJson(),
   };

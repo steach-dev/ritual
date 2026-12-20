@@ -57,6 +57,15 @@ const _customConfig = RitualConfig(
     preset: EnforcementPreset.strict,
     overrides: {EnforcedCheck.reuse: EnforcementLevel.warn},
   ),
+  customGates: [
+    CustomGateConfig(name: 'l10n', run: 'flutter gen-l10n'),
+    CustomGateConfig(
+      name: 'dcm',
+      run: 'dcm analyze lib',
+      blocking: false,
+      timeoutSeconds: 60,
+    ),
+  ],
   budgets: Budgets(repairRounds: 2, runMinutes: 20, runUsd: 1.5),
   runner: RunnerConfig(model: 'claude-sonnet-5-5'),
 );
@@ -160,6 +169,18 @@ void main() {
         '  - id: dup\n    paths: ["lib/**"]\n    forbid_call: ["print"]\n    message: "No print"\n'
         '  - id: dup\n    paths: ["lib/**"]\n    forbid_call: ["print"]\n    message: "No print"\n',
     'rules[1].id: duplicate rule "dup"',
+  );
+  _rejects(
+    'duplicate custom gate names',
+    'version: 1\ngates:\n  custom:\n'
+        '    - name: check\n      run: "dart --version"\n'
+        '    - name: check\n      run: "dart --version"\n',
+    'gates.custom[1].name: duplicate custom gate "check"',
+  );
+  _rejects(
+    'a custom gate with an empty command',
+    'version: 1\ngates:\n  custom:\n    - name: empty\n      run: "   "\n',
+    'gates.custom[0].run: command must not be empty',
   );
   _rejects('no version', 'layers: []\n', 'version: required');
   _rejects(

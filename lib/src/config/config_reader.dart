@@ -57,6 +57,7 @@ const _topLevelKeys = {
   'ui',
   'tests',
   'enforce',
+  'gates',
   'budgets',
   'runner',
 };
@@ -89,6 +90,7 @@ RitualConfig _readConfig(CheckedNode root) {
             : null) ??
         true,
     enforcement: _readEnforcement(root['enforce']),
+    customGates: _readCustomGates(root['gates']),
     budgets: _readBudgets(root['budgets']),
     runner: _readRunner(root['runner']),
   );
@@ -336,6 +338,45 @@ EnforcementConfig _readEnforcement(CheckedNode node) {
   return EnforcementConfig(
     preset: preset ?? EnforcementPreset.standard,
     overrides: overrides,
+  );
+}
+
+List<CustomGateConfig> _readCustomGates(CheckedNode node) {
+  if (!node.isMappingOf(const {'custom'})) return const [];
+  final gates = <CustomGateConfig>[];
+  final seen = <String>{};
+  for (final item in node['custom'].items()) {
+    if (_readCustomGate(item, seen) case final gate?) {
+      seen.add(gate.name);
+      gates.add(gate);
+    }
+  }
+  return gates;
+}
+
+CustomGateConfig? _readCustomGate(CheckedNode item, Set<String> earlierNames) {
+  if (!item.isMappingOf(const {'name', 'run', 'blocking', 'timeout_seconds'})) {
+    if (item.isMissing) item.fail('expected a custom gate mapping');
+    return null;
+  }
+  final name = item['name'].string(required: true);
+  final run = item['run'].string(required: true);
+  if (name != null && earlierNames.contains(name)) {
+    item['name'].fail('duplicate custom gate "$name"');
+  }
+  if (run != null && run.trim().isEmpty) {
+    item['run'].fail('command must not be empty');
+  }
+  final blocking = item['blocking'].boolean() ?? true;
+  final timeout =
+      item['timeout_seconds'].positiveInt() ??
+      CustomGateConfig.defaultTimeoutSeconds;
+  if (name == null || run == null || run.trim().isEmpty) return null;
+  return CustomGateConfig(
+    name: name,
+    run: run,
+    blocking: blocking,
+    timeoutSeconds: timeout,
   );
 }
 
