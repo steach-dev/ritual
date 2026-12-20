@@ -48,6 +48,8 @@ ui:
       - { width: 360, height: 640, text_scale: 2.0 }
       - { width: 390, height: 844, text_scale: 1.0 }
       - { width: 1280, height: 800, text_scale: 1.0 }
+    guidelines: [tap_target, labels, contrast]
+    isolate_per_file: false
   theme_files:
     - "lib/theme/**"
   # design_system:
@@ -75,10 +77,12 @@ budgets:
 | `codegen.command` | Auto-detected | Override command run by G1 (`codegen`). Supports quoted arguments. |
 | `frameworks.<category>` | Auto-detected | Preferred framework when a repo depends on multiple (e.g. `state: riverpod`). Also filters conflicting skills. |
 | `layers` | `[]` | Architecture layer rules enforced by G5 (`layers`). |
-| `ui.sweep.surfaces` | `360×640@2.0`, `390×844@1.0`, `1280×800@1.0` | Screen sizes and text scales swept by G8 (`sweep`). Mobile-only apps omit `1280×800`. |
-| `ui.theme_files` | `[]` | File globs exempt from G11 (`style`) literal color/fontSize warnings. |
+| `ui.sweep.surfaces` | `360×640@1.0`, `360×640@2.0`, `1280×800@1.0` | Screen sizes and text scales swept by G8 (`sweep`). Mobile-only apps omit `1280×800`. |
+| `ui.sweep.guidelines` | `[tap_target, labels, contrast]` | Accessibility guidelines checked by G8 (`tap_target`, `labels`, `contrast`, or `[]` to disable). |
+| `ui.sweep.isolate_per_file` | `false` | When `true`, G8 runs each swept widget test file in its own `flutter test` invocation to avoid global singleton (`GetIt`) collisions. |
+| `ui.theme_files` | Auto-detected | File globs exempt from G11 (`style`) literal color/fontSize warnings. `ritual init` auto-detects `lib/**/theme/**` and `*theme*`/`*colors*`/`*palette*` files in Flutter apps. |
 | `ui.design_system` | `null` | `{package?, components[], tokens[]}` indexed for `ritual_conventions`, G10, and G11. |
-| `tests.require_for_new_public_api` | `true` | Advisory rule surfaced in `ritual_conventions` and context packs (not enforced by a gate). |
+| `tests.require_for_new_public_api` | `true` | Surfaces in `ritual_conventions` and context packs, and emits a non-blocking warning in G6 (`tests`) when newly added public `lib/` declarations have no covering tests. |
 | `budgets.repair_rounds` | `4` | Maximum repair rounds in `ritual run`. |
 | `budgets.run_minutes` | `45` | Wall-clock limit for `ritual run` (preserved across `--resume`). |
 | `budgets.run_usd` | `5.0` | Spend limit for `ritual run` (enforced on Claude Code; Antigravity and Codex do not report USD cost, so `run_minutes` bounds them). |

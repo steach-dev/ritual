@@ -6,6 +6,8 @@ import 'package:ritual_cli/src/contract/criterion.dart';
 import 'package:ritual_cli/src/detect/detect.dart';
 import 'package:ritual_cli/src/gates/base_checkout.dart';
 import 'package:ritual_cli/src/gates/gate.dart';
+import 'package:ritual_cli/src/gates/review_gates.dart';
+import 'package:ritual_cli/src/index/index_model.dart';
 import 'package:ritual_cli/src/project.dart';
 import 'package:ritual_cli/src/toolchain/toolchain.dart';
 
@@ -144,7 +146,7 @@ String _relative(String path, Directory root) {
   final absolute = pathlib.isAbsolute(path)
       ? path
       : pathlib.join(root.path, path);
-  return pathlib.relative(absolute, from: root.path);
+  return pathlib.relative(absolute, from: root.path).replaceAll('\\', '/');
 }
 
 /// What G6 ran, for G7 to map criteria onto; null until G6 has run.
@@ -173,7 +175,7 @@ typedef _Run = ({
 });
 
 /// Absolute paths and numbers differ between two runs of the same failure.
-final _volatile = RegExp(r'(?:file://)?/\S+|\d+');
+final _volatile = RegExp(r'(?:file://)?(?:/|[A-Za-z]:[\\/])\S+|\d+');
 
 String _shape(TestOutcome test) => test.error.replaceAll(_volatile, '#');
 
@@ -206,22 +208,52 @@ class TestsGate implements Gate {
     if (affected.isNotEmpty) {
       final first = await _runWithRerun(context, affected);
       if (first.failed.isNotEmpty) return _result(first, 'affected tests');
+      if (context.affected) {
+        return _result(
+          first,
+          'affected tests',
+          untested: await _untestedNewPublicApi(context),
+        );
+      }
       earlierFlaky.addAll(first.flaky);
+    } else if (context.affected && !_pubspecChanged(context)) {
+      return GateResult(id, Verdict.skip, detail: 'no affected tests');
     }
     final full = [
       for (final package in packages)
         await _runWithRerun(context, const [], package: package),
     ];
     // A flake seen in the affected run stays reported (and stays a failed outcome for G7).
-    return _result((
+    final combined = (
       outcomes: [for (final run in full) ...run.outcomes, ...earlierFlaky],
       failed: [for (final run in full) ...run.failed],
       flaky: [...earlierFlaky, for (final run in full) ...run.flaky],
       old: [for (final run in full) ...run.old],
-    ), 'full suite');
+    );
+    return _result(
+      combined,
+      'full suite',
+      untested: combined.failed.isEmpty
+          ? await _untestedNewPublicApi(context)
+          : const [],
+    );
   }
 
-  GateResult _result(_Run run, String scope) {
+  Future<List<IndexedSymbol>> _untestedNewPublicApi(GateContext context) async {
+    if (!context.config.requireTestsForNewPublicApi) return const [];
+    final index = context.currentIndex();
+    final added = await newPublicDeclarations(context, index);
+    return [
+      for (final symbol in added)
+        if (index.testsFor(symbol.file).isEmpty) symbol,
+    ];
+  }
+
+  GateResult _result(
+    _Run run,
+    String scope, {
+    List<IndexedSymbol> untested = const [],
+  }) {
     report.outcomes = run.outcomes;
     if (run.failed.isNotEmpty) {
       return GateResult(
@@ -248,6 +280,9 @@ class TestsGate implements Gate {
         'flaky (failed, then passed on rerun): ${list(run.flaky)}',
       if (run.old.isNotEmpty)
         'already failing before this change: ${list(run.old)}',
+      if (untested.isNotEmpty)
+        'new public API without covering tests: '
+            '${untested.map((symbol) => '${symbol.name} (${symbol.location})').join(', ')}',
     ];
     return notes.isEmpty
         ? GateResult(id, Verdict.pass)
@@ -354,6 +389,7 @@ class TestsGate implements Gate {
       command.first,
       command.skip(1).toList(),
       workingDirectory: directory.path,
+      runInShell: needsShell(command.first),
     );
     return testOutcomes(command, result, directory);
   }
@@ -367,6 +403,10 @@ bool _hasTests(String folder) {
           .listSync(recursive: true)
           .any((entry) => entry.path.endsWith('_test.dart'));
 }
+
+bool _pubspecChanged(GateContext context) => context.changes.paths.any(
+  (path) => pathlib.basename(path) == 'pubspec.yaml',
+);
 
 /// Changed test files plus the tests that (transitively) import a changed file.
 List<String> _affectedTests(GateContext context) {

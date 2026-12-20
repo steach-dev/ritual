@@ -3,6 +3,7 @@ library;
 
 import 'dart:io';
 
+import 'package:ritual_cli/src/config/config.dart';
 import 'package:ritual_cli/src/contract/contract.dart';
 import 'package:ritual_cli/src/contract/criterion.dart';
 import 'package:ritual_cli/src/detect/detect.dart';
@@ -37,13 +38,17 @@ Future<GateResult> _sweep(
   List<UiTarget> targets = const [(name: 'CounterPage', isNew: false)],
   List<Criterion> criteria = const [],
   List<TestOutcome> outcomes = const [],
+  RitualConfig config = const RitualConfig(),
 }) async {
   final report = TestReport()
     ..outcomes = outcomes
     ..touched = {for (final outcome in outcomes) outcome.file};
-  final results = await runGatesAt(root, [
-    SweepGate(detect(root), targets, criteria, report),
-  ], baseline: AnalyzerBaseline.empty);
+  final results = await runGatesAt(
+    root,
+    [SweepGate(detect(root), targets, criteria, report)],
+    baseline: AnalyzerBaseline.empty,
+    config: config,
+  );
   return results.single;
 }
 
@@ -109,6 +114,51 @@ void main() {
         });
       });
     });
+
+    group(
+      'When an unlabeled tap target is swept with labels guideline disabled',
+      () {
+        late GateResult result;
+        setUp(() async {
+          _seed(
+            project(),
+            'GestureDetector(onTap: () {}, child: const SizedBox(height: 48))',
+          );
+          result = await _sweep(
+            project(),
+            config: const RitualConfig(
+              ui: UiConfig(guidelines: [SweepGuideline.tapTarget]),
+            ),
+          );
+        });
+
+        test('Then G8 passes without checking labels', () {
+          expect(result.verdict, Verdict.pass, reason: result.detail);
+        });
+      },
+    );
+
+    group(
+      'When isolate_per_file is enabled with two swept widget test files',
+      () {
+        late GateResult result;
+        setUp(() async {
+          writeFile(
+            project(),
+            'test/counter_extra_test.dart',
+            readFile(project(), 'test/counter_test.dart'),
+          );
+          result = await _sweep(
+            project(),
+            config: const RitualConfig(ui: UiConfig(isolatePerFile: true)),
+          );
+        });
+
+        test('Then G8 runs each test file independently and passes', () {
+          expect(result.verdict, Verdict.pass, reason: result.detail);
+        });
+      },
+    );
 
     group(
       'When the only target is new but a widget_test criterion names a test',

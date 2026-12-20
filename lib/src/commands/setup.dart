@@ -4,6 +4,7 @@ import 'package:args/command_runner.dart';
 import 'package:path/path.dart' as pathlib;
 import 'package:ritual_cli/src/agents/agent_setup.dart';
 import 'package:ritual_cli/src/intake/intake.dart';
+import 'package:ritual_cli/src/toolchain/toolchain.dart';
 
 const _usageExitCode = 64; // EX_USAGE
 
@@ -66,7 +67,9 @@ class SetupCommand extends Command<int> {
     }
     final home = _resolveHome();
     if (home == null) {
-      _err.writeln('Could not determine your home directory (HOME is unset).');
+      _err.writeln(
+        'Could not determine your home directory (HOME / USERPROFILE is unset).',
+      );
       return 1;
     }
     final force = argResults!.flag('force');
@@ -91,8 +94,8 @@ class SetupCommand extends Command<int> {
     final override = argResults!.option('home');
     if (override != null && override.isNotEmpty) return Directory(override);
     if (_home != null) return _home;
-    final envHome = Platform.environment['HOME'];
-    return envHome == null || envHome.isEmpty ? null : Directory(envHome);
+    final envHome = userHomePath();
+    return envHome == null ? null : Directory(envHome);
   }
 
   int _guideClaudePlugin(Directory home, String? executable) {

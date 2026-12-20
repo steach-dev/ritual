@@ -95,6 +95,25 @@ void main() {
       });
     });
 
+    group('When ritual_conventions is called without ritual.yaml', () {
+      final result = _whenCalled(server, 'ritual_conventions', {});
+
+      test('Then detected layers and a one-line init tip are returned', () {
+        expect(_text(result()), contains('presentation'));
+        expect(_text(result()), contains('ritual init --yes'));
+      });
+    });
+
+    group('When ritual_context is called without ritual.yaml', () {
+      final result = _whenCalled(server, 'ritual_context', {
+        'goal': 'update profile screen',
+      });
+
+      test('Then the pack includes the one-line init tip', () {
+        expect(_text(result()), contains('ritual init --yes'));
+      });
+    });
+
     group('When ritual_find is called with limit 1', () {
       final result = _whenCalled(server, 'ritual_find', {
         'query': 'Profile',

@@ -44,7 +44,8 @@ and Flutter flavor entrypoints (`lib/main_*.dart`).
 
 ## Does Ritual support Windows?
 
-Not yet. Ritual supports macOS and Linux (Dart 3.8+).
+Yes. Ritual supports macOS, Linux, and Windows (Dart 3.8+). G12 (`live`) requires macOS and skips
+cleanly on Windows and Linux.
 
 ## Key terms
 

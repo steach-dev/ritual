@@ -2,12 +2,15 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:path/path.dart' as pathlib;
+import 'package:ritual_cli/src/index/file_parser.dart';
 import 'package:ritual_cli/src/intake/intake.dart';
+import 'package:ritual_cli/src/toolchain/toolchain.dart';
 import 'package:ritual_cli/src/version.dart';
 
 const _hookTimeoutSeconds = 600;
 const _codexTable = '[mcp_servers.ritual]';
 const _stopMarker = 'ritual hook stop';
+final _managedMarker = RegExp(r'\n<!-- ritual-managed: ([0-9a-f]+) -->\s*$');
 
 /// Always-on workflow rule bundled into agent plugins and optional `AGENTS.md` sections.
 const ritualWorkflowRule = '''
@@ -80,7 +83,19 @@ enum SetupOutcome {
 typedef SetupStep = ({String path, SetupOutcome outcome});
 
 /// Builds a shell hook command that exits 0 cleanly when `ritual` is not installed.
-String guardedHookCommand(String subcommand, {String? executable}) {
+String guardedHookCommand(
+  String subcommand, {
+  String? executable,
+  bool? windows,
+}) {
+  if (windows ?? Platform.isWindows) {
+    if (executable != null && executable.isNotEmpty) {
+      final safe = executable.replaceAll('"', '');
+      return 'if exist "$safe" ("$safe" hook $subcommand) '
+          'else (where ritual >nul 2>nul && ritual hook $subcommand || exit /b 0)';
+    }
+    return 'where ritual >nul 2>nul && ritual hook $subcommand || exit /b 0';
+  }
   if (executable != null && executable.isNotEmpty) {
     final quoted = _shellQuote(executable);
     return 'if [ -x $quoted ]; then $quoted hook $subcommand; '
@@ -91,21 +106,46 @@ String guardedHookCommand(String subcommand, {String? executable}) {
       'then "\$HOME/.pub-cache/bin/ritual" hook $subcommand; fi';
 }
 
-/// Resolves an executable path for `ritual` on this machine, checking PATH and `~/.pub-cache/bin`.
-String? resolveRitualExecutable({Directory? home}) {
+/// Resolves an executable path for `ritual` on this machine, checking PATH and pub-cache bin.
+String? resolveRitualExecutable({Directory? home, bool? windows}) {
+  final isWindows = windows ?? Platform.isWindows;
   try {
-    final result = Process.runSync('which', ['ritual']);
+    final result = Process.runSync(isWindows ? 'where' : 'which', ['ritual']);
     if (result.exitCode == 0) {
-      final resolved = '${result.stdout}'.trim();
-      if (resolved.isNotEmpty) return resolved;
+      final resolved = const LineSplitter()
+          .convert('${result.stdout}')
+          .map((line) => line.trim())
+          .where((line) => line.isNotEmpty)
+          .firstOrNull;
+      if (resolved != null) return resolved;
     }
   } on ProcessException {
     // Fall through to pub-cache probe.
   }
-  final homePath = home?.path ?? Platform.environment['HOME'];
-  if (homePath == null || homePath.isEmpty) return null;
-  final pubCacheBin = pathlib.join(homePath, '.pub-cache', 'bin', 'ritual');
-  return File(pubCacheBin).existsSync() ? pubCacheBin : null;
+  final homePath = home?.path ?? userHomePath();
+  for (final candidate in _pubCacheCandidates(homePath, isWindows: isWindows)) {
+    if (File(candidate).existsSync()) return candidate;
+  }
+  return null;
+}
+
+List<String> _pubCacheCandidates(String? homePath, {required bool isWindows}) {
+  if (!isWindows) {
+    return [
+      if (homePath != null && homePath.isNotEmpty)
+        pathlib.join(homePath, '.pub-cache', 'bin', 'ritual'),
+    ];
+  }
+  return [
+    if (Platform.environment['LOCALAPPDATA'] case final local?
+        when local.isNotEmpty)
+      pathlib.join(local, 'Pub', 'Cache', 'bin', 'ritual.bat'),
+    if (Platform.environment['APPDATA'] case final roaming?
+        when roaming.isNotEmpty)
+      pathlib.join(roaming, 'Pub', 'Cache', 'bin', 'ritual.bat'),
+    if (homePath != null && homePath.isNotEmpty)
+      pathlib.join(homePath, '.pub-cache', 'bin', 'ritual.bat'),
+  ];
 }
 
 /// Sets up [agent] inside project [root]: skills, MCP server, and stop/session-start hooks.
@@ -197,7 +237,7 @@ List<SetupStep> _setUpAntigravityPlugin(
     ),
     (
       path: '$pluginDir/rules/AGENTS.md',
-      outcome: _writeText(
+      outcome: _writeManagedText(
         _file(base, '$pluginDir/rules/AGENTS.md'),
         '# Ritual\n\n$ritualWorkflowRule',
         force: force,
@@ -247,7 +287,7 @@ List<SetupStep> _writeSkills(
 }) => [
   (
     path: '$dir/$intakeSkillName/SKILL.md',
-    outcome: _writeText(
+    outcome: _writeManagedText(
       _file(base, '$dir/$intakeSkillName/SKILL.md'),
       skills.intake,
       force: force,
@@ -255,7 +295,7 @@ List<SetupStep> _writeSkills(
   ),
   (
     path: '$dir/$verifySkillName/SKILL.md',
-    outcome: _writeText(
+    outcome: _writeManagedText(
       _file(base, '$dir/$verifySkillName/SKILL.md'),
       skills.verify,
       force: force,
@@ -340,6 +380,39 @@ bool _hasMcpServer(Map<String, Object?> config) =>
 
 File _file(Directory root, String path) =>
     File(pathlib.joinAll([root.path, ...path.split('/')]));
+
+SetupOutcome _writeManagedText(
+  File file,
+  String content, {
+  required bool force,
+}) {
+  final stamped = _stampManaged(content);
+  if (file.existsSync()) {
+    final existing = file.readAsStringSync();
+    if (existing == stamped) return SetupOutcome.present;
+    if (force || _isUnmodifiedManaged(existing)) {
+      file.writeAsStringSync(stamped);
+      return SetupOutcome.updated;
+    }
+    return SetupOutcome.present;
+  }
+  file
+    ..createSync(recursive: true)
+    ..writeAsStringSync(stamped);
+  return SetupOutcome.written;
+}
+
+String _stampManaged(String content) {
+  final trimmed = content.trimRight();
+  return '$trimmed\n\n<!-- ritual-managed: ${contentHash(trimmed)} -->\n';
+}
+
+bool _isUnmodifiedManaged(String existing) {
+  final match = _managedMarker.firstMatch(existing);
+  if (match == null) return false;
+  final body = existing.substring(0, match.start).trimRight();
+  return contentHash(body) == match.group(1);
+}
 
 SetupOutcome _writeText(File file, String content, {required bool force}) {
   if (file.existsSync()) {

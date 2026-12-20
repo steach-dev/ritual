@@ -1,4 +1,7 @@
+import 'dart:convert';
 import 'dart:io';
+
+import 'package:path/path.dart' as pathlib;
 
 /// How a file differs from the base ref.
 enum ChangeKind { added, modified, deleted }
@@ -65,7 +68,9 @@ Future<List<FileChange>> _changesIn(
   String baseRef,
   String package,
 ) async {
-  final directory = package == '.' ? root : Directory('${root.path}/$package');
+  final directory = package == '.'
+      ? root
+      : Directory(pathlib.join(root.path, package));
   String fromRoot(String path) => package == '.' ? path : '$package/$path';
   final status = await _git(directory, [
     '-c', 'core.quotePath=false', //
@@ -94,7 +99,7 @@ Future<List<FileChange>> _changesIn(
       FileChange(
         fromRoot(path),
         ChangeKind.added,
-        addedLines: _allLines(File('${directory.path}/$path')),
+        addedLines: _allLines(File(pathlib.join(directory.path, path))),
       ),
   ];
 }
@@ -114,7 +119,7 @@ final _hunk = RegExp(r'^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@');
 Map<String, Set<int>> _addedLines(String diff) {
   final added = <String, Set<int>>{};
   Set<int>? current;
-  for (final line in diff.split('\n')) {
+  for (final line in const LineSplitter().convert(diff)) {
     if (line.startsWith('+++ ')) {
       current = line == '+++ /dev/null'
           ? null
@@ -138,7 +143,7 @@ Set<int> _allLines(File file) => file.existsSync()
     : const {};
 
 Iterable<String> _lines(String output) =>
-    output.split('\n').where((line) => line.isNotEmpty);
+    const LineSplitter().convert(output).where((line) => line.isNotEmpty);
 
 Future<String> _git(Directory root, List<String> arguments) async {
   final result = await Process.run(

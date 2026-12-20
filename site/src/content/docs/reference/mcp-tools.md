@@ -17,12 +17,12 @@ servers to target any workspace cleanly.
 |---|---|---|
 | `ritual_find` | `query`, `kind?`, `limit?`, `project?` | Project symbols containing `query` (exact matches first, then prefixes). Capped at `limit` (default `25`). |
 | `ritual_similar` | `name`, `kind?`, `limit?`, `project?` | Existing symbols sharing words with `name` (`AppPrimaryButton` ~ `PrimaryButton`). Call before creating new classes or widgets. |
-| `ritual_context` | `goal`, `budget_tokens?`, `project?` | Budgeted Markdown pack: rules, design system, matching skills, top related files (capped at 300 lines/file), dependency signatures, and reuse hints. |
-| `ritual_conventions` | `project?` | Active rules from `ritual.yaml` (generated globs, layers, framework overrides, design system, and matching skill names). |
+| `ritual_context` | `goal`, `budget_tokens?`, `project?` | Budgeted Markdown pack: rules, design system, matching skills, top related files (capped at 300 lines/file), dependency signatures, and reuse hints. Works even without `ritual.yaml`. |
+| `ritual_conventions` | `project?` | Active rules from `ritual.yaml` (or detected defaults before `ritual init`): generated globs, layers, framework overrides, design system, and matching skill names. |
 | `ritual_skills` | `name?`, `project?` | Full Markdown bodies of Dart/Flutter skills matching this project (bundled + `.ritual/skills/*.md`). Pass `name` to read one specific skill. |
 | `ritual_dependents` | `path`, `project?` | Every project file that imports `path` (project-relative, e.g. `lib/a.dart`) and every test covering it. |
 | `ritual_contract_check` | `contract`, `project?` | Validates `contract.yaml` text against the project: returns `"valid"` or every problem with its YAML path. |
-| `ritual_verify` | `base?`, `task_id?`, `project?` | Runs read-only verification gates against `base` (default `HEAD`), returning both text and structured JSON (`{blocked, gates}`). |
+| `ritual_verify` | `base?`, `task_id?`, `affected?`, `project?` | Runs read-only verification gates against `base` (default `HEAD`), returning both text and structured JSON (`{blocked, gates}`). Pass `affected: true` for fast incremental checks. |
 
 ## Valid `kind` values
 

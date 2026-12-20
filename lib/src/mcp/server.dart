@@ -1,16 +1,22 @@
 import 'dart:io';
 
 import 'package:dart_mcp/server.dart';
+import 'package:path/path.dart' as pathlib;
+import 'package:ritual_cli/src/config/config.dart';
 import 'package:ritual_cli/src/context/context_pack.dart';
 import 'package:ritual_cli/src/contract/contract_check.dart';
 import 'package:ritual_cli/src/design/design_system.dart';
 import 'package:ritual_cli/src/index/index_model.dart';
+import 'package:ritual_cli/src/init/proposal.dart';
 import 'package:ritual_cli/src/project.dart';
 import 'package:ritual_cli/src/skills/skill.dart';
 import 'package:ritual_cli/src/verify/verify.dart';
 import 'package:ritual_cli/src/version.dart';
 
 const _defaultResultLimit = 25;
+const _initTip =
+    'Tip: no ritual.yaml found; using detected defaults. '
+    'Run `ritual init --yes` to save ritual.yaml and enable automatic stop-hook checks.';
 
 /// The tools `ritual mcp` serves.
 enum RitualTool {
@@ -86,6 +92,10 @@ enum RitualTool {
       verify => _withProject({
         'base': Schema.string(description: 'Git ref (default HEAD).'),
         'task_id': Schema.string(description: 'Task id with a contract.'),
+        'affected': Schema.bool(
+          description:
+              'Fast mode: run only affected tests and skip cold dart fix checks.',
+        ),
       }),
       contractCheck => _withProject(
         {'contract': Schema.string(description: 'The contract.yaml text.')},
@@ -186,14 +196,17 @@ base class RitualMcpServer extends MCPServer with ToolsSupport {
     Map<String, Object?> arguments,
   ) => verify(
     target,
-    base: switch (arguments['base']) {
-      final String base when base.isNotEmpty => base,
-      _ => 'HEAD',
-    },
-    taskId: switch (arguments['task_id']) {
-      final String id when id.isNotEmpty => id,
-      _ => null,
-    },
+    options: VerifyOptions(
+      base: switch (arguments['base']) {
+        final String base when base.isNotEmpty => base,
+        _ => 'HEAD',
+      },
+      taskId: switch (arguments['task_id']) {
+        final String id when id.isNotEmpty => id,
+        _ => null,
+      },
+      affected: arguments['affected'] == true,
+    ),
   );
 
   Future<String> _answer(
@@ -229,7 +242,7 @@ base class RitualMcpServer extends MCPServer with ToolsSupport {
   ) async {
     final matched = await skillsForProject(project);
     final skillNames = [for (final skill in matched) skill.name].join(', ');
-    return buildPack(
+    final markdown = buildPack(
       project,
       _string(arguments, 'goal'),
       budgetTokens: switch (arguments['budget_tokens']) {
@@ -241,16 +254,20 @@ base class RitualMcpServer extends MCPServer with ToolsSupport {
           'Matching skills (call `ritual_skills` to read): $skillNames.',
       ],
     ).toMarkdown();
+    return _hasRitualConfig(project.root) ? markdown : '$markdown\n\n$_initTip';
   }
 
   Future<String> _conventions(OpenProject project) async {
     final matched = await skillsForProject(project);
+    final hasConfig = _hasRitualConfig(project.root);
+    final config = hasConfig ? project.config : _detectedDefaultConfig(project);
     return [
-      conventions(project.config),
-      ?DesignCatalog.of(project.config, project.index)?.rules(),
+      conventions(config),
+      ?DesignCatalog.of(config, project.index)?.rules(),
       if (matched.isNotEmpty)
         '- Matching Dart/Flutter skills (call `ritual_skills` to read): '
             '${[for (final skill in matched) skill.name].join(', ')}.',
+      if (!hasConfig) '\n$_initTip',
     ].join('\n');
   }
 
@@ -274,6 +291,22 @@ base class RitualMcpServer extends MCPServer with ToolsSupport {
     }
     return [for (final skill in chosen) skill.body].join('\n\n---\n\n');
   }
+}
+
+bool _hasRitualConfig(Directory root) =>
+    File(pathlib.join(root.path, RitualConfig.fileName)).existsSync();
+
+RitualConfig _detectedDefaultConfig(OpenProject project) {
+  final proposed = propose(project.profile, project.index);
+  return RitualConfig(
+    generatedGlobs: proposed.generatedGlobs,
+    layers: proposed.layers,
+    ui: UiConfig(
+      themeFiles: proposed.themeFiles,
+      surfaces: proposed.surfaces,
+      designSystem: proposed.designSystem,
+    ),
+  );
 }
 
 CallToolResult _error(String message) =>

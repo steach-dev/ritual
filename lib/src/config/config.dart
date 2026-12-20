@@ -77,10 +77,29 @@ class DesignSystem {
   };
 }
 
+/// Accessibility guidelines the UI sweep (G8) evaluates after each widget test.
+enum SweepGuideline {
+  tapTarget('tap_target', 'androidTapTargetGuideline'),
+  labels('labels', 'labeledTapTargetGuideline'),
+  contrast('contrast', 'textContrastGuideline');
+
+  const SweepGuideline(this.id, this.symbol);
+
+  final String id;
+
+  /// The `flutter_test` constant name emitted into the sweep wrapper.
+  final String symbol;
+
+  static SweepGuideline? byId(String id) =>
+      values.where((guideline) => guideline.id == id).firstOrNull;
+}
+
 class UiConfig {
   const UiConfig({
     this.themeFiles = const [],
     this.surfaces = defaultSurfaces,
+    this.guidelines = SweepGuideline.values,
+    this.isolatePerFile = false,
     this.designSystem,
   });
 
@@ -100,6 +119,12 @@ class UiConfig {
   final List<String> themeFiles;
   final List<Surface> surfaces;
 
+  /// Accessibility guidelines evaluated by G8 (defaults to all three).
+  final List<SweepGuideline> guidelines;
+
+  /// When true, G8 runs each swept widget test file in its own `flutter test` invocation.
+  final bool isolatePerFile;
+
   /// Null: plain Material/Cupertino, no project design system.
   final DesignSystem? designSystem;
 
@@ -108,8 +133,19 @@ class UiConfig {
     'design_system': ?designSystem?.toJson(),
     'sweep': {
       'surfaces': [for (final surface in surfaces) surface.toJson()],
+      if (!_isDefaultGuidelines(guidelines))
+        'guidelines': [for (final guideline in guidelines) guideline.id],
+      if (isolatePerFile) 'isolate_per_file': true,
     },
   };
+}
+
+bool _isDefaultGuidelines(List<SweepGuideline> guidelines) {
+  if (guidelines.length != SweepGuideline.values.length) return false;
+  for (var index = 0; index < guidelines.length; index++) {
+    if (guidelines[index] != SweepGuideline.values[index]) return false;
+  }
+  return true;
 }
 
 /// Limits for one `ritual run`; breaching any of them stops the run as `blocked`.

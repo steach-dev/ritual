@@ -34,8 +34,8 @@ class ProjectIndex {
   ProjectIndex(Iterable<IndexedFile> files, {this.reparsed = 0})
     : files = {for (final file in files) file.path: file};
 
-  /// Bump whenever [FileParser] output changes: cached entries are reused by content hash alone.
-  static const formatVersion = 2;
+  /// Bump whenever [FileParser] output changes: cached entries are reused by stat/hash.
+  static const formatVersion = 3;
   static const cachePath = '.ritual/index.json';
 
   /// Project-relative path → parsed file.
@@ -45,7 +45,7 @@ class ProjectIndex {
   final int reparsed;
 
   /// Indexes every project `.dart` file under [root], reusing entries of [previous] whose
-  /// content hash is unchanged.
+  /// stat (mtime + size) or content hash is unchanged.
   static ProjectIndex build(
     Directory root,
     FileParser parser, {
@@ -57,13 +57,25 @@ class ProjectIndex {
       ..._dartFiles(root, '', parser.localPackages.values.toSet()),
       ..._siblingFiles(root),
     ]) {
-      final content = File(pathlib.join(root.path, path)).readAsStringSync();
+      final file = File(pathlib.join(root.path, path));
+      final stat = file.statSync();
+      final mtimeMs = stat.modified.millisecondsSinceEpoch;
+      final length = stat.size;
       final known = previous?.files[path];
-      if (known != null && known.hash == contentHash(content)) {
+      if (known != null && known.mtimeMs == mtimeMs && known.length == length) {
         indexed.add(known);
+        continue;
+      }
+      final content = file.readAsStringSync();
+      if (known != null && known.hash == contentHash(content)) {
+        indexed.add(known.withStat(mtimeMs: mtimeMs, length: length));
       } else {
         reparsed++;
-        indexed.add(parser.parse(path, content));
+        indexed.add(
+          parser
+              .parse(path, content)
+              .withStat(mtimeMs: mtimeMs, length: length),
+        );
       }
     }
     return ProjectIndex(indexed, reparsed: reparsed);

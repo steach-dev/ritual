@@ -146,6 +146,33 @@ void main() {
       },
     );
 
+    group('When verify --affected runs on a clean change', () {
+      late _Run run;
+      setUp(() async {
+        writeFile(
+          project(),
+          'lib/src/shout.dart',
+          'String shout(String text) => text.toUpperCase();\n',
+        );
+        run = await _verify(project().path, ['--affected']);
+      });
+
+      test('Then it exits 0', () {
+        expect(run.exitCode, 0, reason: run.out);
+      });
+
+      test('Then G3 fix is skipped in affected mode', () {
+        expect(
+          run.out,
+          contains('G3  fix      skip (skipped in --affected mode)'),
+        );
+      });
+
+      test('Then G6 tests is skipped when no tests cover the new file', () {
+        expect(run.out, contains('G6  tests    skip (no affected tests)'));
+      });
+    });
+
     group('When verify runs for a task whose probe exits non-zero', () {
       late _Run run;
       setUp(() async {

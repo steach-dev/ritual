@@ -179,6 +179,50 @@ void main() {
     });
   });
 
+  group(
+    'Given a cached index entry whose mtime and size match the file on disk',
+    () {
+      final project = _givenProject({'lib/one.dart': 'class One {}\n'});
+      late ProjectIndex rebuilt;
+      setUp(() {
+        final file = File(pathlib.join(project().path, 'lib/one.dart'));
+        final stat = file.statSync();
+        final cached = ProjectIndex([
+          IndexedFile(
+            path: 'lib/one.dart',
+            hash: 'stale-hash-ignored-when-stat-matches',
+            dependencies: const [],
+            symbols: const [
+              IndexedSymbol(
+                name: 'CachedOne',
+                kind: SymbolKind.classType,
+                signature: 'class CachedOne',
+                file: 'lib/one.dart',
+                line: 1,
+              ),
+            ],
+            mtimeMs: stat.modified.millisecondsSinceEpoch,
+            length: stat.size,
+          ),
+        ]);
+        rebuilt = _build(project(), previous: cached);
+      });
+
+      group('When the index is rebuilt from that cache', () {
+        test(
+          'Then the file is reused via stat without re-reading or parsing',
+          () {
+            expect(rebuilt.reparsed, 0);
+            expect(
+              [for (final symbol in rebuilt.symbols) symbol.name],
+              ['CachedOne'],
+            );
+          },
+        );
+      });
+    },
+  );
+
   group('Given an index saved to disk', () {
     final project = _givenProject({
       'lib/repo.dart': '/// Loads users.\nclass UserRepo extends Base {}\n',

@@ -32,7 +32,8 @@ layers:
       - "lib/core/**"
     may_import: []
 ui:
-  theme_files: []
+  theme_files:
+    - "lib/core/theme/**"
   sweep:
     surfaces:
       - width: 360

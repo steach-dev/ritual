@@ -35,7 +35,8 @@ ritual setup <claude|antigravity|codex|cursor> [--force] [--user-config]
 | `--user-config` | For Claude Code: write user-level skills and hooks to `~/.claude/` instead of guiding the marketplace plugin. |
 
 For `antigravity`, writes a native plugin to `~/.gemini/config/plugins/ritual/` pinned to your
-installed `ritual` executable path.
+installed `ritual` executable path. Re-running `ritual setup` refreshes unmodified Ritual-managed
+skills automatically while preserving hand-edited skills (unless `--force` is passed).
 
 ---
 
@@ -80,7 +81,7 @@ Runs the verification gates (`G0`–`G12`) on your working tree against a git re
 default; never calls an LLM.
 
 ```bash
-ritual verify [--project <dir>] [--base <ref>] [--task <id>] [--fix] [--json]
+ritual verify [--project <dir>] [--base <ref>] [--task <id>] [--fix] [--affected] [--json]
 ```
 
 | Option | Description |
@@ -89,6 +90,7 @@ ritual verify [--project <dir>] [--base <ref>] [--task <id>] [--fix] [--json]
 | `--base` | Git ref to diff and baseline against (default `HEAD`). |
 | `--task` | Task id whose `.ritual/tasks/<id>/contract.yaml` supplies scope, criteria, UI targets, probes, and gate selection. |
 | `--fix` | Apply `dart format` and `dart fix --apply` to changed non-generated Dart files before analysis. |
+| `--affected` | Fast mode for interactive loops: run only tests affected by changes and skip cold `dart fix --dry-run` checks. |
 | `--json` | Print `{blocked, gates}` as JSON instead of the text gate table. |
 
 ---
@@ -233,8 +235,8 @@ skills (Claude Code and Antigravity). Projects without `ritual.yaml` exit `0` si
 
 Called by agent `Stop` hooks. Skips silently when no `ritual.yaml` exists, when the turn was
 cancelled or errored, or when no `.dart` / `pubspec.yaml` files changed since the last check.
-Otherwise runs read-only `ritual verify` and returns blocking failures to the agent for one repair
-turn.
+Otherwise runs read-only `ritual verify --affected` and returns blocking failures to the agent for
+one repair turn.
 
 ---
 

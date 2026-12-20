@@ -7,6 +7,7 @@ import 'package:ritual_cli/src/contract/contract.dart';
 import 'package:ritual_cli/src/detect/detect.dart';
 import 'package:ritual_cli/src/gates/compose.dart';
 import 'package:ritual_cli/src/gates/gate.dart';
+import 'package:ritual_cli/src/toolchain/toolchain.dart';
 
 /// Why a probe failed, with its fingerprint code.
 enum ProbeIssue {
@@ -118,6 +119,7 @@ class ProbesGate implements Gate {
       start.first,
       start.skip(1).toList(),
       workingDirectory: context.root.path,
+      runInShell: needsShell(start.first),
       environment: {
         profile.usesServerpod ? 'SERVERPOD_API_SERVER_PORT' : 'PORT': '$port',
       },
@@ -201,14 +203,20 @@ String? _entry(Directory root, String folder, String name, String marker) {
     ...preferred,
     ...files,
   ].where((file) => file.readAsStringSync().contains(marker)).firstOrNull;
-  return entry == null ? null : pathlib.relative(entry.path, from: root.path);
+  return entry == null
+      ? null
+      : pathlib.relative(entry.path, from: root.path).replaceAll('\\', '/');
 }
 
 Future<ProcessResult> _shell(Directory root, String command) async {
-  final process = await Process.start('sh', [
-    '-c',
-    command,
-  ], workingDirectory: root.path);
+  final (program, args) = Platform.isWindows
+      ? ('cmd', ['/c', command])
+      : ('sh', ['-c', command]);
+  final process = await Process.start(
+    program,
+    args,
+    workingDirectory: root.path,
+  );
   final stdoutFuture = process.stdout.transform(utf8.decoder).join();
   final stderrFuture = process.stderr.transform(utf8.decoder).join();
   var timedOut = false;

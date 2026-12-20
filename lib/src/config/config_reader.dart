@@ -169,9 +169,12 @@ UiConfig _readUi(CheckedNode node) {
     return const UiConfig();
   }
   final sweep = node['sweep'];
-  final surfaces = sweep.isMappingOf(const {'surfaces'})
-      ? sweep['surfaces']
-      : null;
+  final hasSweep = sweep.isMappingOf(const {
+    'surfaces',
+    'guidelines',
+    'isolate_per_file',
+  });
+  final surfaces = hasSweep ? sweep['surfaces'] : null;
   final design = node['design_system'];
   return UiConfig(
     themeFiles: node['theme_files'].strings(),
@@ -185,7 +188,32 @@ UiConfig _readUi(CheckedNode node) {
     surfaces: surfaces == null || surfaces.isMissing
         ? UiConfig.defaultSurfaces
         : [for (final item in surfaces.items()) ?_readSurface(item)],
+    guidelines: hasSweep
+        ? _readSweepGuidelines(sweep['guidelines'])
+        : SweepGuideline.values,
+    isolatePerFile: hasSweep
+        ? (sweep['isolate_per_file'].boolean() ?? false)
+        : false,
   );
+}
+
+List<SweepGuideline> _readSweepGuidelines(CheckedNode node) {
+  if (node.isMissing) return SweepGuideline.values;
+  final parsed = <SweepGuideline>[];
+  for (final item in node.items()) {
+    final id = item.string(required: true);
+    if (id == null) continue;
+    final match = SweepGuideline.byId(id);
+    if (match == null) {
+      item.fail(
+        'unknown guideline "$id" (supported: '
+        '${SweepGuideline.values.map((guideline) => guideline.id).join(', ')})',
+      );
+    } else if (!parsed.contains(match)) {
+      parsed.add(match);
+    }
+  }
+  return parsed;
 }
 
 Surface? _readSurface(CheckedNode item) {

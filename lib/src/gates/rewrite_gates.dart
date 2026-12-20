@@ -64,6 +64,9 @@ class FixGate implements Gate {
     if (files.isEmpty) {
       return GateResult(id, Verdict.skip, detail: 'no changed Dart files');
     }
+    if (context.affected && !context.fix) {
+      return GateResult(id, Verdict.skip, detail: 'skipped in --affected mode');
+    }
     final fixable = await _fixableFiles(context, files);
     if (fixable.isEmpty) return GateResult(id, Verdict.pass);
     if (!context.fix) {
@@ -132,7 +135,7 @@ Future<GateResult> _applyRewrite(
   required Future<void> Function(List<String> files) apply,
 }) async {
   String read(String path) =>
-      File('${context.root.path}/$path').readAsStringSync();
+      File(pathlib.join(context.root.path, path)).readAsStringSync();
   final before = {for (final path in files) path: read(path)};
   await apply(files);
   final rewritten = [

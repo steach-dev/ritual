@@ -245,6 +245,21 @@ void main() {
       });
     });
   });
+
+  group('Given a Flutter app with a standalone app_theme.dart file', () {
+    final project = _givenProject(
+      'name: app\ndependencies:\n  flutter:\n    sdk: flutter\n',
+      files: ['lib/main.dart', 'lib/app_theme.dart'],
+    );
+
+    group('When init runs', () {
+      _whenInitRuns(project, const []);
+
+      test('Then ui.theme_files automatically includes lib/app_theme.dart', () {
+        expect(_config(project), contains('- "lib/app_theme.dart"'));
+      });
+    });
+  });
 }
 
 typedef _InitRun = ({int exitCode, String output});

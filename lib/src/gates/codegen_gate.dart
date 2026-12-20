@@ -63,6 +63,7 @@ class CodegenGate implements Gate {
         command.first,
         command.skip(1).toList(),
         workingDirectory: context.root.path,
+        runInShell: needsShell(command.first),
       );
     } on ProcessException catch (error) {
       return GateResult(
@@ -144,7 +145,7 @@ bool _touchesCodegen(GateContext context) {
   final packagePrefix = 'package:${context.parser.packageName}/';
   for (final path in context.changes.dartFiles) {
     if (isGenerated(path)) continue;
-    final text = File('${context.root.path}/$path').readAsStringSync();
+    final text = File(pathlib.join(context.root.path, path)).readAsStringSync();
     for (final match in _directive.allMatches(text)) {
       final uri = match.group(1)!;
       final resolved = uri.startsWith(packagePrefix)
@@ -184,7 +185,9 @@ Future<List<String>> _unmigratedModels(GateContext context) async {
                         file.path,
                       ) ??
                       ''
-                : File('${context.root.path}/${file.path}').readAsStringSync(),
+                : File(
+                    pathlib.join(context.root.path, file.path),
+                  ).readAsStringSync(),
           ))
         file.path,
   ];

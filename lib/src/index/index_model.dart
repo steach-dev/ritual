@@ -118,6 +118,8 @@ class IndexedFile {
     required this.dependencies,
     required this.symbols,
     this.partOf,
+    this.mtimeMs,
+    this.length,
   });
 
   /// Project-relative path.
@@ -131,11 +133,30 @@ class IndexedFile {
   /// The owning library when this file is a `part of` another.
   final String? partOf;
 
+  /// Last-modified timestamp (ms since epoch) when indexed, for fast stat checks.
+  final int? mtimeMs;
+
+  /// File byte length when indexed, paired with [mtimeMs] for fast stat checks.
+  final int? length;
+
+  IndexedFile withStat({required int mtimeMs, required int length}) =>
+      IndexedFile(
+        path: path,
+        hash: hash,
+        dependencies: dependencies,
+        symbols: symbols,
+        partOf: partOf,
+        mtimeMs: mtimeMs,
+        length: length,
+      );
+
   Map<String, Object?> toJson() => {
     'path': path,
     'hash': hash,
     'dependencies': dependencies,
     'part_of': partOf,
+    'mtime_ms': ?mtimeMs,
+    'length': ?length,
     'symbols': [for (final symbol in symbols) symbol.toJson()],
   };
 
@@ -147,10 +168,15 @@ class IndexedFile {
       'part_of': final String? partOf,
       'symbols': final List<Object?> symbols,
     }) {
+      final mtimeMs = json['mtime_ms'];
+      final length = json['length'];
       final parsed = [
         for (final symbol in symbols) IndexedSymbol.fromJson(symbol),
       ];
-      if (parsed.contains(null) || dependencies.any((dep) => dep is! String)) {
+      if (parsed.contains(null) ||
+          dependencies.any((dep) => dep is! String) ||
+          (mtimeMs != null && mtimeMs is! int) ||
+          (length != null && length is! int)) {
         return null;
       }
       return IndexedFile(
@@ -159,6 +185,8 @@ class IndexedFile {
         dependencies: dependencies.cast<String>(),
         symbols: parsed.nonNulls.toList(),
         partOf: partOf,
+        mtimeMs: mtimeMs as int?,
+        length: length as int?,
       );
     }
     return null;

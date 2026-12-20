@@ -8,7 +8,7 @@ sidebar:
 
 import { LinkCard, Steps } from '@astrojs/starlight/components';
 
-**Requirements:** macOS or Linux (Windows is not yet supported), `git`, **Dart 3.8+**, and your
+**Requirements:** macOS, Linux, or Windows, `git`, **Dart 3.8+**, and your
 project's Dart or Flutter SDK.
 
 <Steps>
@@ -20,7 +20,8 @@ project's Dart or Flutter SDK.
    ```
 
    The pub.dev package is `ritual_cli`; the command it installs is `ritual`. Make sure pub's bin
-   directory is on your `PATH` (`~/.pub-cache/bin` on macOS/Linux) and check `ritual --help`.
+   directory is on your `PATH` (`~/.pub-cache/bin` on macOS/Linux, `%LOCALAPPDATA%\Pub\Cache\bin` on
+   Windows) and check `ritual --help`.
 
 2. **Connect your coding agent (one-time global setup)**
 
@@ -50,8 +51,9 @@ project's Dart or Flutter SDK.
 4. **Verify your changes**
 
    ```bash
-   ritual verify          # read-only check against HEAD
-   ritual verify --fix    # apply dart format and dart fix to changed files
+   ritual verify             # read-only full check against HEAD
+   ritual verify --affected  # fast incremental check (affected tests only)
+   ritual verify --fix       # apply dart format and dart fix to changed files
    ```
 
    If you already committed your work, pass `--base main` (or another git ref). Once `ritual.yaml`

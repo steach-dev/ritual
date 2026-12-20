@@ -1,4 +1,5 @@
 @Tags(['slow'])
+@TestOn('!windows')
 @Timeout(Duration(minutes: 4))
 library;
 

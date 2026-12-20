@@ -76,6 +76,7 @@ class GateRunOptions {
     this.loadBaseline,
     this.report,
     this.fix = false,
+    this.affected = false,
     this.onGate,
   });
 
@@ -84,28 +85,47 @@ class GateRunOptions {
   final Future<AnalyzerBaseline> Function()? loadBaseline;
   final TestReport? report;
   final bool fix;
+  final bool affected;
   final void Function(GateResult result)? onGate;
 }
 
-/// Runs the gates on the working tree of [root] against git ref [base]; with [taskId], the
-/// task's contract supplies the scope, the acceptance criteria, and which gates run.
-/// Read-only by default; pass [fix] to apply formatting and `dart fix`.
+/// Settings for [verify].
+class VerifyOptions {
+  const VerifyOptions({
+    this.base = 'HEAD',
+    this.taskId,
+    this.fix = false,
+    this.affected = false,
+    this.onGate,
+  });
+
+  final String base;
+  final String? taskId;
+  final bool fix;
+  final bool affected;
+  final void Function(GateResult result)? onGate;
+}
+
+/// Runs the gates on the working tree of [root] against git ref [VerifyOptions.base]; with
+/// [VerifyOptions.taskId], the task's contract supplies the scope, the acceptance criteria,
+/// and which gates run. Read-only by default; pass [VerifyOptions.fix] to apply formatting
+/// and `dart fix`, and [VerifyOptions.affected] for fast interactive verification.
 Future<VerifyReport> verify(
   Directory root, {
-  String base = 'HEAD',
-  String? taskId,
-  bool fix = false,
-  void Function(GateResult result)? onGate,
+  VerifyOptions options = const VerifyOptions(),
 }) async {
   final project = openProject(root);
   return VerifyReport(
     await runGatesOn(
       project,
-      base: base,
+      base: options.base,
       options: GateRunOptions(
-        contract: taskId == null ? null : loadContract(project, taskId),
-        fix: fix,
-        onGate: onGate,
+        contract: options.taskId == null
+            ? null
+            : loadContract(project, options.taskId!),
+        fix: options.fix,
+        affected: options.affected,
+        onGate: options.onGate,
       ),
     ),
   );
@@ -130,6 +150,7 @@ Future<List<GateResult>> runGatesOn(
     parser: project.parser,
     scope: options.contract?.scope,
     fix: options.fix,
+    affected: options.affected,
   );
   return runGates(
     context,

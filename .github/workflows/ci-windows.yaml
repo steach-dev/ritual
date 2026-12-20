@@ -1,0 +1,17 @@
+name: CI Windows
+
+# Kept apart from ci.yaml because a run can only be cancelled as a whole.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions: {}
+
+jobs:
+  windows:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ci.yaml
+    with:
+      os: windows-latest

@@ -11,7 +11,8 @@ generated_globs:
 frameworks: {}
 layers: []
 ui:
-  theme_files: []
+  theme_files:
+    - "lib/theme/**"
   design_system:
     package: "mix"
     components: []

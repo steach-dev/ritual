@@ -4,6 +4,7 @@ import 'package:analyzer/dart/analysis/utilities.dart';
 import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:glob/glob.dart';
+import 'package:path/path.dart' as pathlib;
 import 'package:ritual_cli/src/design/design_system.dart';
 import 'package:ritual_cli/src/detect/detect.dart';
 import 'package:ritual_cli/src/gates/changes.dart';
@@ -37,7 +38,7 @@ class ReuseGate implements Gate {
   @override
   Future<GateResult> run(GateContext context) async {
     final index = context.currentIndex();
-    final added = await _newDeclarations(context, index);
+    final added = await newPublicDeclarations(context, index);
     final addedNames = {for (final symbol in added) symbol.name};
     final flagged = [
       for (final symbol in added)
@@ -91,8 +92,8 @@ class ReuseGate implements Gate {
 int _rank(Set<String> components, IndexedSymbol symbol) =>
     components.contains(symbol.name) ? 0 : 1;
 
-/// Public declarations in changed `lib/` files that the base version of the file lacks.
-Future<List<IndexedSymbol>> _newDeclarations(
+/// Public declarations in changed non-generated `lib/` files that the base commit lacks.
+Future<List<IndexedSymbol>> newPublicDeclarations(
   GateContext context,
   ProjectIndex index,
 ) async {
@@ -177,7 +178,9 @@ class StyleGate implements Gate {
   }
 
   List<_Finding> _findings(GateContext context, String path) {
-    final content = File('${context.root.path}/$path').readAsStringSync();
+    final content = File(
+      pathlib.join(context.root.path, path),
+    ).readAsStringSync();
     final unit = parseString(content: content, throwIfDiagnostics: false).unit;
     final visitor = _StyleVisitor(_colorAdvice(), catalog?.wrapMap ?? const {});
     unit.accept(visitor);
