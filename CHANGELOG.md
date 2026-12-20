@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.6.0](https://github.com/steach-dev/ritual/compare/v1.5.0...v1.6.0) (2026-12-20)
+
+
+### Features
+
+* v1.6–v1.7 ecosystem skills v2, G13 custom gates, AOT binaries, ritual audit, GitHub Action, and Windows CI fixes ([#57](https://github.com/steach-dev/ritual/issues/57)) ([62a6f01](https://github.com/steach-dev/ritual/commit/62a6f0148866e2a135a4ee0b391b23419c58f3a5)), refs [#56](https://github.com/steach-dev/ritual/issues/56)
+
 ## [1.5.0](https://github.com/steach-dev/ritual/compare/v1.4.0...v1.5.0) (2026-12-20)
 
 
