@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:args/command_runner.dart';
 import 'package:path/path.dart' as pathlib;
 import 'package:ritual_cli/src/config/config.dart';
+import 'package:ritual_cli/src/context/context_pack.dart';
 import 'package:ritual_cli/src/gates/changes.dart';
 import 'package:ritual_cli/src/index/file_parser.dart';
 import 'package:ritual_cli/src/project.dart';
@@ -212,13 +213,7 @@ class _Hook {
     try {
       final project = openProject(event.root);
       final matched = await skillsForProject(project);
-      final skillNames = [for (final skill in matched) skill.name].join(', ');
-      reminder =
-          'Ritual is active in this project (ritual.yaml). Before editing Dart/Flutter '
-          'code, call ritual_conventions and ritual_skills'
-          '${skillNames.isEmpty ? '' : ' (matching: $skillNames)'}, '
-          'check ritual_similar before creating new widgets/classes, and verify with '
-          'ritual_verify before finishing.';
+      reminder = sessionGuardrailsBrief(project, matched);
     } on ProjectUnavailable {
       return;
     }

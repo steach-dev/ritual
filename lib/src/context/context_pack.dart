@@ -3,9 +3,11 @@ import 'dart:io';
 import 'package:glob/glob.dart';
 import 'package:ritual_cli/src/config/config.dart';
 import 'package:ritual_cli/src/design/design_system.dart';
+import 'package:ritual_cli/src/gates/quality_checks.dart';
 import 'package:ritual_cli/src/index/index_model.dart';
 import 'package:ritual_cli/src/index/project_index.dart';
 import 'package:ritual_cli/src/project.dart';
+import 'package:ritual_cli/src/skills/skill.dart';
 
 /// Pack sections in priority order. Trimming drops blocks from the end, so the last
 /// section goes first and the goal is never dropped.
@@ -89,10 +91,51 @@ String conventions(RitualConfig config) => [
   for (final layer in config.layers)
     '- Layer `${layer.name}` (${layer.paths.join(', ')}) may import: '
         '${layer.mayImport.isEmpty ? 'no other layer' : layer.mayImport.join(', ')}',
+  for (final rule in config.rules)
+    '- Rule `${rule.id}` (${rule.paths.join(', ')}): ${rule.message}',
   if (config.requireTestsForNewPublicApi) '- New public API needs tests.',
   for (final MapEntry(:key, :value) in config.frameworkOverrides.entries)
     '- New ${key.name} code uses ${value.id}.',
 ].take(_maxRuleLines).join('\n');
+
+/// Compact, budgeted (~450 tokens) project guardrails injected directly at `SessionStart`
+/// so the agent knows layers, design system, custom rules, and skill pitfalls before line 1.
+String sessionGuardrailsBrief(
+  OpenProject project,
+  List<Skill> matchedSkills, {
+  int budgetTokens = 500,
+}) {
+  final catalog = DesignCatalog.of(project.config, project.index);
+  final autoChecks = [
+    if (project.config.enforcement.levelFor(EnforcedCheck.testTampering) !=
+        EnforcementLevel.off)
+      'no test deleting/skipping',
+    if (project.profile.usesFlutter && project.config.ui.autoSweep)
+      'G8 responsive/a11y widget sweep',
+    if (project.profile.usesFlutter) 'controller disposal & build() hygiene',
+    if (usesLocalization(project.root, project.profile))
+      'AppLocalizations strings (no hardcoded UI text)',
+  ];
+  final sections = [
+    'Ritual is active in this project (ritual.yaml, enforce: '
+        '${project.config.enforcement.preset.id}).',
+    conventions(project.config),
+    ?catalog?.rules(),
+    if (autoChecks.isNotEmpty) '- Enforced on stop: ${autoChecks.join('; ')}.',
+    if (matchedSkills.isNotEmpty)
+      'Matching skills (call `ritual_skills` for full idioms):\n'
+          '${[for (final skill in matchedSkills) '- ${skill.name}: ${skill.prevents}'].join('\n')}',
+    'Call `ritual_similar` before creating new classes/widgets, and `ritual_verify` '
+        'before finishing.',
+  ];
+  final kept = <String>[];
+  for (final section in sections) {
+    final candidate = [...kept, section].join('\n');
+    if (kept.isNotEmpty && estimateTokens(candidate) > budgetTokens) break;
+    kept.add(section);
+  }
+  return kept.join('\n');
+}
 
 /// Packs the context for [goal] in [project], trimmed to about [budgetTokens].
 ContextPack buildPack(
