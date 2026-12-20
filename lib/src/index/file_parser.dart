@@ -84,7 +84,9 @@ String contentHash(String content) {
   for (final byte in utf8.encode(content)) {
     hash = (hash ^ byte) * 0x100000001b3;
   }
-  return hash.toUnsigned(64).toRadixString(16).padLeft(16, '0');
+  final high = (hash >>> 32).toRadixString(16).padLeft(8, '0');
+  final low = (hash & 0xffffffff).toRadixString(16).padLeft(8, '0');
+  return '$high$low';
 }
 
 final _providerHead = RegExp(r'^(?=[A-Z])\w*Provider\b');
