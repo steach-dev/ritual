@@ -9,13 +9,20 @@ sidebar:
 `ritual verify` is read-only by default, makes no LLM calls, and exits `1` when any blocking gate
 fails — making it straightforward to run on pull requests.
 
-## GitHub Actions example
+## GitHub Actions (composite action)
+
+Use Ritual's built-in GitHub Action (`action.yml`) for one-step PR verification with inline
+`::error` / `::warning` annotations, a `$GITHUB_STEP_SUMMARY` gate table, and a sticky PR comment:
 
 ```yaml
 name: Ritual verify
 
 on:
   pull_request:
+
+permissions:
+  contents: read
+  pull-requests: write
 
 jobs:
   verify:
@@ -31,16 +38,22 @@ jobs:
           channel: stable
           cache: true
 
-      - name: Install Ritual
-        run: |
-          dart pub global activate ritual_cli
-          echo "$HOME/.pub-cache/bin" >> "$GITHUB_PATH"
-
       - name: Resolve dependencies
         run: flutter pub get # or: dart pub get
 
-      - name: Verify changes
-        run: ritual verify --base origin/${{ github.base_ref }}
+      - uses: steach-dev/ritual@main
+        with:
+          # Optional: package: app_ui
+          # Optional: fail-on-warn: 'true'
+          comment: 'true'
+```
+
+## Manual CLI invocation
+
+You can also invoke `ritual verify` directly in any CI system:
+
+```bash
+ritual verify --base origin/$BASE_REF --markdown --github-annotations
 ```
 
 ## Notes for CI
@@ -48,7 +61,10 @@ jobs:
 - **Full git history:** `fetch-depth: 0` ensures `origin/<base_ref>` is available for diffing and
   analyzer/test baselining.
 - **No file mutations:** `ritual verify` runs read-only without `--fix`.
+- **Workspace / Melos filtering:** pass `--package <name>` to verify a single workspace member.
+- **Tech-debt ratchet:** run `ritual audit --json` (or `--fail-on-debt`) on scheduled jobs to track
+  and burn down pre-existing layer, rule, style, quality, and test debt.
 - **Machine output:** pass `--json` if you want to parse individual gate verdicts in a follow-up
-  step.
-- **Linux vs macOS:** G12 (`live`) runs on macOS only and skips cleanly on `ubuntu-latest`. Every
-  other gate (including G8 Flutter responsive sweep) runs on Linux.
+  step, or `--fail-on-warn` to treat warnings as CI failures.
+- **Linux vs macOS vs Windows:** G12 (`live`) runs on macOS only and skips cleanly on Linux and
+  Windows. Every other gate (including G8 Flutter responsive sweep) runs across all three OSes.

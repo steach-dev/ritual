@@ -267,6 +267,39 @@ class StyleGate implements Gate {
   }
 }
 
+/// Collects Flutter style issues (literal colors, font sizes, raw design-system widgets)
+/// on [lines] of [unit].
+List<({String file, int line, StyleIssue issue, String message})>
+findStyleIssues(
+  CompilationUnit unit,
+  String path,
+  Set<int> lines, {
+  DesignCatalog? catalog,
+}) {
+  final visitor = _StyleVisitor(
+    _colorAdviceFor(catalog),
+    catalog?.wrapMap ?? const {},
+  );
+  unit.accept(visitor);
+  return [
+    for (final (:offset, :issue, :message) in visitor.found)
+      if (unit.lineInfo.getLocation(offset).lineNumber case final line
+          when lines.contains(line))
+        (file: path, line: line, issue: issue, message: message),
+  ];
+}
+
+String _colorAdviceFor(DesignCatalog? catalog) {
+  final tokens = catalog?.tokens ?? const <IndexedSymbol>[];
+  if (catalog?.system.package == 'mix') {
+    return 'use a Mix token${tokens.isEmpty ? '' : ' (${tokens.first.name}())'}';
+  }
+  if (tokens.isNotEmpty) {
+    return 'use the design-system tokens (${tokens.map((token) => token.name).join(', ')})';
+  }
+  return 'use Theme.of(context).colorScheme';
+}
+
 /// Neutral `Colors.*` constants that are layout/transparent primitives rather than brand palette.
 const _allowedColorConstants = {'transparent', 'white', 'black'};
 

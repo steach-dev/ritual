@@ -29,16 +29,21 @@ enum ExternalTool {
   };
 }
 
-/// Whether [executable] is a file in one of the folders on `PATH`.
-/// shortcut: does not check the executable bit; `which` would, if that ever misleads.
-bool isOnPath(String executable) {
+/// Resolves the first matching file for [executable] on `PATH`, or null if not found.
+String? findOnPath(String executable) {
   final folders = (Platform.environment['PATH'] ?? '').split(
     Platform.isWindows ? ';' : ':',
   );
   final suffixes = Platform.isWindows ? ['.exe', '.bat', '.cmd'] : [''];
-  return folders.any(
-    (folder) => suffixes.any(
-      (suffix) => File(pathlib.join(folder, '$executable$suffix')).existsSync(),
-    ),
-  );
+  for (final folder in folders) {
+    if (folder.isEmpty) continue;
+    for (final suffix in suffixes) {
+      final candidate = File(pathlib.join(folder, '$executable$suffix'));
+      if (candidate.existsSync()) return candidate.path;
+    }
+  }
+  return null;
 }
+
+/// Whether [executable] is a file in one of the folders on `PATH`.
+bool isOnPath(String executable) => findOnPath(executable) != null;

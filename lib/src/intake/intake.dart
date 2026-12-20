@@ -1,8 +1,7 @@
 import 'dart:convert';
-import 'dart:io';
-import 'dart:isolate';
 
 import 'package:ritual_cli/src/config/config.dart';
+import 'package:ritual_cli/src/intake/bundled_agent_skills.dart';
 import 'package:ritual_cli/src/runner/runner.dart';
 
 const intakeSkillName = 'ritual-intake';
@@ -12,21 +11,14 @@ const verifySkillName = 'ritual-verify';
 typedef AgentSkills = ({String intake, String verify});
 
 /// The shipped `ritual-intake` skill (ARCHITECTURE §4.2), front matter included.
-Future<String> intakeSkill() => _readAgentSkill(intakeSkillName);
+Future<String> intakeSkill() async => bundledIntakeSkill;
 
 /// The shipped `ritual-verify` skill, front matter included.
-Future<String> verifySkill() => _readAgentSkill(verifySkillName);
+Future<String> verifySkill() async => bundledVerifySkill;
 
 /// Both shipped agent skills (`ritual-intake` and `ritual-verify`).
 Future<AgentSkills> packagedAgentSkills() async =>
-    (intake: await intakeSkill(), verify: await verifySkill());
-
-Future<String> _readAgentSkill(String name) async {
-  final uri = await Isolate.resolvePackageUri(
-    Uri.parse('package:ritual_cli/agent_skills/$name/SKILL.md'),
-  );
-  return File.fromUri(uri!).readAsStringSync();
-}
+    (intake: bundledIntakeSkill, verify: bundledVerifySkill);
 
 /// Arguments for an interactive session of [agent] that runs intake for task [id]: the skill
 /// as instructions, Ritual's MCP tools, the goal as the first message. Writing the contract

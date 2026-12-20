@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:path/path.dart' as pathlib;
 import 'package:ritual_cli/src/contract/contract.dart';
 import 'package:ritual_cli/src/contract/contract_check.dart';
 import 'package:ritual_cli/src/design/design_system.dart';
@@ -9,6 +10,7 @@ import 'package:ritual_cli/src/gates/base_checkout.dart';
 import 'package:ritual_cli/src/gates/changes.dart';
 import 'package:ritual_cli/src/gates/codegen_gate.dart';
 import 'package:ritual_cli/src/gates/compose.dart';
+import 'package:ritual_cli/src/gates/custom_gate.dart';
 import 'package:ritual_cli/src/gates/gate.dart';
 import 'package:ritual_cli/src/gates/guard_gate.dart';
 import 'package:ritual_cli/src/gates/layers_gate.dart';
@@ -34,6 +36,10 @@ class VerifyReport {
 
   /// Any gate failed (core blocking gate or quality check enforced as `block`).
   bool get blocked => results.any((result) => result.verdict == Verdict.fail);
+
+  /// Any gate emitted a non-blocking warning.
+  bool get hasWarnings =>
+      results.any((result) => result.verdict == Verdict.warn);
 
   /// One-line scorecard summarizing the outcome, warnings, and total gate time.
   String get summary {
@@ -93,6 +99,42 @@ class VerifyReport {
     'summary': summary,
     'gates': [for (final result in results) GateRecord.of(result).toJson()],
   };
+
+  /// GitHub-flavored Markdown report for `$GITHUB_STEP_SUMMARY` and PR comments.
+  String toMarkdown() {
+    final status = blocked ? 'BLOCKED' : 'Ready for review';
+    final rows = [
+      for (final result in results)
+        '| `${result.gate.number}` `${result.gate.name}` | ${_markdownVerdict(result.verdict)} '
+            '| ${_formatDuration(result.duration)} '
+            '| ${result.verdict == Verdict.skip ? result.detail : ''} |',
+    ];
+    final details = [
+      for (final result in results)
+        if ((result.verdict == Verdict.fail ||
+                result.verdict == Verdict.warn) &&
+            result.detail.isNotEmpty)
+          '<details>\n<summary>${result.gate.number} ${result.gate.name} (${result.verdict.name})</summary>\n\n'
+              '```text\n${result.detail}\n```\n\n</details>',
+    ];
+    return [
+      '### Ritual Verify — $status',
+      '',
+      summary,
+      '',
+      '| Gate | Status | Duration | Notes |',
+      '|---|---|---|---|',
+      ...rows,
+      if (details.isNotEmpty) ...['', ...details],
+    ].join('\n');
+  }
+
+  /// GitHub Actions workflow annotation commands (`::error` / `::warning`).
+  String toGitHubAnnotations() => [
+    for (final result in results)
+      if (result.verdict == Verdict.fail || result.verdict == Verdict.warn)
+        ..._annotationsFor(result),
+  ].join('\n');
 }
 
 /// Optional settings for [runGatesOn].
@@ -121,6 +163,7 @@ class VerifyOptions {
   const VerifyOptions({
     this.base = 'HEAD',
     this.taskId,
+    this.package,
     this.fix = false,
     this.affected = false,
     this.onGate,
@@ -128,20 +171,52 @@ class VerifyOptions {
 
   final String base;
   final String? taskId;
+  final String? package;
   final bool fix;
   final bool affected;
   final void Function(GateResult result)? onGate;
 }
 
+/// Resolves workspace/Melos member [package] (by package name or relative path) under [root].
+Directory resolvePackageRoot(Directory root, String package) {
+  final profile = detect(root);
+  final folder =
+      profile.localPackages[package] ??
+      profile.workspace.where((member) => member == package).firstOrNull;
+  final candidate = folder == null
+      ? Directory(pathlib.join(root.path, package))
+      : Directory(pathlib.join(root.path, folder));
+  if (candidate.existsSync() &&
+      File(pathlib.join(candidate.path, 'pubspec.yaml')).existsSync()) {
+    return candidate;
+  }
+  final available = [
+    ...profile.localPackages.keys,
+    for (final member in profile.workspace)
+      if (!profile.localPackages.containsValue(member)) member,
+  ]..sort();
+  final hint = available.isEmpty
+      ? 'no workspace packages detected'
+      : 'available: ${available.join(', ')}';
+  throw ProjectUnavailable(
+    'Unknown workspace package "$package" ($hint).',
+    _noInputExitCode,
+  );
+}
+
 /// Runs the gates on the working tree of [root] against git ref [VerifyOptions.base]; with
 /// [VerifyOptions.taskId], the task's contract supplies the scope, the acceptance criteria,
 /// and which gates run. Read-only by default; pass [VerifyOptions.fix] to apply formatting
-/// and `dart fix`, and [VerifyOptions.affected] for fast interactive verification.
+/// and `dart fix`, [VerifyOptions.affected] for fast interactive verification, and
+/// [VerifyOptions.package] to target one Melos/pub workspace member.
 Future<VerifyReport> verify(
   Directory root, {
   VerifyOptions options = const VerifyOptions(),
 }) async {
-  final project = openProject(root);
+  final target = options.package == null
+      ? root
+      : resolvePackageRoot(root, options.package!);
+  final project = openProject(target);
   return VerifyReport(
     await runGatesOn(
       project,
@@ -257,6 +332,7 @@ List<Gate> _gates(
     ReuseGate(catalog),
     StyleGate(project.profile, catalog),
     LiveGate(project.profile, contract?.uiTargets ?? const [], launchLiveApp),
+    const CustomGatesGate(),
   ];
   final chosen = contract?.gates;
   return chosen == null
@@ -285,3 +361,53 @@ Future<AnalyzerBaseline> analyzerBaselineAt(
     return AnalyzerBaseline.empty;
   }
 }
+
+final _fileLineMessage = RegExp(
+  r'^-?\s*([^\s:]+\.dart):(\d+)(?::\d+)?\s+(.+)$',
+);
+
+String _markdownVerdict(Verdict verdict) => switch (verdict) {
+  Verdict.pass => 'pass',
+  Verdict.fail => '**fail**',
+  Verdict.warn => 'warn',
+  Verdict.skip => 'skip',
+};
+
+String _formatDuration(Duration duration) {
+  final ms = duration.inMilliseconds;
+  return ms >= 1000 ? '${(ms / 1000).toStringAsFixed(1)}s' : '${ms}ms';
+}
+
+List<String> _annotationsFor(GateResult result) {
+  final level = result.verdict == Verdict.fail ? 'error' : 'warning';
+  final title = 'Ritual ${result.gate.number} (${result.gate.name})';
+  final lines = <String>[];
+  for (final raw in result.detail.split('\n')) {
+    final match = _fileLineMessage.firstMatch(raw.trim());
+    if (match != null) {
+      final file = match.group(1)!;
+      final line = match.group(2)!;
+      final message = _escapeAnnotation(match.group(3)!);
+      lines.add('::$level file=$file,line=$line,title=$title::$message');
+    }
+  }
+  if (lines.isNotEmpty) return lines;
+  if (result.failures.isNotEmpty) {
+    return [
+      for (final failure in result.failures)
+        failure.file.isEmpty
+            ? '::$level title=$title::${_escapeAnnotation(failure.code)}'
+            : '::$level file=${failure.file},title=$title::${_escapeAnnotation(failure.code)}',
+    ];
+  }
+  final summaryLine = result.detail
+      .split('\n')
+      .firstWhere(
+        (line) => line.trim().isNotEmpty,
+        orElse: () => '${result.gate.name} ${result.verdict.name}',
+      );
+  return ['::$level title=$title::${_escapeAnnotation(summaryLine.trim())}'];
+}
+
+String _escapeAnnotation(String text) =>
+    text.replaceAll('%', '%25').replaceAll('\r', '%0D').replaceAll('\n', '%0A');

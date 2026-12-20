@@ -92,6 +92,9 @@ enum RitualTool {
       verify => _withProject({
         'base': Schema.string(description: 'Git ref (default HEAD).'),
         'task_id': Schema.string(description: 'Task id with a contract.'),
+        'package': Schema.string(
+          description: 'Optional workspace/Melos member name or relative path.',
+        ),
         'affected': Schema.bool(
           description:
               'Fast mode: run only affected tests and skip cold dart fix checks.',
@@ -203,6 +206,10 @@ base class RitualMcpServer extends MCPServer with ToolsSupport {
       },
       taskId: switch (arguments['task_id']) {
         final String id when id.isNotEmpty => id,
+        _ => null,
+      },
+      package: switch (arguments['package']) {
+        final String pkg when pkg.isNotEmpty => pkg,
         _ => null,
       },
       affected: arguments['affected'] == true,

@@ -10,6 +10,7 @@ build/
 .gitignore
 .pubignore
 .release-please-manifest.json
+action.yml
 release-please-config.json
 analysis_options.yaml
 AGENTS.md
