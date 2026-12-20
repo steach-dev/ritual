@@ -1,6 +1,7 @@
 import 'package:args/command_runner.dart';
 
 import 'package:ritual_cli/src/commands/agent_commands.dart';
+import 'package:ritual_cli/src/commands/audit.dart';
 import 'package:ritual_cli/src/commands/doctor.dart';
 import 'package:ritual_cli/src/commands/hook.dart';
 import 'package:ritual_cli/src/commands/index_commands.dart';
@@ -22,5 +23,6 @@ CommandRunner<int> buildCli() =>
       ..addCommand(FindCommand())
       ..addCommand(TaskCommand())
       ..addCommand(VerifyCommand())
+      ..addCommand(AuditCommand())
       ..addCommand(RunCommand())
       ..addCommand(HookCommand());

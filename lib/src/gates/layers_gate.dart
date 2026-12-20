@@ -9,7 +9,7 @@ import 'package:ritual_cli/src/config/config.dart';
 import 'package:ritual_cli/src/gates/gate.dart';
 import 'package:ritual_cli/src/layers/layer_check.dart';
 
-typedef _RuleHit = ({String file, int line, CustomRule rule, String matched});
+typedef RuleHit = ({String file, int line, CustomRule rule, String matched});
 
 /// G5: enforces `layers` import boundaries and declarative custom `rules:` (`forbid_import`
 /// and `forbid_call`) on changed files.
@@ -37,44 +37,69 @@ class LayersGate implements Gate {
       ).violations(context.currentIndex()))
         if (changed.contains(violation.file)) violation,
     ];
-    final ruleHits = rules.isEmpty
-        ? const <_RuleHit>[]
-        : _checkCustomRules(context, rules);
+    final ruleHits = _customHits(context, rules);
     if (violations.isEmpty && ruleHits.isEmpty) {
       return GateResult(id, Verdict.pass);
     }
-    final blocking =
-        violations.isNotEmpty ||
-        ruleHits.any((hit) => hit.rule.severity == RuleSeverity.error);
-    final total = violations.length + ruleHits.length;
-    return GateResult(
-      id,
-      blocking ? Verdict.fail : Verdict.warn,
-      detail: [
-        'GATE layers ${blocking ? 'FAILED' : 'WARNING'} ($total)',
-        for (final violation in violations)
-          '- $violation (${violation.layer} may import: '
-              '${_mayImport(context, violation.layer)})',
-        for (final hit in ruleHits)
-          '- ${hit.file}:${hit.line} [${hit.rule.id}] ${hit.matched}: '
-              '${hit.rule.message}',
-      ].join('\n'),
-      failures: [
-        for (final violation in violations)
-          (
-            gate: id,
-            file: violation.file,
-            code: 'imports_${violation.importedLayer}',
-          ),
-        for (final hit in ruleHits)
-          if (hit.rule.severity == RuleSeverity.error)
-            (gate: id, file: hit.file, code: 'rule_${hit.rule.id}'),
-      ],
-    );
+    return _layersResult(context, violations, ruleHits);
   }
 }
 
-List<_RuleHit> _checkCustomRules(GateContext context, List<CustomRule> rules) {
+List<RuleHit> _customHits(GateContext context, List<CustomRule> rules) =>
+    rules.isEmpty
+    ? const []
+    : findCustomRuleHits(
+        context.root,
+        [
+          for (final path in context.changes.dartFiles)
+            if (!context.parser.isGenerated(path)) path,
+        ],
+        rules,
+        context.changes.addedLines,
+      );
+
+GateResult _layersResult(
+  GateContext context,
+  List<LayerViolation> violations,
+  List<RuleHit> ruleHits,
+) {
+  final blocking =
+      violations.isNotEmpty ||
+      ruleHits.any((hit) => hit.rule.severity == RuleSeverity.error);
+  final total = violations.length + ruleHits.length;
+  return GateResult(
+    GateId.layers,
+    blocking ? Verdict.fail : Verdict.warn,
+    detail: [
+      'GATE layers ${blocking ? 'FAILED' : 'WARNING'} ($total)',
+      for (final violation in violations)
+        '- $violation (${violation.layer} may import: '
+            '${_mayImport(context, violation.layer)})',
+      for (final hit in ruleHits)
+        '- ${hit.file}:${hit.line} [${hit.rule.id}] ${hit.matched}: '
+            '${hit.rule.message}',
+    ].join('\n'),
+    failures: [
+      for (final violation in violations)
+        (
+          gate: GateId.layers,
+          file: violation.file,
+          code: 'imports_${violation.importedLayer}',
+        ),
+      for (final hit in ruleHits)
+        if (hit.rule.severity == RuleSeverity.error)
+          (gate: GateId.layers, file: hit.file, code: 'rule_${hit.rule.id}'),
+    ],
+  );
+}
+
+/// Evaluates declarative custom [rules] via AST across [files] under [root].
+List<RuleHit> findCustomRuleHits(
+  Directory root,
+  List<String> files,
+  List<CustomRule> rules,
+  Set<int> Function(String path) linesFor,
+) {
   final compiled = [
     for (final rule in rules)
       (
@@ -85,9 +110,8 @@ List<_RuleHit> _checkCustomRules(GateContext context, List<CustomRule> rules) {
         calls: rule.forbidCall.toSet(),
       ),
   ];
-  final hits = <_RuleHit>[];
-  for (final path in context.changes.dartFiles) {
-    if (context.parser.isGenerated(path)) continue;
+  final hits = <RuleHit>[];
+  for (final path in files) {
     final active = [
       for (final entry in compiled)
         if (entry.paths.any((glob) => glob.matches(path)) &&
@@ -95,13 +119,13 @@ List<_RuleHit> _checkCustomRules(GateContext context, List<CustomRule> rules) {
           entry,
     ];
     if (active.isEmpty) continue;
-    final file = File(pathlib.join(context.root.path, path));
+    final file = File(pathlib.join(root.path, path));
     if (!file.existsSync()) continue;
     final unit = parseString(
       content: file.readAsStringSync(),
       throwIfDiagnostics: false,
     ).unit;
-    final added = context.changes.addedLines(path);
+    final added = linesFor(path);
     for (final entry in active) {
       final visitor = _CustomRuleVisitor(
         unit: unit,
@@ -134,7 +158,7 @@ class _CustomRuleVisitor extends RecursiveAstVisitor<void> {
   final List<Glob> forbiddenImports;
   final Set<String> forbiddenCalls;
   final Set<int> addedLines;
-  final hits = <_RuleHit>[];
+  final hits = <RuleHit>[];
 
   int _line(int offset) => unit.lineInfo.getLocation(offset).lineNumber;
 
