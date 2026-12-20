@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.4.0](https://github.com/steach-dev/ritual/compare/v1.3.0...v1.4.0) (2026-12-20)
+
+
+### Features
+
+* v1.4 fast affected verification, sweep hardening, Windows support, and skill auto-refresh ([#49](https://github.com/steach-dev/ritual/issues/49)) ([47454e9](https://github.com/steach-dev/ritual/commit/47454e96f461b791257fbab365df04a1ab4e237e)), refs [#48](https://github.com/steach-dev/ritual/issues/48)
+
 ## [1.3.0](https://github.com/steach-dev/ritual/compare/v1.2.0...v1.3.0) (2026-12-19)
 
 
