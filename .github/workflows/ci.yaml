@@ -65,6 +65,16 @@ jobs:
             "$HOME/.pub-cache/bin/ritual" --help
             "$HOME/.pub-cache/bin/ritual" doctor --project fixtures/dart_pkg
           fi
+      - if: steps.scope.outputs.full == 'true'
+        name: AOT native binary smoke test
+        shell: bash
+        run: |
+          EXT=""
+          if [ "$RUNNER_OS" = "Windows" ]; then EXT=".exe"; fi
+          BIN="${RUNNER_TEMP}/ritual${EXT}"
+          dart compile exe bin/ritual.dart -o "$BIN"
+          "$BIN" --help
+          "$BIN" doctor --project fixtures/dart_pkg
       - if: steps.scope.outputs.full != 'true'
         shell: bash
         run: dart pub get && dart test test/docs_test.dart test/version_test.dart

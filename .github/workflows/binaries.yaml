@@ -1,0 +1,63 @@
+name: Release Binaries
+
+on:
+  push:
+    tags: ['v*']
+
+permissions: {}
+
+jobs:
+  build:
+    name: build (${{ matrix.target }})
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            target: macos-arm64
+            ext: ''
+            archive: tar.gz
+          - os: ubuntu-latest
+            target: linux-x64
+            ext: ''
+            archive: tar.gz
+          - os: windows-latest
+            target: windows-x64
+            ext: '.exe'
+            archive: zip
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
+        with:
+          channel: stable
+          cache: true
+      - name: Compile native binary
+        shell: bash
+        run: |
+          dart pub get
+          mkdir -p dist
+          BIN="dist/ritual${{ matrix.ext }}"
+          dart compile exe bin/ritual.dart -o "$BIN"
+          "$BIN" --help
+          "$BIN" doctor --project fixtures/dart_pkg
+      - name: Package release archive
+        shell: bash
+        run: |
+          NAME="ritual-${{ matrix.target }}"
+          if [ "${{ matrix.archive }}" = "zip" ]; then
+            (cd dist && 7z a "../${NAME}.zip" "ritual${{ matrix.ext }}")
+            sha256sum "${NAME}.zip" > "${NAME}.zip.sha256"
+          else
+            tar -czf "${NAME}.tar.gz" -C dist "ritual${{ matrix.ext }}"
+            shasum -a 256 "${NAME}.tar.gz" > "${NAME}.tar.gz.sha256"
+          fi
+      - name: Upload to GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          NAME="ritual-${{ matrix.target }}.${{ matrix.archive }}"
+          gh release upload "$GITHUB_REF_NAME" "$NAME" "${NAME}.sha256" --clobber

@@ -1,21 +1,22 @@
 import 'dart:io';
 
+import 'package:path/path.dart' as pathlib;
 import 'package:ritual_cli/src/detect/detect.dart';
 import 'package:ritual_cli/src/runner/runner.dart';
+import 'package:ritual_cli/src/skills/bundled_skills.dart';
 import 'package:ritual_cli/src/skills/skill.dart';
 import 'package:test/test.dart';
 
 import 'helpers/fixtures.dart';
 import 'helpers/temp_dir.dart';
 
-Future<Map<String, Skill>> _shipped() async =>
-    loadSkills(await shippedSkillsDir()).skills;
+Map<String, Skill> _shipped() => loadBundledSkills().skills;
 
-Future<List<String>> _selected(String fixture, Stage stage) async => [
+List<String> _selected(String fixture, Stage stage) => [
   for (final skill in selectSkills(
     detect(fixtureDir(fixture)),
     stage,
-    shipped: await _shipped(),
+    shipped: _shipped(),
   ))
     skill.name,
 ];
@@ -27,7 +28,17 @@ void main() {
   group('Given the skills shipped with Ritual', () {
     group('When they are loaded', () {
       late ({Map<String, Skill> skills, List<String> errors}) loaded;
-      setUp(() async => loaded = loadSkills(await shippedSkillsDir()));
+      late Map<String, String> diskFiles;
+      setUp(() {
+        loaded = loadBundledSkills();
+        diskFiles = {
+          for (final file
+              in Directory('lib/skills').listSync().whereType<File>().where(
+                (file) => file.path.endsWith('.md'),
+              ))
+            pathlib.basename(file.path): file.readAsStringSync(),
+        };
+      });
 
       test(
         'Then every file parses, names what it prevents and fits max_tokens',
@@ -36,11 +47,33 @@ void main() {
         },
       );
 
-      test('Then they are the eleven shipped skills', () {
+      test('Then embedded skills stay byte-identical to lib/skills/*.md', () {
+        expect(bundledSkillFiles, diskFiles);
+      });
+
+      test('Then all 21 ecosystem skills are bundled', () {
         expect(loaded.skills.keys.toList()..sort(), [
-          'bloc-9', 'codegen', 'dart-frog', 'dart-idioms', 'dart-testing', //
-          'flutter-testing', 'flutter-ui-judgment', 'flutter-widgets',
-          'go-router', 'riverpod-3', 'shelf',
+          'auto-route',
+          'bloc-9',
+          'codegen',
+          'dart-frog',
+          'dart-idioms',
+          'dart-testing',
+          'di-get-it',
+          'drift-2',
+          'flutter-mvvm',
+          'flutter-testing',
+          'flutter-ui-judgment',
+          'flutter-widgets',
+          'forui',
+          'go-router',
+          'jaspr',
+          'mix',
+          'riverpod-2',
+          'riverpod-3',
+          'serverpod',
+          'shad',
+          'shelf',
         ]);
       });
     });
@@ -128,7 +161,7 @@ void main() {
     ]) {
       group('When skills are selected for $fixture at ${stage.name}', () {
         late List<String> names;
-        setUp(() async => names = await _selected(fixture, stage));
+        setUp(() => names = _selected(fixture, stage));
 
         test('Then exactly ${expected.join(', ')} load', () {
           expect(names, expected);
@@ -174,7 +207,7 @@ void main() {
         selected = selectSkills(
           profile,
           Stage.plan,
-          shipped: await _shipped(),
+          shipped: _shipped(),
           project: loadSkills(dir()).skills,
         );
       });
@@ -192,12 +225,12 @@ void main() {
 
     group('When frameworkOverrides chooses bloc over riverpod', () {
       late List<String> names;
-      setUp(() async {
+      setUp(() {
         names = [
           for (final skill in selectSkills(
             profile,
             Stage.implement,
-            shipped: await _shipped(),
+            shipped: _shipped(),
             frameworkOverrides: const {FrameworkCategory.state: Framework.bloc},
           ))
             skill.name,
@@ -221,20 +254,71 @@ void main() {
 
     group('When interactive skills are selected (stage null)', () {
       late List<String> names;
-      setUp(() async {
+      setUp(() {
         names = [
           for (final skill in selectSkills(
             detect(dir()),
             null,
-            shipped: await _shipped(),
+            shipped: _shipped(),
           ))
             skill.name,
         ];
       });
 
-      test('Then riverpod-3 matches without pubspec.lock', () {
-        expect(names, contains('riverpod-3'));
-      });
+      test(
+        'Then riverpod-3 matches without pubspec.lock and riverpod-2 does not duplicate',
+        () {
+          expect(names, contains('riverpod-3'));
+          expect(names, isNot(contains('riverpod-2')));
+        },
+      );
     });
   });
+
+  group(
+    'Given a project resolved on flutter_riverpod 2.6.1, drift, and auto_route',
+    () {
+      final dir = tempDirPerTest('ritual_eco_skills_');
+      setUp(() {
+        File('${dir().path}/pubspec.yaml').writeAsStringSync(
+          'name: demo\ndependencies:\n  flutter:\n    sdk: flutter\n'
+          '  flutter_riverpod: ^2.6.0\n  drift: ^2.20.0\n  auto_route: ^9.0.0\n',
+        );
+        File('${dir().path}/pubspec.lock').writeAsStringSync('''
+packages:
+  flutter_riverpod:
+    dependency: "direct main"
+    version: "2.6.1"
+  drift:
+    dependency: "direct main"
+    version: "2.20.0"
+  auto_route:
+    dependency: "direct main"
+    version: "9.2.2"
+''');
+      });
+
+      group('When interactive skills are selected', () {
+        late List<String> names;
+        setUp(() {
+          names = [
+            for (final skill in selectSkills(
+              detect(dir()),
+              null,
+              shipped: _shipped(),
+            ))
+              skill.name,
+          ];
+        });
+
+        test(
+          'Then riverpod-2, drift-2, and auto-route load without riverpod-3',
+          () {
+            expect(names, containsAll(['riverpod-2', 'drift-2', 'auto-route']));
+            expect(names, isNot(contains('riverpod-3')));
+          },
+        );
+      });
+    },
+  );
 }
