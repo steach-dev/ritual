@@ -18,18 +18,18 @@ blocking exit code `0`.
 
 | # | Gate | Blocks? | Skips when | What it checks |
 |---|---|---|---|---|
-| G0 | `guard` | Yes | Never | Generated/tool-owned files edited without their source, edits outside `scope.allow`, or disallowed dependency changes. |
+| G0 | `guard` | Yes | Never | Generated/tool-owned files edited without their source, deleted/skipped existing tests (`test_weakened`), edits outside `scope.allow`, or disallowed dependency changes. |
 | G1 | `codegen` | Yes | No codegen or no codegen-related files changed | Runs `build_runner build --delete-conflicting-outputs`, `dart_frog build`, `serverpod generate`, or `codegen.command`; checks Serverpod table migrations. |
-| G2 | `format` | No (`warn`) | No changed Dart files | Checks `dart format --output=none --set-exit-if-changed` (read-only); reformats when `--fix` is passed. |
+| G2 | `format` | Configurable (`warn` / `block`) | No changed Dart files | Checks `dart format --output=none --set-exit-if-changed` (read-only); reformats when `--fix` is passed. Blocks under `enforce.preset: strict`. |
 | G3 | `fix` | No (`warn`) | No changed Dart files, or `--affected` mode without `--fix` | Single-pass `dart fix --dry-run` (read-only); applies fixes to changed files when `--fix` is passed. |
 | G4 | `analyze` | Yes | Never | New errors/warnings relative to `base` (skipping base checkout when working tree has 0 errors/warnings), plus `deprecated_member_use*` at **any** severity on added lines. Other `info` lints do not block. |
-| G5 | `layers` | Yes | No `layers` in `ritual.yaml` | Every import of changed files respects `layers[].may_import`. |
-| G6 | `tests` | Yes | No `test/` files (or no affected tests in `--affected` mode) | Runs affected tests then full suite (`--affected` stops after affected tests), baselines pre-existing failures at `base`, re-runs failures to catch flakes, and warns when new public `lib/` declarations lack covering tests (`tests.require_for_new_public_api`). |
+| G5 | `layers` | Yes | No `layers` or `rules` in `ritual.yaml` | Every import of changed files respects `layers[].may_import`, plus declarative custom `rules:` (`forbid_import` and `forbid_call` via AST). |
+| G6 | `tests` | Yes | No `test/` files (or no affected tests in `--affected` mode) | Runs affected tests then full suite (`--affected` stops after affected tests), baselines pre-existing failures at `base`, re-runs failures to catch flakes, and checks that new public `lib/` declarations have covering tests (`tests.require_for_new_public_api`). |
 | G7 | `contract` | Yes | No `--task` contract | Every `unit_test` / `widget_test` acceptance criterion has at least one passing test whose name contains its id (`A1:`). |
-| G8 | `sweep` | Yes | Non-Flutter, Flame game, or no `ui_targets` | Re-runs widget tests covering `ui_targets` across `ui.sweep.surfaces` with real fonts, checking overflow and configured `ui.sweep.guidelines` (`tap_target`, `labels`, `contrast`); set `ui.sweep.isolate_per_file: true` to isolate each test file. |
+| G8 | `sweep` | Yes | Non-Flutter, Flame game, or no changed/targeted widget tests | Automatically sweeps changed/affected Flutter widget tests (`ui.sweep.auto: true`) or contract `ui_targets` across `ui.sweep.surfaces` with real fonts, checking overflow and `ui.sweep.guidelines` (`tap_target`, `labels`, `contrast`). |
 | G9 | `probes` | Yes | No `probes` or `http_probes` | Runs CLI probes (60 s timeout) and HTTP/HTML probes against Shelf, Dart Frog, Jaspr (server mode), or Serverpod (with Compose services when configured). |
-| G10 | `reuse` | No (`warn`) | Never | New public declarations in `lib/` that resemble existing symbols or re-wrap a design-system widget. |
-| G11 | `style` | No (`warn`) | Non-Flutter | Hardcoded colors (excluding `transparent`/`white`/`black` and `Color.lerp`/`alphaBlend`), literal `TextStyle(fontSize: ...)`, and raw widgets wrapped by your design system outside `ui.theme_files`. |
+| G10 | `reuse` | Configurable (`warn` / `block`) | Never | New public declarations in `lib/` that resemble existing symbols or re-wrap a design-system widget. Blocks under `enforce.preset: strict`. |
+| G11 | `style` | Configurable (`block` / `warn`) | Non-Flutter with no Dart quality findings | Design-system `raw_widget` bypasses, `undisposed_controller`, `controller_in_build`, `riverpod_watch_in_callback` (all block by default in `standard`), plus literal colors/fontSize, `hardcoded_string_l10n`, `oversized_build`, and `empty_catch`. |
 | G12 | `live` | Yes | Non-Flutter, non-macOS, no `macos/`, or no `ui_targets` | Builds and launches the macOS debug app via `dart mcp-server`, fails on runtime errors, and captures `build/ritual/live.png`. |
 
 ## Example failure digests

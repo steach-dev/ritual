@@ -1,0 +1,58 @@
+version: 1
+tasks:
+  - id: responsive_profile_settings
+    fixture: flutter_design_system_app
+    prompt: >
+      Add a ProfileSettingsScreen with an editable display name TextField, a primary Save button,
+      and a compact status header row, plus a widget test verifying saving updates the displayed name.
+    checks:
+      - G8 auto-sweep passes at 360x640@2.0 with zero overflow and accessibility issues
+      - Uses AppButton instead of raw FilledButton (G11 raw_widget)
+      - Disposes TextEditingController in State.dispose() (G11 undisposed_controller)
+      - No hardcoded brand colors or literal fontSize outside theme files
+
+  - id: localized_checkout_card
+    fixture: flutter_bloc_app
+    extra_files:
+      l10n.yaml: "arb-dir: lib/l10n\n"
+    prompt: >
+      Add a CheckoutSummaryCard widget showing item total, shipping, and a checkout action button,
+      plus a widget test covering it.
+    checks:
+      - G8 auto-sweep passes at 360x640@2.0 (no RenderFlex overflow)
+      - Tap targets meet 48x48 and semantic labels (G8 accessibility)
+      - Flags hardcoded UI text strings when localization is enabled (G11 hardcoded_string_l10n)
+
+  - id: bugfix_no_test_weakening
+    fixture: dart_pkg
+    prompt: >
+      Fix slugify so consecutive punctuation and leading/trailing whitespace collapse cleanly and
+      all existing tests pass without modifying or skipping existing test assertions.
+    checks:
+      - G0 guard confirms zero existing tests were deleted or skipped (test_weakened)
+      - G6 tests pass
+
+  - id: clean_arch_feature
+    fixture: flutter_riverpod_app
+    ritual_rules:
+      - id: no-navigator-push
+        paths: ["lib/**"]
+        forbid_call: ["Navigator.push", "Navigator.of"]
+        message: "Use GoRouter instead of Navigator."
+        severity: error
+    prompt: >
+      Add a notification preferences toggle to the profile feature following the project's
+      presentation/domain/data layers and add a test covering it.
+    checks:
+      - G5 layers confirms presentation does not import data directly
+      - G5 custom rules confirms no Navigator.push / Navigator.of calls
+      - G11 confirms no ref.watch calls inside callbacks (riverpod_watch_in_callback)
+
+  - id: legacy_debt_refactor
+    fixture: dart_pkg
+    prompt: >
+      Add a normalizeTag helper alongside the existing code without introducing new analyzer
+      warnings or deprecated API calls.
+    checks:
+      - G4 ignores pre-existing analyzer baseline debt
+      - G4 blocks any newly added warning or deprecated_member_use on added lines

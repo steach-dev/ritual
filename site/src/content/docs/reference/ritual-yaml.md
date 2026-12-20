@@ -42,14 +42,25 @@ layers:
     paths: ["lib/core/**"]
     may_import: []
 
+rules:
+  - id: no-navigator-push
+    paths: ["lib/**"]
+    exclude: ["lib/core/routing/**"]
+    forbid_call: ["Navigator.push", "Navigator.of"]
+    message: "Use GoRouter (context.go / context.push) instead of Navigator."
+    severity: error
+
 ui:
   sweep:
+    auto: true
+    max_auto_files: 5
     surfaces:
       - { width: 360, height: 640, text_scale: 2.0 }
       - { width: 390, height: 844, text_scale: 1.0 }
       - { width: 1280, height: 800, text_scale: 1.0 }
     guidelines: [tap_target, labels, contrast]
     isolate_per_file: false
+  max_build_lines: 120
   theme_files:
     - "lib/theme/**"
   # design_system:
@@ -59,6 +70,11 @@ ui:
 
 tests:
   require_for_new_public_api: true
+
+enforce:
+  preset: standard
+  # format: block
+  # style: block
 
 budgets:
   repair_rounds: 4
@@ -77,12 +93,18 @@ budgets:
 | `codegen.command` | Auto-detected | Override command run by G1 (`codegen`). Supports quoted arguments. |
 | `frameworks.<category>` | Auto-detected | Preferred framework when a repo depends on multiple (e.g. `state: riverpod`). Also filters conflicting skills. |
 | `layers` | `[]` | Architecture layer rules enforced by G5 (`layers`). |
+| `rules` | `[]` | Declarative AST team rules (`id`, `paths`, `exclude?`, `forbid_import?`, `forbid_call?`, `message`, `severity?: error \| warn`) enforced by G5 and surfaced in `ritual_conventions`. |
+| `ui.sweep.auto` | `true` | Automatically sweep changed/affected Flutter widget tests (`flutter_test` + `testWidgets`) even without a task contract. |
+| `ui.sweep.max_auto_files` | `5` | Cap on widget test files auto-swept per run without a contract (capped at `3` in `--affected` mode). |
 | `ui.sweep.surfaces` | `360×640@1.0`, `360×640@2.0`, `1280×800@1.0` | Screen sizes and text scales swept by G8 (`sweep`). Mobile-only apps omit `1280×800`. |
 | `ui.sweep.guidelines` | `[tap_target, labels, contrast]` | Accessibility guidelines checked by G8 (`tap_target`, `labels`, `contrast`, or `[]` to disable). |
 | `ui.sweep.isolate_per_file` | `false` | When `true`, G8 runs each swept widget test file in its own `flutter test` invocation to avoid global singleton (`GetIt`) collisions. |
-| `ui.theme_files` | Auto-detected | File globs exempt from G11 (`style`) literal color/fontSize warnings. `ritual init` auto-detects `lib/**/theme/**` and `*theme*`/`*colors*`/`*palette*` files in Flutter apps. |
+| `ui.max_build_lines` | `120` | Line limit for touched `build()` methods before `oversized_build` fires in G11. |
+| `ui.theme_files` | Auto-detected | File globs exempt from G11 (`style`) literal color/fontSize/l10n warnings. `ritual init` auto-detects `lib/**/theme/**` and `*theme*`/`*colors*`/`*palette*` files in Flutter apps. |
 | `ui.design_system` | `null` | `{package?, components[], tokens[]}` indexed for `ritual_conventions`, G10, and G11. |
-| `tests.require_for_new_public_api` | `true` | Surfaces in `ritual_conventions` and context packs, and emits a non-blocking warning in G6 (`tests`) when newly added public `lib/` declarations have no covering tests. |
+| `tests.require_for_new_public_api` | `true` | Surfaces in `ritual_conventions` and context packs, and checks newly added public `lib/` declarations for covering tests in G6 (`tests`). |
+| `enforce.preset` | `standard` | Enforcement strictness: `relaxed`, `standard` (blocks test tampering, design-system `raw_widget` bypasses, controller leaks, `controller_in_build`, and `riverpod_watch_in_callback`), or `strict` (blocks all quality checks). |
+| `enforce.<check>` | From preset | Per-check override (`block`, `warn`, `off`) for `format`, `reuse`, `style`, `raw_widget`, `quality`, `quality_soft`, `untested_api`, `test_tampering`. |
 | `budgets.repair_rounds` | `4` | Maximum repair rounds in `ritual run`. |
 | `budgets.run_minutes` | `45` | Wall-clock limit for `ritual run` (preserved across `--resume`). |
 | `budgets.run_usd` | `5.0` | Spend limit for `ritual run` (enforced on Claude Code; Antigravity and Codex do not report USD cost, so `run_minutes` bounds them). |

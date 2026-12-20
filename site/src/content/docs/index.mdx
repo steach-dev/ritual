@@ -1,10 +1,10 @@
 ---
 title: Ritual
-description: Give your AI coding agent Dart and Flutter guardrails — project intelligence, framework skills, and deterministic verification gates.
+description: Your Flutter & Dart standards, enforced on every coding agent edit — project conventions before line 1 and automatic verification gates.
 template: splash
 hero:
-  title: Give your coding agent Dart & Flutter guardrails
-  tagline: Ritual plugs into Claude Code, Antigravity, Codex, or Cursor with project-aware MCP tools, curated Dart/Flutter skills, and deterministic verification gates that catch broken code before the agent calls it done.
+  title: Your Flutter standards, enforced on every agent edit
+  tagline: Plug Ritual into Claude Code, Antigravity, Codex, or Cursor to inject your Dart & Flutter conventions before line 1 and automatically block overflows, layer leaks, controller leaks, and weakened tests.
   actions:
     - text: Quickstart
       link: /get-started/quickstart/
@@ -16,11 +16,11 @@ hero:
 
 import { Card, CardGrid, LinkCard } from '@astrojs/starlight/components';
 
-## Caught before you review
+## Caught automatically before you review
 
-An agent added a row to a Flutter counter screen. Analysis passed, unit and widget tests passed,
-and a plain agent would call it done. Ritual's `sweep` gate re-ran the widget test at `360×640`
-with 200% text scaling and real fonts, caught the overflow, and sent it back:
+An agent added a row to a Flutter counter screen. Analysis passed and every unit and widget test
+passed. Ritual's `sweep` gate automatically re-ran the widget test at `360×640` with 200% text
+scaling and real fonts, caught the 302 px overflow, and sent it straight back to the agent:
 
 ```text ins=/\bpass(ed)?\b/ del=/\b(fail|FAILED|BLOCKED)\b/
 $ ritual verify --task counter

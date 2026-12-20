@@ -1,5 +1,5 @@
 name: ritual_cli
-description: Checks a coding agent's work on Dart and Flutter projects with your own analyzer and tests, and gives failures back to the agent before you review.
+description: Enforce your Dart and Flutter standards on every coding agent edit. Injects project conventions upfront and blocks overflows, layer leaks, and weakened tests.
 version: 1.4.0
 repository: https://github.com/steach-dev/ritual
 issue_tracker: https://github.com/steach-dev/ritual/issues

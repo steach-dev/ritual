@@ -24,4 +24,5 @@ plugin/
 pubspec.lock
 site/
 test/
+tool/
 doc/ARCHITECTURE.md
