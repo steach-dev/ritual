@@ -192,5 +192,72 @@ void main() {
         expect(run.out, contains('G9  probes   fail'));
       });
     });
+
+    group(
+      'When verify runs with --markdown and --github-annotations on a broken file',
+      () {
+        late _Run run;
+        setUp(() async {
+          writeFile(project(), 'lib/src/broken.dart', 'int broken() => "x";\n');
+          run = await _verify(project().path, [
+            '--markdown',
+            '--github-annotations',
+          ]);
+        });
+
+        test(
+          'Then it emits a Markdown gate table and GitHub ::error annotation',
+          () {
+            expect(run.exitCode, 1);
+            expect(run.out, contains('### Ritual Verify — BLOCKED'));
+            expect(run.out, contains('| `G4` `analyze` | **fail** |'));
+            expect(
+              run.out,
+              contains(
+                '::error file=lib/src/broken.dart,line=1,title=Ritual G4 (analyze)::',
+              ),
+            );
+          },
+        );
+      },
+    );
+
+    group('When verify --fail-on-warn runs on an unformatted file', () {
+      late _Run run;
+      setUp(() async {
+        writeFile(project(), 'lib/src/messy.dart', 'int   messy( )=>1;\n');
+        run = await _verify(project().path, ['--affected', '--fail-on-warn']);
+      });
+
+      test('Then it exits 1 even though no gate failed', () {
+        expect(run.exitCode, 1, reason: run.out);
+        expect(run.out, contains('G2  format   warn'));
+      });
+    });
   });
+
+  group(
+    'Given a Flutter project with an embedded workspace package app_ui',
+    () {
+      final project = tempDirPerTest('ritual_verify_pkg_');
+      setUp(() async {
+        copyFixture('flutter_design_system_app', project());
+        await resolveAndCommit(project(), tool: 'flutter');
+        await runOrThrow(project(), 'flutter', ['pub', 'get', '--offline']);
+      });
+
+      group('When verify --package unknown_pkg runs', () {
+        late _Run run;
+        setUp(
+          () async =>
+              run = await _verify(project().path, ['--package', 'unknown_pkg']),
+        );
+
+        test('Then it exits 66 and lists available workspace packages', () {
+          expect(run.exitCode, 66);
+          expect(run.out, contains('app_ui'));
+        });
+      });
+    },
+  );
 }

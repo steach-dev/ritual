@@ -1,0 +1,99 @@
+name: Ritual Verify
+description: Run Ritual deterministic Dart & Flutter verification gates with PR annotations and summaries.
+branding:
+  icon: check-circle
+  color: blue
+
+inputs:
+  project:
+    description: Project directory to verify.
+    default: '.'
+  base:
+    description: Git ref to diff and baseline against (defaults to PR base branch or HEAD~1).
+    default: ''
+  package:
+    description: Optional Melos or pub workspace member name or relative path.
+    default: ''
+  affected:
+    description: Run fast --affected verification mode.
+    default: 'false'
+  fail-on-warn:
+    description: Fail the step if any gate emits a warning.
+    default: 'false'
+  comment:
+    description: Post or update a sticky PR comment with the Markdown gate report.
+    default: 'true'
+  ritual-version:
+    description: Version of ritual_cli to install (or "latest").
+    default: 'latest'
+
+runs:
+  using: composite
+  steps:
+    - name: Install ritual_cli
+      shell: bash
+      run: |
+        if [ "${{ inputs.ritual-version }}" = "latest" ]; then
+          dart pub global activate ritual_cli
+        else
+          dart pub global activate ritual_cli "${{ inputs.ritual-version }}"
+        fi
+        if [ "$RUNNER_OS" = "Windows" ]; then
+          echo "$LOCALAPPDATA\\Pub\\Cache\\bin" >> "$GITHUB_PATH"
+        else
+          echo "$HOME/.pub-cache/bin" >> "$GITHUB_PATH"
+        fi
+
+    - name: Run Ritual verify
+      id: verify
+      shell: bash
+      run: |
+        BASE_REF="${{ inputs.base }}"
+        if [ -z "$BASE_REF" ]; then
+          if [ -n "${{ github.base_ref }}" ]; then
+            BASE_REF="origin/${{ github.base_ref }}"
+          else
+            BASE_REF="HEAD~1"
+          fi
+        fi
+        ARGS=(verify --project "${{ inputs.project }}" --base "$BASE_REF" --markdown --github-annotations)
+        if [ -n "${{ inputs.package }}" ]; then ARGS+=(--package "${{ inputs.package }}"); fi
+        if [ "${{ inputs.affected }}" = "true" ]; then ARGS+=(--affected); fi
+        if [ "${{ inputs.fail-on-warn }}" = "true" ]; then ARGS+=(--fail-on-warn); fi
+
+        REPORT_FILE="${RUNNER_TEMP}/ritual-report.md"
+        set +e
+        ritual "${ARGS[@]}" > "$REPORT_FILE"
+        EXIT_CODE=$?
+        set -e
+
+        cat "$REPORT_FILE" >> "$GITHUB_STEP_SUMMARY"
+        cat "$REPORT_FILE"
+        echo "exit_code=$EXIT_CODE" >> "$GITHUB_OUTPUT"
+        echo "report_file=$REPORT_FILE" >> "$GITHUB_OUTPUT"
+        exit 0
+
+    - name: Post or update PR comment
+      if: inputs.comment == 'true' && github.event_name == 'pull_request'
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+        REPO: ${{ github.repository }}
+      run: |
+        MARKER="<!-- ritual-verify-comment -->"
+        BODY_FILE="${RUNNER_TEMP}/ritual-comment.md"
+        printf '%s\n' "$MARKER" > "$BODY_FILE"
+        cat "${{ steps.verify.outputs.report_file }}" >> "$BODY_FILE"
+
+        EXISTING=$(gh api "repos/$REPO/issues/$PR_NUMBER/comments" \
+          --jq ".[] | select(.body | contains(\"$MARKER\")) | .id" | head -n 1 || true)
+        if [ -n "$EXISTING" ]; then
+          gh api "repos/$REPO/issues/comments/$EXISTING" -X PATCH -F body=@"$BODY_FILE" >/dev/null
+        else
+          gh api "repos/$REPO/issues/$PR_NUMBER/comments" -X POST -F body=@"$BODY_FILE" >/dev/null
+        fi
+
+    - name: Enforce verify exit code
+      shell: bash
+      run: exit "${{ steps.verify.outputs.exit_code }}"

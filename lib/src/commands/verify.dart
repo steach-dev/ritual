@@ -23,6 +23,10 @@ class VerifyCommand extends Command<int> with ProjectOption {
         'task',
         help: "Task id: use its contract's scope, criteria and gates.",
       )
+      ..addOption(
+        'package',
+        help: 'Melos or pub workspace member name or relative path to verify.',
+      )
       ..addFlag(
         'fix',
         negatable: false,
@@ -39,6 +43,22 @@ class VerifyCommand extends Command<int> with ProjectOption {
         'json',
         negatable: false,
         help: 'Print the result as JSON instead of the gate table.',
+      )
+      ..addFlag(
+        'markdown',
+        negatable: false,
+        help:
+            'Print the result as GitHub-flavored Markdown (for PR comments and job summaries).',
+      )
+      ..addFlag(
+        'github-annotations',
+        negatable: false,
+        help: 'Emit GitHub Actions ::error / ::warning workflow annotations.',
+      )
+      ..addFlag(
+        'fail-on-warn',
+        negatable: false,
+        help: 'Exit 1 when any gate warns, not only when a gate blocks.',
       );
   }
 
@@ -53,13 +73,18 @@ class VerifyCommand extends Command<int> with ProjectOption {
   @override
   Future<int> run() async {
     final asJson = argResults!.flag('json');
-    final streamRows = !asJson && _out == stdout && stdout.hasTerminal;
+    final asMarkdown = argResults!.flag('markdown');
+    final annotations = argResults!.flag('github-annotations');
+    final failOnWarn = argResults!.flag('fail-on-warn');
+    final streamRows =
+        !asJson && !asMarkdown && _out == stdout && stdout.hasTerminal;
     try {
       final report = await verify(
         projectRoot,
         options: VerifyOptions(
           base: argResults!.option('base')!,
           taskId: argResults!.option('task'),
+          package: argResults!.option('package'),
           fix: argResults!.flag('fix'),
           affected: argResults!.flag('affected'),
           onGate: streamRows
@@ -67,12 +92,18 @@ class VerifyCommand extends Command<int> with ProjectOption {
               : null,
         ),
       );
+      if (annotations) {
+        final lines = report.toGitHubAnnotations();
+        if (lines.isNotEmpty) _err.writeln(lines);
+      }
       _out.writeln(
         asJson
             ? const JsonEncoder.withIndent('  ').convert(report.toJson())
+            : asMarkdown
+            ? report.toMarkdown()
             : report.toText(includeTable: !streamRows),
       );
-      return report.blocked ? 1 : 0;
+      return report.blocked || (failOnWarn && report.hasWarnings) ? 1 : 0;
     } on ProjectUnavailable catch (error) {
       _err.writeln(error.message);
       return error.exitCode;
