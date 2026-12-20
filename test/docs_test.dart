@@ -33,7 +33,9 @@ final _rawLink = RegExp(
 
 String _referencePage(String name) {
   final page = File('$_reference/$name.md');
-  return (page.existsSync() ? page : File('${page.path}x')).readAsStringSync();
+  return (page.existsSync() ? page : File('${page.path}x'))
+      .readAsStringSync()
+      .replaceAll('\r\n', '\n');
 }
 
 /// What the commands page lacks for [command] and everything under it: a `### ritual …`
@@ -69,7 +71,7 @@ Iterable<String> _undocumented(
 String _yamlExample(String page) => RegExp(
   r'```yaml\n(.*?)```',
   dotAll: true,
-).firstMatch(File(page).readAsStringSync())!.group(1)!;
+).firstMatch(File(page).readAsStringSync().replaceAll('\r\n', '\n'))!.group(1)!;
 
 void main() {
   group('Given the documentation pages', () {

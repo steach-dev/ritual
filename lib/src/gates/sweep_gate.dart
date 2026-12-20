@@ -7,6 +7,7 @@ import 'package:ritual_cli/src/config/config.dart';
 import 'package:ritual_cli/src/contract/contract.dart';
 import 'package:ritual_cli/src/contract/criterion.dart';
 import 'package:ritual_cli/src/detect/detect.dart';
+import 'package:ritual_cli/src/doctor/external_tool.dart';
 import 'package:ritual_cli/src/gates/gate.dart';
 import 'package:ritual_cli/src/gates/test_gates.dart';
 import 'package:ritual_cli/src/index/index_model.dart';
@@ -196,11 +197,13 @@ Future<ProcessResult> _runWithTimeout(
   List<String> command, {
   required String workingDirectory,
 }) async {
+  final flutterRoot = _resolveFlutterRoot();
   final process = await Process.start(
     command.first,
     command.skip(1).toList(),
     workingDirectory: workingDirectory,
     runInShell: needsShell(command.first),
+    environment: flutterRoot == null ? null : {'FLUTTER_ROOT': flutterRoot},
   );
   final stdoutFuture = process.stdout.transform(utf8.decoder).join();
   final stderrFuture = process.stderr.transform(utf8.decoder).join();
@@ -217,6 +220,18 @@ Future<ProcessResult> _runWithTimeout(
     await stdoutFuture,
     await stderrFuture,
   );
+}
+
+String? _resolveFlutterRoot() {
+  final existing = Platform.environment['FLUTTER_ROOT'];
+  if (existing != null && existing.isNotEmpty) return existing;
+  final binary = findOnPath('flutter');
+  if (binary == null) return null;
+  final resolved = File(binary).resolveSymbolicLinksSync();
+  final binDir = pathlib.dirname(resolved);
+  return pathlib.basename(binDir).toLowerCase() == 'bin'
+      ? pathlib.dirname(binDir)
+      : null;
 }
 
 bool _isWidgetTestFile(Directory root, String path) {
