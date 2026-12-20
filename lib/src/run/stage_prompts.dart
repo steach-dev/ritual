@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:glob/glob.dart';
+import 'package:path/path.dart' as pathlib;
 import 'package:ritual_cli/src/contract/contract.dart';
 import 'package:ritual_cli/src/index/project_index.dart';
 import 'package:ritual_cli/src/runner/plan.dart';
@@ -114,12 +115,10 @@ String reviewPrompt(
 ].where((part) => part.isNotEmpty).join('\n\n');
 
 /// The MCP servers every stage gets: Ritual's own tools on [project] and `dart mcp-server`.
-///
-/// shortcut: starts Ritual the way this process was started (JIT script or snapshot); an
-/// AOT-compiled ritual needs its own path here.
+/// Works both under `dart run` / snapshots and as a compiled AOT native executable.
 List<McpServer> stageMcpServers(Directory project, Toolchain toolchain) => [
   McpServer('ritual', Platform.resolvedExecutable, [
-    Platform.script.toFilePath(),
+    if (_isDartVm(Platform.resolvedExecutable)) Platform.script.toFilePath(),
     'mcp', '--project', project.absolute.path, //
   ]),
   McpServer('dart', toolchain.dart.first, [
@@ -127,3 +126,8 @@ List<McpServer> stageMcpServers(Directory project, Toolchain toolchain) => [
     'mcp-server',
   ]),
 ];
+
+bool _isDartVm(String executable) {
+  final name = pathlib.basename(executable).toLowerCase();
+  return name == 'dart' || name == 'dart.exe';
+}

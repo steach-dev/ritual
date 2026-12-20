@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:ritual_cli/src/intake/bundled_agent_skills.dart';
 import 'package:ritual_cli/src/version.dart';
 import 'package:test/test.dart';
 
@@ -17,7 +18,10 @@ void main() {
           'lib/agent_skills/ritual-intake/SKILL.md',
         ).readAsStringSync();
       });
-      test('Then they are identical', () => expect(shipped, packaged));
+      test('Then they are identical to the packaged and embedded copies', () {
+        expect(shipped, packaged);
+        expect(bundledIntakeSkill, packaged);
+      });
     });
 
     group('When its verify skill is compared with the packaged one', () {
@@ -31,7 +35,10 @@ void main() {
           'lib/agent_skills/ritual-verify/SKILL.md',
         ).readAsStringSync();
       });
-      test('Then they are identical', () => expect(shipped, packaged));
+      test('Then they are identical to the packaged and embedded copies', () {
+        expect(shipped, packaged);
+        expect(bundledVerifySkill, packaged);
+      });
     });
 
     group('When its manifest is read', () {

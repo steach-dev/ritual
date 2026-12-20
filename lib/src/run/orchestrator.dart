@@ -92,7 +92,7 @@ class Orchestrator {
       state,
       worktree,
       rootConfig: project.config,
-      shipped: loadSkills(await shippedSkillsDir()).skills,
+      shipped: loadBundledSkills().skills,
     );
     await session.loop();
     writeBundle(root, state, contract, (
