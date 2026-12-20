@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.5.0](https://github.com/steach-dev/ritual/compare/v1.4.0...v1.5.0) (2026-12-20)
+
+
+### Features
+
+* v1.5 force better Dart & Flutter code by default ([#52](https://github.com/steach-dev/ritual/issues/52)) ([7b5e8a9](https://github.com/steach-dev/ritual/commit/7b5e8a940be8f06591e3b15b9a20792406ab5d47)), refs [#51](https://github.com/steach-dev/ritual/issues/51)
+
 ## [1.4.0](https://github.com/steach-dev/ritual/compare/v1.3.0...v1.4.0) (2026-12-20)
 
 
