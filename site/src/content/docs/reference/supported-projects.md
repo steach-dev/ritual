@@ -13,7 +13,7 @@ sidebar:
 | **Dart SDK** | `>=3.8.0 <4.0.0` | Required to activate `ritual_cli`. Projects may pin their own FVM version. |
 | **macOS** | Supported (primary) | Used day-to-day; all 13 gates including G12 (`live`) supported. |
 | **Linux** | Supported | Full test suite runs in CI; G12 (`live`) skips cleanly on Linux. |
-| **Windows** | Not yet supported | Deferred for v1 (`platforms: [linux, macos]`). |
+| **Windows** | Supported | Tested in CI (`windows-latest`); G12 (`live`) skips cleanly on Windows. |
 
 ## Project types
 

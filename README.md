@@ -27,7 +27,7 @@ and handed the exact failure back to the agent.
 
 ## Quick start (2 minutes)
 
-**Requirements:** macOS or Linux (Windows is not yet supported), git, Dart 3.8+, and your project's
+**Requirements:** macOS, Linux, or Windows, git, Dart 3.8+, and your project's
 Dart or Flutter SDK.
 
 ### 1. Install the CLI
@@ -62,8 +62,8 @@ Or just paste this prompt into your coding agent:
 
 ```bash
 cd your_project
-ritual init      # detects stack, layers, design system; writes ritual.yaml (use --yes for agents/CI)
-ritual verify    # read-only check; pass --fix to apply dart format and dart fix
+ritual init               # detects stack, layers, theme files, design system; writes ritual.yaml (--yes for agents/CI)
+ritual verify             # read-only full check (--affected for fast local loops, --fix to apply format/fix)
 ```
 
 Once `ritual.yaml` exists, your connected agent automatically receives project conventions and
@@ -110,7 +110,7 @@ CLIs, Shelf, Dart Frog, Jaspr (server mode), and Serverpod (experimental).
 
 ## Status
 
-Version 1.3.0. Tested on macOS and Linux; Windows is not yet supported. <!-- x-release-please-version -->
+Version 1.3.0. Tested on macOS, Linux, and Windows. <!-- x-release-please-version -->
 
 Ritual runs your project's Dart/Flutter tools, tests, and any shell commands written in a task
 contract. Read a contract before running it.

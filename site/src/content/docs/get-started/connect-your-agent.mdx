@@ -111,9 +111,14 @@ Ritual works best connected to the coding agent you already use. Once connected,
   </TabItem>
 </Tabs>
 
-Existing user configs are always merged rather than replaced. All generated hooks check
-`command -v ritual` (and `~/.pub-cache/bin/ritual`), so committing project configs never breaks
-teammates who do not have Ritual installed.
+Existing user configs are always merged rather than replaced, and re-running `ritual setup`
+refreshes unmodified Ritual-managed skills automatically while keeping any hand-edited skills. All
+generated hooks guard against a missing binary (`command -v ritual` on macOS/Linux, `where ritual`
+on Windows), so committing project configs never breaks teammates who do not have Ritual installed.
+
+Once globally connected, MCP tools (`ritual_find`, `ritual_similar`, `ritual_skills`,
+`ritual_conventions`, `ritual_context`) work immediately on any Dart or Flutter repository using
+detected defaults — even before you run `ritual init`.
 
 ## How the stop hook behaves
 
@@ -123,6 +128,8 @@ teammates who do not have Ritual installed.
 - **Silent on read-only Q&A turns:** Ritual fingerprints the `.dart` and `pubspec.yaml` state at
   session start and after each check. Asking questions on a dirty working tree skips verification
   in under 50 ms.
+- **Fast on edits (`--affected`):** runs affected tests only and skips cold `dart fix --dry-run`
+  checks so interactive turns stay snappy.
 - **Respects cancellations:** cancelled or errored turns (`USER_CANCELED`, `aborted`) never force
   the agent to continue.
 - **Read-only:** the stop hook never rewrites your files; it reports failures back to the agent for
