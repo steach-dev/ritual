@@ -1,3 +1,6 @@
+@TestOn('!windows')
+library;
+
 import 'dart:io';
 
 import 'package:ritual_cli/src/gates/analyze_gate.dart';

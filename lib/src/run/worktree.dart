@@ -55,6 +55,7 @@ Future<Directory> prepareWorktree(
       pubGet.first,
       pubGet.skip(1).toList(),
       workingDirectory: pathlib.join(project.path, package),
+      runInShell: needsShell(pubGet.first),
     );
     if (resolved.exitCode != 0) {
       throw ProjectUnavailable(

@@ -17,6 +17,24 @@ enum ToolchainSource {
   final List<String> commandPrefix;
 }
 
+/// Whether [executable] needs `runInShell: true` on Windows (e.g. `.bat`/`.cmd` shims such as
+/// `flutter`, `fvm`, `dart_frog`, `claude`). Native `.exe` tools (`dart`, `git`) do not.
+bool needsShell(String executable) =>
+    Platform.isWindows &&
+    executable != 'git' &&
+    executable != 'dart' &&
+    !executable.toLowerCase().endsWith('.exe');
+
+/// Current user's home directory from `HOME` (Unix) or `USERPROFILE` (Windows).
+String? userHomePath([Map<String, String>? environment]) {
+  final env = environment ?? Platform.environment;
+  for (final key in const ['HOME', 'USERPROFILE']) {
+    final value = env[key];
+    if (value != null && value.isNotEmpty) return value;
+  }
+  return null;
+}
+
 /// Which `dart` / `flutter` commands a project uses: FVM-pinned or whatever is on PATH.
 class Toolchain {
   Toolchain({this.fvmVersion});
@@ -33,7 +51,7 @@ class Toolchain {
   /// up to the git repository root, never walking into `$HOME` so a global `~/.fvmrc` does not
   /// hijack unrelated projects.
   static Toolchain resolve(Directory root, {String? homePath}) {
-    final home = _normalize(homePath ?? Platform.environment['HOME']);
+    final home = _normalize(homePath ?? userHomePath());
     final start = _normalize(root.absolute.path);
     for (Directory? dir = root.absolute; dir != null; dir = _parentOf(dir)) {
       final current = _normalize(dir.path);
@@ -120,10 +138,12 @@ Future<String?> _stdout(
   Directory root,
 ) async {
   try {
-    final result = await Process.run(command.first, [
-      ...command.skip(1),
-      ...args,
-    ], workingDirectory: root.path);
+    final result = await Process.run(
+      command.first,
+      [...command.skip(1), ...args],
+      workingDirectory: root.path,
+      runInShell: needsShell(command.first),
+    );
     return result.exitCode == 0 ? result.stdout as String : null;
   } on ProcessException {
     return null;

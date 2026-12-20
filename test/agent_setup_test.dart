@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:args/command_runner.dart';
 import 'package:ritual_cli/src/agents/agent_setup.dart';
 import 'package:ritual_cli/src/commands/setup.dart';
+import 'package:ritual_cli/src/toolchain/toolchain.dart';
 import 'package:test/test.dart';
 
 import 'helpers/git_project.dart';
@@ -41,7 +42,7 @@ void main() {
       test('Then Claude gets both skills and guarded stop hooks', () {
         expect(
           readFile(root(), '.claude/skills/ritual-verify/SKILL.md'),
-          'verify skill',
+          startsWith('verify skill'),
         );
         expect(
           readFile(root(), '.claude/settings.json'),
@@ -127,7 +128,7 @@ void main() {
       test('Then Codex stop hook has a 600s timeout and command guard', () {
         final hooksText = readFile(root(), '.codex/hooks.json');
         expect(hooksText, contains('"timeout": 600'));
-        expect(hooksText, contains('command -v ritual'));
+        expect(hooksText, contains(jsonEncode(guardedHookCommand('stop'))));
       });
     });
 
@@ -303,6 +304,103 @@ void main() {
       test('Then it prints the Claude plugin install instructions', () {
         expect(exitCode, 0);
         expect(output, contains('/plugin install ritual@ritual'));
+      });
+    });
+  });
+
+  group('Given a project with Ritual-managed skills installed', () {
+    final root = tempDirPerTest('ritual_refresh_');
+    setUp(() => setUpAgent(root(), Agent.claude, _skills));
+
+    group('When setup runs again with upgraded skills and no user edits', () {
+      late List<SetupStep> steps;
+      setUp(
+        () => steps = setUpAgent(root(), Agent.claude, (
+          intake: 'intake skill v2',
+          verify: 'verify skill v2',
+        )),
+      );
+
+      test('Then untouched Ritual skills auto-refresh to the latest text', () {
+        expect(
+          steps,
+          contains((
+            path: '.claude/skills/ritual-verify/SKILL.md',
+            outcome: SetupOutcome.updated,
+          )),
+        );
+        expect(
+          readFile(root(), '.claude/skills/ritual-verify/SKILL.md'),
+          startsWith('verify skill v2'),
+        );
+      });
+    });
+
+    group(
+      'When the user edits a managed skill and setup runs with a newer version',
+      () {
+        late List<SetupStep> steps;
+        setUp(() {
+          final current = readFile(
+            root(),
+            '.claude/skills/ritual-verify/SKILL.md',
+          );
+          writeFile(
+            root(),
+            '.claude/skills/ritual-verify/SKILL.md',
+            'custom note\n$current',
+          );
+          steps = setUpAgent(root(), Agent.claude, (
+            intake: 'intake skill v2',
+            verify: 'verify skill v2',
+          ));
+        });
+
+        test(
+          'Then the user-edited skill is preserved while untouched skills refresh',
+          () {
+            expect(
+              steps,
+              contains((
+                path: '.claude/skills/ritual-verify/SKILL.md',
+                outcome: SetupOutcome.present,
+              )),
+            );
+            expect(
+              readFile(root(), '.claude/skills/ritual-verify/SKILL.md'),
+              startsWith('custom note\nverify skill'),
+            );
+            expect(
+              readFile(root(), '.claude/skills/ritual-intake/SKILL.md'),
+              startsWith('intake skill v2'),
+            );
+          },
+        );
+      },
+    );
+  });
+
+  group('Given Windows hook and home environment helpers', () {
+    group('When a guarded Windows hook command is built', () {
+      late String bare;
+      late String pinned;
+      late String? home;
+      setUp(() {
+        bare = guardedHookCommand('stop', windows: true);
+        pinned = guardedHookCommand(
+          'stop',
+          executable: r'C:\Users\dev\AppData\Local\Pub\Cache\bin\ritual.bat',
+          windows: true,
+        );
+        home = userHomePath(const {'USERPROFILE': r'C:\Users\dev'});
+      });
+
+      test('Then Windows cmd guards and USERPROFILE fallback work cleanly', () {
+        expect(bare, contains('where ritual'));
+        expect(bare, contains('exit /b 0'));
+        expect(pinned, contains('if exist'));
+        expect(pinned, contains('ritual.bat'));
+        expect(home, r'C:\Users\dev');
       });
     });
   });

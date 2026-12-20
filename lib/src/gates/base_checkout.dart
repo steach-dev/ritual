@@ -30,6 +30,7 @@ Future<T> withBaseCheckout<T>(
         pubGet.first,
         pubGet.skip(1).toList(),
         workingDirectory: pathlib.join(copy.path, package),
+        runInShell: needsShell(pubGet.first),
       );
       if (resolved.exitCode != 0) {
         throw ProjectUnavailable(

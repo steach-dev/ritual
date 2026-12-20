@@ -266,4 +266,27 @@ void main() {
       });
     });
   });
+
+  group('Given Windows-style machine diagnostics from dart analyze', () {
+    late List<Diagnostic> parsed;
+    group('When parseMachineDiagnostics runs with backslash paths and CRLF', () {
+      setUp(() {
+        parsed = parseMachineDiagnostics(
+          'ERROR|COMPILE_TIME_ERROR|INVALID_ASSIGNMENT|'
+          r'c:\Users\dev\app\lib\src\broken.dart|1|16|3|Bad type.'
+          '\r\n',
+          Directory(r'C:\Users\dev\app'),
+        );
+      });
+
+      test(
+        'Then paths are stripped case-insensitively and normalized to POSIX slashes',
+        () {
+          expect(parsed, hasLength(1));
+          expect(parsed.single.file, 'lib/src/broken.dart');
+          expect(parsed.single.message, 'Bad type.');
+        },
+      );
+    });
+  });
 }

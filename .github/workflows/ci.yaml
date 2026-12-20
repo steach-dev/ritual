@@ -15,7 +15,7 @@ jobs:
     name: verify (${{ inputs.os || 'ubuntu-latest' }})
     runs-on: ${{ inputs.os || 'ubuntu-latest' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
       # A tag is a release: it has no base to compare with, so everything runs.
@@ -30,33 +30,53 @@ jobs:
           fi
           printf '%s' "${paths:+$paths$'\n'}" | .github/ci-scope.sh | tee -a "$GITHUB_OUTPUT"
       # Fixture tests need Flutter as well as Dart.
-      - uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
           channel: stable
           cache: true
       - if: steps.scope.outputs.full == 'true'
+        shell: bash
         run: git config --global user.name CI && git config --global user.email ci@localhost
       # The Dart Frog fixture tests run its CLI.
       - if: steps.scope.outputs.full == 'true'
-        run: dart pub global activate dart_frog_cli && echo "$HOME/.pub-cache/bin" >> "$GITHUB_PATH"
+        shell: bash
+        run: |
+          dart pub global activate dart_frog_cli
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            echo "$LOCALAPPDATA\\Pub\\Cache\\bin" >> "$GITHUB_PATH"
+          else
+            echo "$HOME/.pub-cache/bin" >> "$GITHUB_PATH"
+          fi
       - if: steps.scope.outputs.full == 'true'
+        shell: bash
         run: ./init.sh
       - if: steps.scope.outputs.full == 'true'
         name: Clean global install smoke test
+        shell: bash
         run: |
           dart pub global activate --source path .
-          echo "$HOME/.pub-cache/bin" >> "$GITHUB_PATH"
-          "$HOME/.pub-cache/bin/ritual" --help
-          "$HOME/.pub-cache/bin/ritual" doctor --project fixtures/dart_pkg
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            PUB_BIN="$(cygpath -u "$LOCALAPPDATA")/Pub/Cache/bin"
+            echo "$LOCALAPPDATA\\Pub\\Cache\\bin" >> "$GITHUB_PATH"
+            "$PUB_BIN/ritual.bat" --help
+            "$PUB_BIN/ritual.bat" doctor --project fixtures/dart_pkg
+          else
+            echo "$HOME/.pub-cache/bin" >> "$GITHUB_PATH"
+            "$HOME/.pub-cache/bin/ritual" --help
+            "$HOME/.pub-cache/bin/ritual" doctor --project fixtures/dart_pkg
+          fi
       - if: steps.scope.outputs.full != 'true'
+        shell: bash
         run: dart pub get && dart test test/docs_test.dart test/version_test.dart
       - if: steps.scope.outputs.site == 'true'
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version-file: site/.nvmrc
           cache: npm
           cache-dependency-path: site/package-lock.json
       - if: steps.scope.outputs.site == 'true'
+        shell: bash
         run: npm ci && npm run build
         working-directory: site
-      - run: dart pub publish --dry-run
+      - shell: bash
+        run: dart pub publish --dry-run

@@ -15,6 +15,7 @@ topics:
 platforms:
   linux:
   macos:
+  windows:
 
 environment:
   sdk: ^3.8.0

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:ritual_cli/src/runner/runner.dart';
+import 'package:ritual_cli/src/toolchain/toolchain.dart';
 
 /// What an agent process printed, and how it ended.
 typedef AgentOutput = ({String stdout, String stderr, int exitCode});
@@ -24,6 +25,7 @@ Future<StageResult> runAgentProcess(
       executable,
       arguments,
       workingDirectory: request.workingDirectory.path,
+      runInShell: needsShell(executable),
     );
   } on ProcessException catch (error) {
     return StageResult(

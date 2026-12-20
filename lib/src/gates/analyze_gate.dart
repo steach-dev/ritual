@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:path/path.dart' as pathlib;
@@ -37,21 +38,15 @@ class Diagnostic {
 bool isDeprecationCode(String code) => code.startsWith('deprecated_member_use');
 
 /// Parses machine-format lines (`SEVERITY|TYPE|CODE|FILE|LINE|COL|LENGTH|MESSAGE`); other
-/// lines are ignored. Paths are made relative to [root].
+/// lines are ignored. Paths are made relative to [root] with POSIX `/` separators.
 List<Diagnostic> parseMachineDiagnostics(
   String output,
   Directory root, {
   String folder = '',
 }) {
-  final prefix = '${root.absolute.path}/';
-  final canonicalPrefix = '${root.absolute.resolveSymbolicLinksSync()}/';
-  String relative(String path) => path.startsWith(canonicalPrefix)
-      ? path.substring(canonicalPrefix.length)
-      : path.startsWith(prefix)
-      ? path.substring(prefix.length)
-      : path;
+  final prefixes = _rootPrefixes(root);
   return [
-    for (final line in output.split('\n'))
+    for (final line in const LineSplitter().convert(output))
       if (line.split('|') case [
         final severity,
         _,
@@ -67,12 +62,45 @@ List<Diagnostic> parseMachineDiagnostics(
           Diagnostic(
             severity: known,
             code: code.toLowerCase(),
-            file: '$folder${relative(file)}',
+            file: '$folder${_stripPrefix(file, prefixes)}',
             line: int.parse(row),
             column: int.parse(column),
             message: message.join('|'),
           ),
   ];
+}
+
+List<String> _rootPrefixes(Directory root) {
+  String withSlash(String path) {
+    final normalized = path.replaceAll('\\', '/');
+    return normalized.endsWith('/') ? normalized : '$normalized/';
+  }
+
+  final prefixes = <String>[];
+  if (root.existsSync()) {
+    prefixes.add(withSlash(root.absolute.resolveSymbolicLinksSync()));
+  }
+  for (final candidate in [
+    withSlash(root.absolute.path),
+    withSlash(root.path),
+  ]) {
+    if (!prefixes.contains(candidate)) prefixes.add(candidate);
+  }
+  return prefixes;
+}
+
+String _stripPrefix(String path, List<String> prefixes) {
+  final normalized = path.replaceAll('\\', '/');
+  final lower = normalized.toLowerCase();
+  for (final prefix in prefixes) {
+    if (normalized.startsWith(prefix)) {
+      return normalized.substring(prefix.length);
+    }
+    if (lower.startsWith(prefix.toLowerCase())) {
+      return normalized.substring(prefix.length);
+    }
+  }
+  return normalized;
 }
 
 /// Runs `dart analyze --format=machine` on [root] and the task's other packages; their files
@@ -91,6 +119,7 @@ Future<List<Diagnostic>> analyzeProject(
       command.first,
       command.skip(1).toList(),
       workingDirectory: directory.path,
+      runInShell: needsShell(command.first),
     );
     final found = parseMachineDiagnostics(
       '${result.stdout}\n${result.stderr}',
@@ -200,7 +229,7 @@ String _entry(Directory root, Diagnostic diagnostic) {
     '${diagnostic.file}:${diagnostic.line}:${diagnostic.column} '
     '${diagnostic.severity.name} ${diagnostic.code} ${diagnostic.message}\n',
   );
-  final file = File('${root.path}/${diagnostic.file}');
+  final file = File(pathlib.join(root.path, diagnostic.file));
   if (!file.existsSync()) return out.toString();
   final lines = file.readAsLinesSync();
   final first = (diagnostic.line - _contextLines).clamp(1, lines.length);
