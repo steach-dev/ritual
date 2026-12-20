@@ -1,9 +1,14 @@
 import 'dart:io';
 
+import 'package:analyzer/dart/analysis/utilities.dart';
+import 'package:analyzer/dart/ast/ast.dart';
+import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:glob/glob.dart';
 import 'package:path/path.dart' as pathlib;
+import 'package:ritual_cli/src/config/enforcement.dart';
 import 'package:ritual_cli/src/gates/changes.dart';
 import 'package:ritual_cli/src/gates/gate.dart';
+import 'package:ritual_cli/src/gates/sweep_gate.dart';
 import 'package:yaml/yaml.dart';
 
 /// What G0 refuses, with the code that enters the failure fingerprint.
@@ -11,7 +16,8 @@ enum GuardViolation {
   generatedEdit('generated_edit'),
   outOfScope('out_of_scope'),
   newDependency('new_dependency'),
-  lockfileChange('lockfile_change');
+  lockfileChange('lockfile_change'),
+  testWeakened('test_weakened');
 
   const GuardViolation(this.code);
   final String code;
@@ -29,18 +35,27 @@ class GuardGate implements Gate {
 
   @override
   Future<GateResult> run(GateContext context) async {
-    final findings = [
+    final hard = [
       ..._generatedEdits(context),
       ..._outOfScope(context),
       if (context.scope?.denyNewDependencies ?? false)
         ...await _dependencyChanges(context),
     ];
+    final tamperingLevel = context.config.enforcement.levelFor(
+      EnforcedCheck.testTampering,
+    );
+    final tampered = tamperingLevel == EnforcementLevel.off
+        ? const <_Finding>[]
+        : await _testTampering(context);
+    final findings = [...hard, ...tampered];
     if (findings.isEmpty) return GateResult(id, Verdict.pass);
+    final blocking =
+        hard.isNotEmpty || tamperingLevel == EnforcementLevel.block;
     return GateResult(
       id,
-      Verdict.fail,
+      blocking ? Verdict.fail : Verdict.warn,
       detail: [
-        'GATE guard FAILED (${findings.length})',
+        'GATE guard ${blocking ? 'FAILED' : 'WARNING'} (${findings.length})',
         for (final finding in findings) '- ${finding.file}: ${finding.reason}',
       ].join('\n'),
       failures: [
@@ -49,6 +64,82 @@ class GuardGate implements Gate {
       ],
     );
   }
+}
+
+Future<List<_Finding>> _testTampering(GateContext context) async {
+  final findings = <_Finding>[];
+  for (final file in context.changes.files) {
+    if (!file.path.startsWith('test/') ||
+        !file.path.endsWith('_test.dart') ||
+        file.path == sweepTestPath) {
+      continue;
+    }
+    if (file.kind == ChangeKind.deleted) {
+      findings.add((
+        file: file.path,
+        violation: GuardViolation.testWeakened,
+        reason:
+            'existing test file deleted; fix the implementation instead of deleting tests',
+      ));
+      continue;
+    }
+    if (file.kind != ChangeKind.modified) continue;
+    final before = await readAtRef(
+      context.root,
+      context.changes.baseRef,
+      file.path,
+    );
+    if (before == null) continue;
+    final disk = File(pathlib.join(context.root.path, file.path));
+    if (!disk.existsSync()) continue;
+    final beforeCounts = _countTests(before);
+    final afterCounts = _countTests(disk.readAsStringSync());
+    if (afterCounts.total < beforeCounts.total ||
+        afterCounts.skipped > beforeCounts.skipped) {
+      findings.add((
+        file: file.path,
+        violation: GuardViolation.testWeakened,
+        reason:
+            'removed or skipped existing test(s) '
+            '(was ${beforeCounts.total} tests / ${beforeCounts.skipped} skipped, '
+            'now ${afterCounts.total} tests / ${afterCounts.skipped} skipped); '
+            'fix the implementation instead of weakening tests',
+      ));
+    }
+  }
+  return findings;
+}
+
+({int total, int skipped}) _countTests(String source) {
+  final unit = parseString(content: source, throwIfDiagnostics: false).unit;
+  final visitor = _TestCounter();
+  unit.accept(visitor);
+  return (total: visitor.total, skipped: visitor.skipped);
+}
+
+class _TestCounter extends RecursiveAstVisitor<void> {
+  var total = 0;
+  var skipped = 0;
+
+  @override
+  void visitMethodInvocation(MethodInvocation node) {
+    if (node.target == null &&
+        (node.methodName.name == 'test' ||
+            node.methodName.name == 'testWidgets')) {
+      total++;
+      if (_hasSkip(node.argumentList)) skipped++;
+    }
+    super.visitMethodInvocation(node);
+  }
+
+  bool _hasSkip(ArgumentList arguments) => arguments.arguments.any(
+    (argument) =>
+        argument is NamedArgument &&
+        argument.name.lexeme == 'skip' &&
+        argument.argumentExpression is! NullLiteral &&
+        !(argument.argumentExpression is BooleanLiteral &&
+            !(argument.argumentExpression as BooleanLiteral).value),
+  );
 }
 
 /// A generated file may change only with its source (`a.g.dart` ← `a.dart`), `build.yaml`, or

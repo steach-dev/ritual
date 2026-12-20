@@ -32,10 +32,36 @@ class VerifyReport {
 
   final List<GateResult> results;
 
-  /// A blocking gate failed: the change is not ready for review.
-  bool get blocked => results.any(
-    (result) => result.verdict == Verdict.fail && result.gate.blocking,
-  );
+  /// Any gate failed (core blocking gate or quality check enforced as `block`).
+  bool get blocked => results.any((result) => result.verdict == Verdict.fail);
+
+  /// One-line scorecard summarizing the outcome, warnings, and total gate time.
+  String get summary {
+    if (blocked) {
+      final failed = [
+        for (final result in results)
+          if (result.verdict == Verdict.fail)
+            '${result.failures.isEmpty ? 1 : result.failures.length} '
+                '${result.gate.name} (${result.gate.number})',
+      ];
+      return 'BLOCKED: ${failed.join(', ')} — fix the failing gates.';
+    }
+    final passed = results
+        .where((result) => result.verdict == Verdict.pass)
+        .length;
+    final warnings = results
+        .where((result) => result.verdict == Verdict.warn)
+        .length;
+    final elapsedMs = results.fold<int>(
+      0,
+      (sum, result) => sum + result.duration.inMilliseconds,
+    );
+    final elapsed = elapsedMs >= 1000
+        ? '${(elapsedMs / 1000).toStringAsFixed(1)}s'
+        : '${elapsedMs}ms';
+    final warnLabel = warnings == 1 ? '1 warning' : '$warnings warnings';
+    return 'Ready for review ($passed passed, $warnLabel, $elapsed).';
+  }
 
   /// Formats one row of the gate table (with inline skip reason when skipped).
   static String row(GateResult result) {
@@ -58,12 +84,13 @@ class VerifyReport {
         result.detail,
       ],
     '',
-    if (blocked) 'BLOCKED: fix the failing gates.' else 'Ready for review.',
+    summary,
   ].join('\n');
 
   /// The same result as data, for agents: each gate in the shape `state.json` records it.
   Map<String, Object?> toJson() => {
     'blocked': blocked,
+    'summary': summary,
     'gates': [for (final result in results) GateRecord.of(result).toJson()],
   };
 }

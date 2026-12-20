@@ -275,4 +275,53 @@ void main() {
       });
     },
   );
+
+  group('Given a Ritual Flutter project with layers and custom rules', () {
+    final project = tempDirPerTest('ritual_hook_brief_');
+    final sessions = tempDirPerTest('ritual_sessions_brief_');
+    setUp(() async {
+      copyFixture('flutter_riverpod_app', project());
+      writeFile(project(), '.gitignore', '.dart_tool/\n.ritual/\n');
+      writeFile(project(), 'ritual.yaml', '''
+version: 1
+layers:
+  - name: presentation
+    paths: ["lib/features/*/presentation/**"]
+    may_import: [domain, core]
+  - name: domain
+    paths: ["lib/features/*/domain/**"]
+    may_import: [core]
+  - name: core
+    paths: ["lib/core/**"]
+rules:
+  - id: no-print
+    paths: ["lib/**"]
+    forbid_call: ["print"]
+    message: "Use AppLogger instead of print()."
+''');
+      await commitAll(project());
+    });
+
+    group('When session-start runs for Claude Code', () {
+      late _Run run;
+      setUp(
+        () async => run = await _hook('session-start', project(), sessions()),
+      );
+
+      test(
+        'Then it injects project layers, custom rules, and matching skills',
+        () {
+          final decoded = jsonDecode(run.output) as Map<String, Object?>;
+          final specific =
+              decoded['hookSpecificOutput']! as Map<String, Object?>;
+          final context = specific['additionalContext']! as String;
+          expect(context, contains('enforce: standard'));
+          expect(context, contains('Layer `presentation`'));
+          expect(context, contains('Rule `no-print`'));
+          expect(context, contains('G8 responsive/a11y widget sweep'));
+          expect(context, contains('riverpod-3'));
+        },
+      );
+    });
+  });
 }

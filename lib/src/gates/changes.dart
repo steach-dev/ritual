@@ -16,6 +16,12 @@ class FileChange {
   final Set<int> addedLines;
 }
 
+bool _isIgnoredToolPath(String path) =>
+    path.startsWith('.ritual/') ||
+    path.startsWith('.dart_tool/') ||
+    path.startsWith('build/test_cache/') ||
+    path.startsWith('build/ritual/');
+
 /// The working tree of a git repository compared with [baseRef], untracked files included.
 class ChangeSet {
   const ChangeSet(this.baseRef, this.files);
@@ -49,13 +55,7 @@ class ChangeSet {
               ...await _changesIn(root, baseRef, package),
           ]
           // Ritual's own folder and Dart/Flutter tool caches are never part of the change under review.
-          ..removeWhere(
-            (file) =>
-                file.path.startsWith('.ritual/') ||
-                file.path.startsWith('.dart_tool/') ||
-                file.path.startsWith('build/test_cache/') ||
-                file.path.startsWith('build/ritual/'),
-          )
+          ..removeWhere((file) => _isIgnoredToolPath(file.path))
           ..sort((left, right) => left.path.compareTo(right.path));
     return ChangeSet(baseRef, files);
   }
@@ -96,11 +96,12 @@ Future<List<FileChange>> _changesIn(
           _ => ChangeKind.modified,
         }, addedLines: added[path] ?? const {}),
     for (final path in _lines(untracked))
-      FileChange(
-        fromRoot(path),
-        ChangeKind.added,
-        addedLines: _allLines(File(pathlib.join(directory.path, path))),
-      ),
+      if (!_isIgnoredToolPath(fromRoot(path)))
+        FileChange(
+          fromRoot(path),
+          ChangeKind.added,
+          addedLines: _allLines(File(pathlib.join(directory.path, path))),
+        ),
   ];
 }
 
@@ -138,9 +139,16 @@ Map<String, Set<int>> _addedLines(String diff) {
   return added;
 }
 
-Set<int> _allLines(File file) => file.existsSync()
-    ? {for (var line = 1; line <= file.readAsLinesSync().length; line++) line}
-    : const {};
+Set<int> _allLines(File file) {
+  if (!file.existsSync()) return const {};
+  try {
+    return {
+      for (var line = 1; line <= file.readAsLinesSync().length; line++) line,
+    };
+  } on FileSystemException {
+    return const {};
+  }
+}
 
 Iterable<String> _lines(String output) =>
     const LineSplitter().convert(output).where((line) => line.isNotEmpty);

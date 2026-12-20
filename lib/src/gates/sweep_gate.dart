@@ -56,16 +56,20 @@ class SweepGate implements Gate {
         ? 'not a Flutter project'
         : profile.traits.contains(ProjectTrait.flameGame)
         ? 'Flame game project'
-        : uiTargets.isEmpty
+        : uiTargets.isEmpty && !context.config.ui.autoSweep
         ? 'no ui_targets'
         : null;
     if (reason != null) return GateResult(id, Verdict.skip, detail: reason);
-    final files = _sweptTests(context);
+    final files = uiTargets.isEmpty
+        ? _autoSweptTests(context)
+        : _sweptTests(context);
     if (files.isEmpty) {
       return GateResult(
         id,
         Verdict.skip,
-        detail: 'no widget tests cover the ui_targets',
+        detail: uiTargets.isEmpty
+            ? 'no changed widget tests'
+            : 'no widget tests cover the ui_targets',
       );
     }
     final failed = [
@@ -90,6 +94,38 @@ class SweepGate implements Gate {
           ),
       ],
     );
+  }
+
+  /// Zero-contract auto-sweep: changed widget tests plus widget tests covering changed widgets.
+  List<String> _autoSweptTests(GateContext context) {
+    final index = context.currentIndex();
+    final changed = context.changes.dartFiles;
+    final direct = [
+      for (final path in changed)
+        if (path.startsWith('test/') &&
+            path.endsWith('_test.dart') &&
+            path != sweepTestPath &&
+            _isWidgetTestFile(context.root, path))
+          path,
+    ]..sort();
+    final widgetFiles = {
+      for (final symbol in index.symbols)
+        if (symbol.kind == SymbolKind.widget) symbol.file,
+    };
+    final affected = {
+      for (final path in changed)
+        if (path.startsWith('lib/') &&
+            (widgetFiles.contains(path) || _definesState(context.root, path)))
+          for (final testFile in index.testsFor(path))
+            if (testFile != sweepTestPath &&
+                !direct.contains(testFile) &&
+                _isWidgetTestFile(context.root, testFile))
+              testFile,
+    }.toList()..sort();
+    final maxFiles = context.affected
+        ? context.config.ui.maxAutoSweepFiles.clamp(1, 3)
+        : context.config.ui.maxAutoSweepFiles;
+    return [...direct, ...affected].take(maxFiles).toList();
   }
 
   /// Test files of the `widget_test` criteria, plus the tests covering existing UI targets.
@@ -181,6 +217,20 @@ Future<ProcessResult> _runWithTimeout(
     await stdoutFuture,
     await stderrFuture,
   );
+}
+
+bool _isWidgetTestFile(Directory root, String path) {
+  final file = File(pathlib.join(root.path, path));
+  if (!file.existsSync()) return false;
+  final text = file.readAsStringSync();
+  return text.contains('package:flutter_test/flutter_test.dart') &&
+      text.contains('testWidgets(');
+}
+
+bool _definesState(Directory root, String path) {
+  final file = File(pathlib.join(root.path, path));
+  if (!file.existsSync()) return false;
+  return file.readAsStringSync().contains('extends State<');
 }
 
 /// The line of a failure that says what broke (the overflow, the guideline, the expectation).

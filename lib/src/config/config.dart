@@ -1,4 +1,9 @@
+import 'package:ritual_cli/src/config/custom_rule.dart';
+import 'package:ritual_cli/src/config/enforcement.dart';
 import 'package:ritual_cli/src/detect/detect.dart';
+
+export 'package:ritual_cli/src/config/custom_rule.dart';
+export 'package:ritual_cli/src/config/enforcement.dart';
 
 /// Agent CLIs `ritual run` can drive; [id] is the ritual.yaml value, [executable] the program.
 enum RunnerKind {
@@ -100,8 +105,14 @@ class UiConfig {
     this.surfaces = defaultSurfaces,
     this.guidelines = SweepGuideline.values,
     this.isolatePerFile = false,
+    this.autoSweep = true,
+    this.maxAutoSweepFiles = defaultMaxAutoSweepFiles,
+    this.maxBuildLines = defaultMaxBuildLines,
     this.designSystem,
   });
+
+  static const defaultMaxAutoSweepFiles = 5;
+  static const defaultMaxBuildLines = 120;
 
   /// Narrow phone, and the same with large text.
   static const phoneSurfaces = [
@@ -125,17 +136,30 @@ class UiConfig {
   /// When true, G8 runs each swept widget test file in its own `flutter test` invocation.
   final bool isolatePerFile;
 
+  /// When true, G8 automatically sweeps changed/affected widget tests even without a contract.
+  final bool autoSweep;
+
+  /// Cap on widget test files auto-swept in one run without an explicit contract.
+  final int maxAutoSweepFiles;
+
+  /// Maximum lines allowed in a touched `build()` method before `oversized_build` fires.
+  final int maxBuildLines;
+
   /// Null: plain Material/Cupertino, no project design system.
   final DesignSystem? designSystem;
 
   Map<String, Object?> toJson() => {
     'theme_files': themeFiles,
+    if (maxBuildLines != defaultMaxBuildLines) 'max_build_lines': maxBuildLines,
     'design_system': ?designSystem?.toJson(),
     'sweep': {
       'surfaces': [for (final surface in surfaces) surface.toJson()],
       if (!_isDefaultGuidelines(guidelines))
         'guidelines': [for (final guideline in guidelines) guideline.id],
       if (isolatePerFile) 'isolate_per_file': true,
+      if (!autoSweep) 'auto': false,
+      if (maxAutoSweepFiles != defaultMaxAutoSweepFiles)
+        'max_auto_files': maxAutoSweepFiles,
     },
   };
 }
@@ -184,8 +208,10 @@ class RitualConfig {
     this.generatedGlobs = defaultGeneratedGlobs,
     this.frameworkOverrides = const {},
     this.layers = const [],
+    this.rules = const [],
     this.ui = const UiConfig(),
     this.requireTestsForNewPublicApi = true,
+    this.enforcement = const EnforcementConfig(),
     this.budgets = const Budgets(),
     this.runner = const RunnerConfig(),
   });
@@ -206,8 +232,10 @@ class RitualConfig {
   /// Settles ambiguous detection, e.g. a project depending on both riverpod and bloc.
   final Map<FrameworkCategory, Framework> frameworkOverrides;
   final List<Layer> layers;
+  final List<CustomRule> rules;
   final UiConfig ui;
   final bool requireTestsForNewPublicApi;
+  final EnforcementConfig enforcement;
   final Budgets budgets;
   final RunnerConfig runner;
 
@@ -220,8 +248,10 @@ class RitualConfig {
         key.name: value.id,
     },
     'layers': [for (final layer in layers) layer.toJson()],
+    if (rules.isNotEmpty) 'rules': [for (final rule in rules) rule.toJson()],
     'ui': ui.toJson(),
     'tests': {'require_for_new_public_api': requireTestsForNewPublicApi},
+    if (!enforcement.isDefault) 'enforce': enforcement.toJson(),
     'budgets': budgets.toJson(),
     'runner': runner.toJson(),
   };

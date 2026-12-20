@@ -205,7 +205,8 @@ void main() {
         result = await _run(project(), _style);
       });
 
-      test('Then G11 says to use AppButton instead', () {
+      test('Then G11 blocks and says to use AppButton instead', () {
+        expect(result.verdict, Verdict.fail);
         expect(
           result.detail,
           contains('raw_widget: use AppButton instead of FilledButton'),

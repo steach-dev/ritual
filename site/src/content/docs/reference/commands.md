@@ -226,8 +226,10 @@ Prints global usage or help for a specific command (`ritual help <command>`).
 ### ritual hook session-start
 
 Called by agent `SessionStart` hooks. Records the starting git commit and initial `.dart` /
-`pubspec.yaml` fingerprint, and injects a concise Ritual reminder naming matching Dart/Flutter
-skills (Claude Code and Antigravity). Projects without `ritual.yaml` exit `0` silently.
+`pubspec.yaml` fingerprint, and injects a budgeted (~500-token) project guardrails brief (active
+layers, design system wrap map, custom `rules:`, enforced checks, and matching Dart/Flutter skill
+pitfalls) directly into Claude Code and Antigravity. Projects without `ritual.yaml` exit `0`
+silently.
 
 ---
 

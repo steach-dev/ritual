@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:path/path.dart' as pathlib;
+import 'package:ritual_cli/src/config/enforcement.dart';
 import 'package:ritual_cli/src/contract/criterion.dart';
 import 'package:ritual_cli/src/detect/detect.dart';
 import 'package:ritual_cli/src/gates/base_checkout.dart';
@@ -213,6 +214,9 @@ class TestsGate implements Gate {
           first,
           'affected tests',
           untested: await _untestedNewPublicApi(context),
+          untestedLevel: context.config.enforcement.levelFor(
+            EnforcedCheck.untestedApi,
+          ),
         );
       }
       earlierFlaky.addAll(first.flaky);
@@ -236,11 +240,20 @@ class TestsGate implements Gate {
       untested: combined.failed.isEmpty
           ? await _untestedNewPublicApi(context)
           : const [],
+      untestedLevel: context.config.enforcement.levelFor(
+        EnforcedCheck.untestedApi,
+      ),
     );
   }
 
   Future<List<IndexedSymbol>> _untestedNewPublicApi(GateContext context) async {
-    if (!context.config.requireTestsForNewPublicApi) return const [];
+    final level = context.config.enforcement.levelFor(
+      EnforcedCheck.untestedApi,
+    );
+    if (!context.config.requireTestsForNewPublicApi ||
+        level == EnforcementLevel.off) {
+      return const [];
+    }
     final index = context.currentIndex();
     final added = await newPublicDeclarations(context, index);
     return [
@@ -253,6 +266,7 @@ class TestsGate implements Gate {
     _Run run,
     String scope, {
     List<IndexedSymbol> untested = const [],
+    EnforcementLevel untestedLevel = EnforcementLevel.warn,
   }) {
     report.outcomes = run.outcomes;
     if (run.failed.isNotEmpty) {
@@ -275,14 +289,27 @@ class TestsGate implements Gate {
     }
     String list(List<TestOutcome> tests) =>
         tests.map((test) => '${test.file}: ${test.name}').join('; ');
+    final untestedLine = untested.isEmpty
+        ? null
+        : 'new public API without covering tests: '
+              '${untested.map((symbol) => '${symbol.name} (${symbol.location})').join(', ')}';
+    if (untested.isNotEmpty && untestedLevel == EnforcementLevel.block) {
+      return GateResult(
+        id,
+        Verdict.fail,
+        detail: 'GATE tests FAILED ($untestedLine)',
+        failures: [
+          for (final symbol in untested)
+            (gate: id, file: symbol.file, code: 'untested_${symbol.name}'),
+        ],
+      );
+    }
     final notes = [
       if (run.flaky.isNotEmpty)
         'flaky (failed, then passed on rerun): ${list(run.flaky)}',
       if (run.old.isNotEmpty)
         'already failing before this change: ${list(run.old)}',
-      if (untested.isNotEmpty)
-        'new public API without covering tests: '
-            '${untested.map((symbol) => '${symbol.name} (${symbol.location})').join(', ')}',
+      ?untestedLine,
     ];
     return notes.isEmpty
         ? GateResult(id, Verdict.pass)

@@ -122,6 +122,47 @@ void main() {
       });
     });
 
+    group('When a file violates declarative custom rules in ritual.yaml', () {
+      late GateResult result;
+      setUp(() async {
+        writeFile(
+          project(),
+          'lib/src/noisy.dart',
+          "import 'dart:io';\n\nvoid log(String text) {\n  print(text);\n  stdout.writeln(text);\n}\n",
+        );
+        result = (await gate(
+          [const LayersGate()],
+          config: const RitualConfig(
+            rules: [
+              CustomRule(
+                id: 'no-dart-io',
+                paths: ['lib/**'],
+                forbidImport: ['dart:io'],
+                message: 'Keep core platform-independent.',
+              ),
+              CustomRule(
+                id: 'no-print',
+                paths: ['lib/**'],
+                forbidCall: ['print'],
+                message: 'Use a logger instead of print().',
+              ),
+            ],
+          ),
+        )).single;
+      });
+
+      test('Then G5 blocks both the forbidden import and forbidden call', () {
+        expect(result.verdict, Verdict.fail);
+        expect(
+          fingerprint([result]),
+          unorderedEquals([
+            'layers|lib/src/noisy.dart|rule_no-dart-io',
+            'layers|lib/src/noisy.dart|rule_no-print',
+          ]),
+        );
+      });
+    });
+
     group('When slugify breaks', () {
       late List<GateResult> results;
       setUp(() async {

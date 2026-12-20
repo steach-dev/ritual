@@ -1,10 +1,11 @@
 # Ritual
 
-**Give your coding agent Dart and Flutter guardrails.**
+**Your Flutter & Dart standards, enforced on every agent edit.**
 
-Ritual plugs into Claude Code, Antigravity, Codex, or Cursor to give your agent project-aware
-intelligence (symbol index, conventions, design system, and Dart/Flutter skills over MCP) and
-deterministic verification gates that catch broken code before the agent calls a task done.
+Plug Ritual into Claude Code, Antigravity, Codex, or Cursor to inject your project conventions
+before line 1 (layers, design system, custom rules, symbol index, and Dart/Flutter skills) and
+automatically block overflows, layer leaks, controller leaks, design-system bypasses, and weakened
+tests — with zero `contract.yaml` required.
 
 ```text
 $ ritual verify --task counter
@@ -83,15 +84,18 @@ Want team-shared agent config committed to the repo instead of global setup? Run
   Flutter/Dart testing, codegen, Shelf, Dart Frog — plus your own `.ritual/skills/*.md` overrides.
 - **13 deterministic verification gates (`ritual verify`):**
   - Blocks hand edits to generated files (`*.g.dart`, `*.freezed.dart`, FlutterFlow, Serverpod) and
-    runs `build_runner --delete-conflicting-outputs` / `dart_frog` / `serverpod`.
-  - Checks formatting and `dart fix` (read-only by default; `--fix` to rewrite).
+    deleted or skipped existing tests (`test_weakened`), and runs `build_runner --delete-conflicting-outputs` / `dart_frog` / `serverpod`.
+  - Checks formatting and `dart fix` (read-only by default; `--fix` to rewrite; configurable `enforce.preset: strict`).
   - Runs baselined `dart analyze` (pre-existing debt stays quiet; new errors, warnings, and new-line
     deprecations fail).
-  - Enforces architecture layer boundaries (`presentation` / `domain` / `data` / `core`).
-  - Runs affected + full tests with pre-existing failure baselining and flake detection.
-  - Verifies contract acceptance criteria coverage, multi-surface Flutter layout/accessibility sweeps
-    with real fonts, CLI/HTTP/HTML probes, macOS live runtime checks, and duplicate/hardcoded-style
-    warnings.
+  - Enforces architecture layer boundaries (`presentation` / `domain` / `data` / `core`) and
+    declarative custom `rules:` (`forbid_import`, `forbid_call` via AST).
+  - Runs affected + full tests with pre-existing failure baselining, flake detection, and untested
+    new public API checks.
+  - Automatically sweeps changed Flutter widget tests across screen sizes and 200% text scaling
+    with real fonts (no contract required), catches undisposed controllers / controllers in
+    `build()` / `ref.watch` inside callbacks / design-system bypasses / hardcoded `l10n` strings /
+    oversized `build()` methods, and supports CLI/HTTP/HTML probes and macOS live checks.
 
 ## Optional: hands-off autonomous runs
 

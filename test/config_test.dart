@@ -22,8 +22,25 @@ const _customConfig = RitualConfig(
     ),
     Layer(name: 'domain', paths: ['lib/features/*/domain/**']),
   ],
+  rules: [
+    CustomRule(
+      id: 'no-navigator-push',
+      paths: ['lib/**'],
+      exclude: ['lib/core/routing/**'],
+      forbidCall: ['Navigator.push'],
+      message: 'Use GoRouter instead of Navigator.push.',
+    ),
+    CustomRule(
+      id: 'no-http',
+      paths: ['lib/features/*/presentation/**'],
+      forbidImport: ['package:http/**'],
+      message: 'Use repository clients instead of package:http.',
+      severity: RuleSeverity.warn,
+    ),
+  ],
   ui: UiConfig(
     themeFiles: ['lib/core/theme/**'],
+    maxBuildLines: 90,
     designSystem: DesignSystem(
       package: 'app_ui',
       components: ['packages/app_ui/lib/**'],
@@ -32,8 +49,14 @@ const _customConfig = RitualConfig(
     surfaces: [Surface(width: 390, height: 844, textScale: 1.5)],
     guidelines: [SweepGuideline.tapTarget, SweepGuideline.labels],
     isolatePerFile: true,
+    autoSweep: false,
+    maxAutoSweepFiles: 3,
   ),
   requireTestsForNewPublicApi: false,
+  enforcement: EnforcementConfig(
+    preset: EnforcementPreset.strict,
+    overrides: {EnforcedCheck.reuse: EnforcementLevel.warn},
+  ),
   budgets: Budgets(repairRounds: 2, runMinutes: 20, runUsd: 1.5),
   runner: RunnerConfig(model: 'claude-sonnet-5-5'),
 );
@@ -115,6 +138,28 @@ void main() {
     'an unknown sweep guideline',
     'version: 1\nui:\n  sweep:\n    guidelines: [tap_target, bogus]\n',
     'ui.sweep.guidelines[1]: unknown guideline "bogus"',
+  );
+  _rejects(
+    'an unknown enforce preset',
+    'version: 1\nenforce:\n  preset: extreme\n',
+    'enforce.preset: unknown preset "extreme"',
+  );
+  _rejects(
+    'an unknown enforce level',
+    'version: 1\nenforce:\n  style: deny\n',
+    'enforce.style: unknown enforcement "deny"',
+  );
+  _rejects(
+    'a custom rule missing both forbid_import and forbid_call',
+    'version: 1\nrules:\n  - id: empty\n    paths: ["lib/**"]\n    message: "Oops"\n',
+    'rules[0]: expected at least one of forbid_import or forbid_call',
+  );
+  _rejects(
+    'duplicate custom rule ids',
+    'version: 1\nrules:\n'
+        '  - id: dup\n    paths: ["lib/**"]\n    forbid_call: ["print"]\n    message: "No print"\n'
+        '  - id: dup\n    paths: ["lib/**"]\n    forbid_call: ["print"]\n    message: "No print"\n',
+    'rules[1].id: duplicate rule "dup"',
   );
   _rejects('no version', 'layers: []\n', 'version: required');
   _rejects(

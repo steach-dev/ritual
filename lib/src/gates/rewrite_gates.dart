@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:glob/glob.dart';
 import 'package:path/path.dart' as pathlib;
+import 'package:ritual_cli/src/config/enforcement.dart';
 import 'package:ritual_cli/src/gates/gate.dart';
 
 /// G2: `dart format` on changed, non-generated Dart files. Read-only unless `context.fix` is set.
@@ -13,11 +14,15 @@ class FormatGate implements Gate {
 
   @override
   Future<GateResult> run(GateContext context) async {
+    final level = context.config.enforcement.levelFor(EnforcedCheck.format);
+    if (level == EnforcementLevel.off && !context.fix) {
+      return GateResult(id, Verdict.skip, detail: 'disabled by enforce');
+    }
     final files = _targetFiles(context);
     if (files.isEmpty) {
       return GateResult(id, Verdict.skip, detail: 'no changed Dart files');
     }
-    if (!context.fix) return _checkFormat(context, files);
+    if (!context.fix) return _checkFormat(context, files, level);
     return _applyRewrite(
       context,
       id,
@@ -30,6 +35,7 @@ class FormatGate implements Gate {
   Future<GateResult> _checkFormat(
     GateContext context,
     List<String> files,
+    EnforcementLevel level,
   ) async {
     final result = await context.dart([
       'format', '--output=none', '--set-exit-if-changed', ...files, //
@@ -41,11 +47,16 @@ class FormatGate implements Gate {
           line.substring('Changed '.length).trim(),
     ];
     final names = unformatted.isEmpty ? files : unformatted;
+    final blocking = level == EnforcementLevel.block;
     return GateResult(
       id,
-      Verdict.warn,
+      blocking ? Verdict.fail : Verdict.warn,
       detail:
           'needs formatting: ${names.join(', ')} (run `ritual verify --fix`)',
+      failures: [
+        if (blocking)
+          for (final file in names) (gate: id, file: file, code: 'unformatted'),
+      ],
     );
   }
 }

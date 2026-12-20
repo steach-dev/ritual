@@ -191,5 +191,45 @@ void main() {
         });
       },
     );
+
+    group('When no contract targets exist and a widget overflows', () {
+      late GateResult autoResult;
+      late GateResult disabledResult;
+      setUp(() async {
+        _seed(project(), 'const $_longRow');
+        autoResult = await _sweep(project(), targets: const []);
+        disabledResult = await _sweep(
+          project(),
+          targets: const [],
+          config: const RitualConfig(ui: UiConfig(autoSweep: false)),
+        );
+      });
+
+      test(
+        'Then zero-contract auto-sweep catches the overflow unless disabled',
+        () {
+          expect(autoResult.verdict, Verdict.fail, reason: autoResult.detail);
+          expect(autoResult.detail, contains('A RenderFlex overflowed by'));
+          expect(disabledResult.verdict, Verdict.skip);
+        },
+      );
+    });
+
+    group('When no contract targets exist and only a pure unit test changes', () {
+      late GateResult result;
+      setUp(() async {
+        writeFile(
+          project(),
+          'test/math_test.dart',
+          "import 'package:test/test.dart';\nvoid main() => test('Then adds', () => expect(1 + 1, 2));\n",
+        );
+        result = await _sweep(project(), targets: const []);
+      });
+
+      test('Then auto-sweep skips non-widget tests cleanly', () {
+        expect(result.verdict, Verdict.skip);
+        expect(result.detail, 'no changed widget tests');
+      });
+    });
   });
 }

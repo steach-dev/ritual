@@ -3,6 +3,7 @@ library;
 
 import 'dart:io';
 
+import 'package:ritual_cli/src/config/config.dart';
 import 'package:ritual_cli/src/contract/criterion.dart';
 import 'package:ritual_cli/src/gates/analyze_gate.dart';
 import 'package:ritual_cli/src/gates/gate.dart';
@@ -54,12 +55,14 @@ void main() {
       List<Gate> gates, {
       TaskScope? scope,
       bool fix = false,
+      RitualConfig config = const RitualConfig(),
     }) => runGatesAt(
       project(),
       gates,
       baseline: baseline,
       scope: scope,
       fix: fix,
+      config: config,
     );
 
     group('When a generated file is edited without its source', () {
@@ -263,6 +266,71 @@ void main() {
         expect(keys, [
           'analyze|lib/src/extra.dart|deprecated_member_use_from_same_package',
         ]);
+      });
+    });
+
+    group(
+      'When an existing test case is deleted from test/slugify_test.dart',
+      () {
+        late GateResult standardResult;
+        late GateResult relaxedResult;
+        setUp(() async {
+          writeFile(
+            project(),
+            'test/slugify_test.dart',
+            "import 'package:test/test.dart';\nvoid main() {}\n",
+          );
+          standardResult = (await gate([const GuardGate()])).single;
+          relaxedResult = (await gate(
+            [const GuardGate()],
+            config: const RitualConfig(
+              enforcement: EnforcementConfig(preset: EnforcementPreset.relaxed),
+            ),
+          )).single;
+        });
+
+        test('Then G0 blocks under standard and warns under relaxed', () {
+          expect(standardResult.verdict, Verdict.fail);
+          expect(fingerprint([standardResult]), [
+            'guard|test/slugify_test.dart|test_weakened',
+          ]);
+          expect(relaxedResult.verdict, Verdict.warn);
+        });
+      },
+    );
+
+    group('When skip: true is added to an existing test', () {
+      late GateResult result;
+      setUp(() async {
+        final original = readFile(project(), 'test/slugify_test.dart');
+        writeFile(
+          project(),
+          'test/slugify_test.dart',
+          original.replaceFirst('});', '}, skip: true);'),
+        );
+        result = (await gate([const GuardGate()])).single;
+      });
+
+      test('Then G0 blocks with test_weakened', () {
+        expect(result.verdict, Verdict.fail);
+        expect(result.detail, contains('removed or skipped existing test'));
+      });
+    });
+
+    group('When unformatted code is checked under enforce.preset: strict', () {
+      late GateResult result;
+      setUp(() async {
+        writeFile(project(), 'lib/src/messy.dart', 'int   messy(  )=>1;\n');
+        result = (await gate(
+          [const FormatGate()],
+          config: const RitualConfig(
+            enforcement: EnforcementConfig(preset: EnforcementPreset.strict),
+          ),
+        )).single;
+      });
+
+      test('Then G2 fails instead of warning', () {
+        expect(result.verdict, Verdict.fail);
       });
     });
   });

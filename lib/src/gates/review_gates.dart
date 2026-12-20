@@ -5,10 +5,12 @@ import 'package:analyzer/dart/ast/ast.dart';
 import 'package:analyzer/dart/ast/visitor.dart';
 import 'package:glob/glob.dart';
 import 'package:path/path.dart' as pathlib;
+import 'package:ritual_cli/src/config/enforcement.dart';
 import 'package:ritual_cli/src/design/design_system.dart';
 import 'package:ritual_cli/src/detect/detect.dart';
 import 'package:ritual_cli/src/gates/changes.dart';
 import 'package:ritual_cli/src/gates/gate.dart';
+import 'package:ritual_cli/src/gates/quality_checks.dart';
 import 'package:ritual_cli/src/index/index_model.dart';
 import 'package:ritual_cli/src/index/project_index.dart';
 
@@ -37,6 +39,10 @@ class ReuseGate implements Gate {
 
   @override
   Future<GateResult> run(GateContext context) async {
+    final level = context.config.enforcement.levelFor(EnforcedCheck.reuse);
+    if (level == EnforcementLevel.off) {
+      return GateResult(id, Verdict.skip, detail: 'disabled by enforce');
+    }
     final index = context.currentIndex();
     final added = await newPublicDeclarations(context, index);
     final addedNames = {for (final symbol in added) symbol.name};
@@ -46,21 +52,20 @@ class ReuseGate implements Gate {
             when matches.isNotEmpty)
           (symbol: symbol, matches: matches),
     ];
-    return flagged.isEmpty
-        ? GateResult(id, Verdict.pass)
-        : GateResult(
-            id,
-            Verdict.warn,
-            detail: [
-              'GATE reuse: reuse or extend these instead of adding near-duplicates',
-              for (final (:symbol, :matches) in flagged)
-                '- ${symbol.name} (${symbol.location}) is like: ${matches.join(', ')}',
-            ].join('\n'),
-            failures: [
-              for (final (:symbol, matches: _) in flagged)
-                (gate: id, file: symbol.file, code: symbol.name),
-            ],
-          );
+    if (flagged.isEmpty) return GateResult(id, Verdict.pass);
+    return GateResult(
+      id,
+      level == EnforcementLevel.block ? Verdict.fail : Verdict.warn,
+      detail: [
+        'GATE reuse: reuse or extend these instead of adding near-duplicates',
+        for (final (:symbol, :matches) in flagged)
+          '- ${symbol.name} (${symbol.location}) is like: ${matches.join(', ')}',
+      ].join('\n'),
+      failures: [
+        for (final (:symbol, matches: _) in flagged)
+          (gate: id, file: symbol.file, code: symbol.name),
+      ],
+    );
   }
 
   List<String> _lookalikes(
@@ -126,18 +131,25 @@ Iterable<String> _ownCode(GateContext context, List<String> files) =>
 
 /// What G11 reports, with its fingerprint code.
 enum StyleIssue {
-  literalColor('literal_color'),
-  literalFontSize('literal_font_size'),
-  rawWidget('raw_widget');
+  literalColor('literal_color', EnforcedCheck.style),
+  literalFontSize('literal_font_size', EnforcedCheck.style),
+  rawWidget('raw_widget', EnforcedCheck.rawWidget);
 
-  const StyleIssue(this.code);
+  const StyleIssue(this.code, this.check);
   final String code;
+  final EnforcedCheck check;
 }
 
-typedef _Finding = ({String file, int line, StyleIssue issue, String message});
+typedef _Finding = ({
+  String file,
+  int line,
+  String code,
+  String message,
+  EnforcementLevel level,
+});
 
-/// G11 (Flutter): new lines outside theme and design-system files must take colors and text
-/// sizes from the theme or tokens, and use design-system components over the widgets they wrap.
+/// G11: Flutter style rules (colors, text sizes, design-system wrappers) plus diff-scoped
+/// AST quality checks (controller disposal, build hygiene, Riverpod callbacks, l10n, empty catch).
 class StyleGate implements Gate {
   const StyleGate(this.profile, this.catalog);
 
@@ -149,9 +161,6 @@ class StyleGate implements Gate {
 
   @override
   Future<GateResult> run(GateContext context) async {
-    if (!profile.usesFlutter) {
-      return GateResult(id, Verdict.skip, detail: 'not a Flutter project');
-    }
     final exempt = [
       for (final glob in [
         ...context.config.ui.themeFiles,
@@ -160,37 +169,90 @@ class StyleGate implements Gate {
       ])
         Glob(glob),
     ];
+    final hasL10n = usesLocalization(context.root, profile);
     final findings = [
       for (final path in _ownCode(context, context.changes.dartFiles))
-        if (!exempt.any((glob) => glob.matches(path)))
-          ..._findings(context, path),
+        ..._findings(
+          context,
+          path,
+          exemptFromStyle: exempt.any((glob) => glob.matches(path)),
+          hasL10n: hasL10n,
+        ),
     ];
-    if (findings.isEmpty) return GateResult(id, Verdict.pass);
+    if (findings.isEmpty) {
+      return profile.usesFlutter
+          ? GateResult(id, Verdict.pass)
+          : GateResult(id, Verdict.skip, detail: 'not a Flutter project');
+    }
+    final blocking = findings.any(
+      (finding) => finding.level == EnforcementLevel.block,
+    );
     return GateResult(
       id,
-      Verdict.warn,
+      blocking ? Verdict.fail : Verdict.warn,
       detail: [
-        'GATE style: ${findings.length} finding(s)',
+        'GATE style${blocking ? ' FAILED' : ''}: ${findings.length} finding(s)',
         for (final finding in findings)
-          '- ${finding.file}:${finding.line} ${finding.issue.code}: ${finding.message}',
+          '- ${finding.file}:${finding.line} ${finding.code}: ${finding.message}',
       ].join('\n'),
+      failures: [
+        for (final finding in findings)
+          if (finding.level == EnforcementLevel.block)
+            (gate: id, file: finding.file, code: finding.code),
+      ],
     );
   }
 
-  List<_Finding> _findings(GateContext context, String path) {
+  List<_Finding> _findings(
+    GateContext context,
+    String path, {
+    required bool exemptFromStyle,
+    required bool hasL10n,
+  }) {
     final content = File(
       pathlib.join(context.root.path, path),
     ).readAsStringSync();
     final unit = parseString(content: content, throwIfDiagnostics: false).unit;
-    final visitor = _StyleVisitor(_colorAdvice(), catalog?.wrapMap ?? const {});
-    unit.accept(visitor);
     final added = context.changes.addedLines(path);
-    return [
-      for (final (:offset, :issue, :message) in visitor.found)
-        if (unit.lineInfo.getLocation(offset).lineNumber case final line
-            when added.contains(line))
-          (file: path, line: line, issue: issue, message: message),
-    ];
+    final enforce = context.config.enforcement;
+    final found = <_Finding>[];
+    if (profile.usesFlutter && !exemptFromStyle) {
+      final visitor = _StyleVisitor(
+        _colorAdvice(),
+        catalog?.wrapMap ?? const {},
+      );
+      unit.accept(visitor);
+      for (final (:offset, :issue, :message) in visitor.found) {
+        final level = enforce.levelFor(issue.check);
+        if (level == EnforcementLevel.off) continue;
+        final line = unit.lineInfo.getLocation(offset).lineNumber;
+        if (added.contains(line)) {
+          found.add((
+            file: path,
+            line: line,
+            code: issue.code,
+            message: message,
+            level: level,
+          ));
+        }
+      }
+    }
+    for (final finding in findQualityIssues(unit, path, added, (
+      profile: profile,
+      checkL10n: hasL10n && !exemptFromStyle,
+      maxBuildLines: context.config.ui.maxBuildLines,
+    ))) {
+      final level = enforce.levelFor(finding.issue.check);
+      if (level == EnforcementLevel.off) continue;
+      found.add((
+        file: finding.file,
+        line: finding.line,
+        code: finding.issue.code,
+        message: finding.message,
+        level: level,
+      ));
+    }
+    return found;
   }
 
   String _colorAdvice() {

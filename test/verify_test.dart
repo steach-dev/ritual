@@ -118,6 +118,10 @@ void main() {
       test('Then it exits 0', () {
         expect(run.exitCode, 0, reason: run.out);
       });
+
+      test('Then the scorecard summarizes passed gates and warnings', () {
+        expect(run.out, contains('Ready for review ('));
+      });
     });
 
     group(
