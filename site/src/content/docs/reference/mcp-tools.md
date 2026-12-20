@@ -22,7 +22,7 @@ servers to target any workspace cleanly.
 | `ritual_skills` | `name?`, `project?` | Full Markdown bodies of Dart/Flutter skills matching this project (bundled + `.ritual/skills/*.md`). Pass `name` to read one specific skill. |
 | `ritual_dependents` | `path`, `project?` | Every project file that imports `path` (project-relative, e.g. `lib/a.dart`) and every test covering it. |
 | `ritual_contract_check` | `contract`, `project?` | Validates `contract.yaml` text against the project: returns `"valid"` or every problem with its YAML path. |
-| `ritual_verify` | `base?`, `task_id?`, `affected?`, `project?` | Runs read-only verification gates against `base` (default `HEAD`), returning both text and structured JSON (`{blocked, gates}`). Pass `affected: true` for fast incremental checks. |
+| `ritual_verify` | `base?`, `task_id?`, `package?`, `affected?`, `project?` | Runs read-only verification gates against `base` (default `HEAD`), returning both text and structured JSON (`{blocked, summary, gates}`). Pass `affected: true` for fast incremental checks or `package` for a workspace member. |
 
 ## Valid `kind` values
 

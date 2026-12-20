@@ -77,11 +77,11 @@ ritual doctor [--project <dir>] [--json]
 
 ### ritual verify
 
-Runs the verification gates (`G0`–`G12`) on your working tree against a git ref. Read-only by
+Runs the verification gates (`G0`–`G13`) on your working tree against a git ref. Read-only by
 default; never calls an LLM.
 
 ```bash
-ritual verify [--project <dir>] [--base <ref>] [--task <id>] [--fix] [--affected] [--json]
+ritual verify [--project <dir>] [--base <ref>] [--task <id>] [--package <name>] [--fix] [--affected] [--json] [--markdown] [--github-annotations] [--fail-on-warn]
 ```
 
 | Option | Description |
@@ -89,9 +89,31 @@ ritual verify [--project <dir>] [--base <ref>] [--task <id>] [--fix] [--affected
 | `--project` | Project directory (default `.`). |
 | `--base` | Git ref to diff and baseline against (default `HEAD`). |
 | `--task` | Task id whose `.ritual/tasks/<id>/contract.yaml` supplies scope, criteria, UI targets, probes, and gate selection. |
+| `--package` | Melos or pub workspace member name or relative path to verify in isolation. |
 | `--fix` | Apply `dart format` and `dart fix --apply` to changed non-generated Dart files before analysis. |
 | `--affected` | Fast mode for interactive loops: run only tests affected by changes and skip cold `dart fix --dry-run` checks. |
-| `--json` | Print `{blocked, gates}` as JSON instead of the text gate table. |
+| `--json` | Print `{blocked, summary, gates}` as JSON instead of the text gate table. |
+| `--markdown` | Print a GitHub-flavored Markdown gate table and expandable digests (for PR comments and job summaries). |
+| `--github-annotations` | Emit GitHub Actions `::error` / `::warning` workflow annotations on `stderr`. |
+| `--fail-on-warn` | Exit `1` when any gate emits a warning, not only when a gate blocks. |
+
+---
+
+### ritual audit
+
+Scans the entire codebase (independent of git diff) for pre-existing layer violations, custom
+`rules:` violations, Flutter style and AST quality debt, and public `lib/` files with no covering
+tests.
+
+```bash
+ritual audit [--project <dir>] [--json] [--fail-on-debt]
+```
+
+| Option | Description |
+|---|---|
+| `--project` | Project directory (default `.`). |
+| `--json` | Print the audit report and category counts as JSON. |
+| `--fail-on-debt` | Exit `1` when any debt findings are reported. |
 
 ---
 
