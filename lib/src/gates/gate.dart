@@ -66,6 +66,7 @@ class GateContext {
     required this.parser,
     this.scope,
     this.fix = false,
+    this.affected = false,
     Future<AnalyzerBaseline> Function()? loadBaseline,
     Future<ChangeSet> Function()? reloadChanges,
   }) : _changes = changes,
@@ -86,6 +87,10 @@ class GateContext {
 
   /// Whether rewriting gates (G2 format, G3 fix) may modify files on disk.
   final bool fix;
+
+  /// Whether gates favor fast incremental checks over whole-project scans: G3 skips cold
+  /// `dart fix --dry-run` unless [fix] is set, and G6 stops after affected tests pass.
+  final bool affected;
 
   /// Analyzer diagnostics present before the change (when already loaded).
   AnalyzerBaseline get baseline => _baseline ?? AnalyzerBaseline.empty;
@@ -121,6 +126,7 @@ class GateContext {
       command.first,
       command.skip(1).toList(),
       workingDirectory: root.path,
+      runInShell: needsShell(command.first),
     );
   }
 }

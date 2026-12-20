@@ -10,6 +10,7 @@ import 'package:ritual_cli/src/detect/detect.dart';
 import 'package:ritual_cli/src/gates/gate.dart';
 import 'package:ritual_cli/src/gates/test_gates.dart';
 import 'package:ritual_cli/src/index/index_model.dart';
+import 'package:ritual_cli/src/toolchain/toolchain.dart';
 import 'package:yaml/yaml.dart';
 
 const _sweepTimeout = Duration(minutes: 5);
@@ -116,12 +117,27 @@ class SweepGate implements Gate {
     GateContext context,
     List<String> files,
   ) async {
+    final fonts = _projectFonts(context.root);
+    if (!context.config.ui.isolatePerFile || files.length <= 1) {
+      return _sweepBatch(context, files, fonts);
+    }
+    return [
+      for (final file in files) ...await _sweepBatch(context, [file], fonts),
+    ];
+  }
+
+  Future<List<TestOutcome>> _sweepBatch(
+    GateContext context,
+    List<String> files,
+    Map<String, List<String>> fonts,
+  ) async {
     final wrapper = File(pathlib.join(context.root.path, sweepTestPath))
       ..writeAsStringSync(
         sweepWrapper(
           files,
           context.config.ui.surfaces,
-          _projectFonts(context.root),
+          fonts,
+          guidelines: context.config.ui.guidelines,
         ),
       );
     try {
@@ -148,6 +164,7 @@ Future<ProcessResult> _runWithTimeout(
     command.first,
     command.skip(1).toList(),
     workingDirectory: workingDirectory,
+    runInShell: needsShell(command.first),
   );
   final stdoutFuture = process.stdout.transform(utf8.decoder).join();
   final stderrFuture = process.stderr.transform(utf8.decoder).join();
@@ -207,8 +224,9 @@ Map<String, List<String>> _projectFonts(Directory root) {
 String sweepWrapper(
   List<String> files,
   List<Surface> surfaces,
-  Map<String, List<String>> projectFonts,
-) {
+  Map<String, List<String>> projectFonts, {
+  List<SweepGuideline> guidelines = SweepGuideline.values,
+}) {
   final aliases = [
     for (final (index, file) in files.indexed)
       (alias: 'sweep$index', file: pathlib.posix.relative(file, from: 'test')),
@@ -237,6 +255,10 @@ String sweepWrapper(
         ].join(', '),
       )
       .replaceFirst(
+        '/*guidelines*/',
+        [for (final guideline in guidelines) guideline.symbol].join(', '),
+      )
+      .replaceFirst(
         '/*mains*/',
         [for (final (:alias, file: _) in aliases) '$alias.main();'].join(' '),
       );
@@ -258,11 +280,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 const _surfaces = <(double, double, double)>[/*surfaces*/];
 const _projectFonts = <(String, List<String>)>[/*fonts*/];
-const _guidelines = <AccessibilityGuideline>[
-  androidTapTargetGuideline,
-  labeledTapTargetGuideline,
-  textContrastGuideline,
-];
+const _guidelines = <AccessibilityGuideline>[/*guidelines*/];
 
 /// The guidelines only read the binding.
 class _Tester implements WidgetTester {

@@ -268,7 +268,10 @@ class _Hook {
     try {
       final changes = await ChangeSet.fromGit(event.root, base);
       if (!changes.paths.any(_isDart)) return 0;
-      final report = await verify(event.root, base: base);
+      final report = await verify(
+        event.root,
+        options: VerifyOptions(base: base, affected: true),
+      );
       if (!report.blocked) return 0;
       if (event.retried) {
         _tell(

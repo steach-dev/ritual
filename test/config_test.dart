@@ -30,6 +30,8 @@ const _customConfig = RitualConfig(
       tokens: ['packages/app_ui/lib/src/tokens/**'],
     ),
     surfaces: [Surface(width: 390, height: 844, textScale: 1.5)],
+    guidelines: [SweepGuideline.tapTarget, SweepGuideline.labels],
+    isolatePerFile: true,
   ),
   requireTestsForNewPublicApi: false,
   budgets: Budgets(repairRounds: 2, runMinutes: 20, runUsd: 1.5),
@@ -108,6 +110,11 @@ void main() {
     'a surface without a height',
     'version: 1\nui:\n  sweep:\n    surfaces:\n      - width: 360\n',
     'ui.sweep.surfaces[0].height: required',
+  );
+  _rejects(
+    'an unknown sweep guideline',
+    'version: 1\nui:\n  sweep:\n    guidelines: [tap_target, bogus]\n',
+    'ui.sweep.guidelines[1]: unknown guideline "bogus"',
   );
   _rejects('no version', 'layers: []\n', 'version: required');
   _rejects(

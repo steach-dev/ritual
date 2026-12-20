@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:path/path.dart' as pathlib;
 import 'package:ritual_cli/src/config/config.dart';
 import 'package:ritual_cli/src/contract/criterion.dart';
 import 'package:ritual_cli/src/detect/detect.dart';
@@ -25,13 +26,13 @@ void writeDartFrogProject(Directory root) {
 
 /// Writes [content] to [path] under [root], creating folders.
 void writeFile(Directory root, String path, String content) {
-  final file = File('${root.path}/$path');
+  final file = File(pathlib.join(root.path, path));
   file.parent.createSync(recursive: true);
   file.writeAsStringSync(content);
 }
 
 String readFile(Directory root, String path) =>
-    File('${root.path}/$path').readAsStringSync();
+    File(pathlib.join(root.path, path)).readAsStringSync();
 
 /// Runs [tool] in [root] and throws when it fails.
 Future<void> runOrThrow(
@@ -43,6 +44,7 @@ Future<void> runOrThrow(
     tool,
     arguments,
     workingDirectory: root.path,
+    runInShell: needsShell(tool),
   );
   if (result.exitCode != 0) {
     throw ProcessException(
@@ -81,6 +83,7 @@ Future<List<GateResult>> runGatesAt(
   RitualConfig config = const RitualConfig(),
   Toolchain? toolchain,
   bool fix = false,
+  bool affected = false,
 }) async => runGates(
   GateContext(
     root: root,
@@ -91,6 +94,7 @@ Future<List<GateResult>> runGatesAt(
     parser: _parser(root, config),
     scope: scope,
     fix: fix,
+    affected: affected,
   ),
   gates,
 );

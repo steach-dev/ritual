@@ -30,6 +30,12 @@ class VerifyCommand extends Command<int> with ProjectOption {
             'Apply dart format and dart fix to changed files (default is read-only).',
       )
       ..addFlag(
+        'affected',
+        negatable: false,
+        help:
+            'Run only tests affected by changes and skip cold dart fix checks.',
+      )
+      ..addFlag(
         'json',
         negatable: false,
         help: 'Print the result as JSON instead of the gate table.',
@@ -51,12 +57,15 @@ class VerifyCommand extends Command<int> with ProjectOption {
     try {
       final report = await verify(
         projectRoot,
-        base: argResults!.option('base')!,
-        taskId: argResults!.option('task'),
-        fix: argResults!.flag('fix'),
-        onGate: streamRows
-            ? (result) => _out.writeln(VerifyReport.row(result))
-            : null,
+        options: VerifyOptions(
+          base: argResults!.option('base')!,
+          taskId: argResults!.option('task'),
+          fix: argResults!.flag('fix'),
+          affected: argResults!.flag('affected'),
+          onGate: streamRows
+              ? (result) => _out.writeln(VerifyReport.row(result))
+              : null,
+        ),
       );
       _out.writeln(
         asJson

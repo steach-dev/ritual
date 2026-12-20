@@ -1,4 +1,5 @@
 import 'package:glob/glob.dart';
+import 'package:path/path.dart' as pathlib;
 
 import 'package:ritual_cli/src/config/config.dart';
 import 'package:ritual_cli/src/design/design_system.dart';
@@ -27,6 +28,11 @@ const _widePlatforms = {
   AppPlatform.linux,
 };
 
+final _themeFileName = RegExp(
+  r'(^|_)(theme|themes|colors|palette)(_|\.)',
+  caseSensitive: false,
+);
+
 /// What the user decides in `ritual init`'s question batch.
 typedef InitAnswers = ({
   bool enforceLayers,
@@ -44,6 +50,7 @@ class InitProposal {
     required this.surfaces,
     required this.generatedGlobs,
     required this.designSystem,
+    this.themeFiles = const [],
   });
 
   /// Layer rules inferred from the folder layout; empty when no known layout is found.
@@ -60,11 +67,15 @@ class InitProposal {
   /// The design system found in the project, if any (ARCHITECTURE §3.12).
   final DesignSystem? designSystem;
 
+  /// Theme file globs detected in Flutter projects for G11 style exemptions.
+  final List<String> themeFiles;
+
   RitualConfig toConfig(InitAnswers answers) => RitualConfig(
     generatedGlobs: generatedGlobs,
     frameworkOverrides: {FrameworkCategory.state: ?answers.stateFramework},
     layers: answers.enforceLayers ? layers : const [],
     ui: UiConfig(
+      themeFiles: themeFiles,
       surfaces: surfaces,
       designSystem: answers.useDesignSystem ? designSystem : null,
     ),
@@ -75,6 +86,13 @@ class InitProposal {
 /// Derives init's proposal from the detected [profile] and the project [index].
 InitProposal propose(ProjectProfile profile, ProjectIndex index) {
   final layers = _inferLayers(index);
+  final designSystem = proposeDesignSystem(profile, index);
+  final generatedGlobs = {
+    ...RitualConfig.defaultGeneratedGlobs,
+    if (profile.usesDartFrog) ...['.dart_frog/**', 'build/**'],
+    if (profile.usesServerpod) 'lib/src/generated/**',
+    for (final trait in profile.traits) ...trait.protectedGlobs,
+  }.toList();
   return InitProposal(
     layers: layers,
     violations: LayerMap(layers).violations(index),
@@ -90,14 +108,51 @@ InitProposal propose(ProjectProfile profile, ProjectIndex index) {
             !profile.platforms.any(_widePlatforms.contains)
         ? UiConfig.phoneSurfaces
         : UiConfig.defaultSurfaces,
-    generatedGlobs: {
-      ...RitualConfig.defaultGeneratedGlobs,
-      if (profile.usesDartFrog) ...['.dart_frog/**', 'build/**'],
-      if (profile.usesServerpod) 'lib/src/generated/**',
-      for (final trait in profile.traits) ...trait.protectedGlobs,
-    }.toList(),
-    designSystem: proposeDesignSystem(profile, index),
+    generatedGlobs: generatedGlobs,
+    designSystem: designSystem,
+    themeFiles: _inferThemeFiles(
+      profile,
+      index,
+      designSystem,
+      generatedGlobs: generatedGlobs,
+    ),
   );
+}
+
+/// Infers `ui.theme_files` globs for Flutter projects so G11 does not flag theme definitions.
+List<String> _inferThemeFiles(
+  ProjectProfile profile,
+  ProjectIndex index,
+  DesignSystem? designSystem, {
+  required List<String> generatedGlobs,
+}) {
+  if (!profile.usesFlutter) return const [];
+  final covered = [
+    for (final glob in [...?designSystem?.tokens, ...generatedGlobs])
+      Glob(glob),
+  ];
+  final folderGlobs = <String>{};
+  final singleFiles = <String>{};
+  for (final path in index.files.keys) {
+    if (!path.startsWith('lib/') || covered.any((glob) => glob.matches(path))) {
+      continue;
+    }
+    final segments = pathlib.posix.split(path);
+    final themeIndex = segments.indexWhere(
+      (segment) => segment == 'theme' || segment == 'themes',
+    );
+    if (themeIndex > 0 && themeIndex < segments.length - 1) {
+      folderGlobs.add('${segments.take(themeIndex + 1).join('/')}/**');
+    } else if (_themeFileName.hasMatch(segments.last)) {
+      singleFiles.add(path);
+    }
+  }
+  final folders = [for (final glob in folderGlobs) Glob(glob)];
+  return [
+    ...folderGlobs,
+    for (final file in singleFiles)
+      if (!folders.any((glob) => glob.matches(file))) file,
+  ]..sort();
 }
 
 /// Clean layers that hold at least one project file; `may_import` only names layers present.

@@ -73,11 +73,13 @@ void main() {
     Future<List<GateResult>> gate(
       List<Gate> gates, {
       RitualConfig config = const RitualConfig(),
+      bool affected = false,
     }) async => runGatesAt(
       project(),
       gates,
       baseline: AnalyzerBaseline.empty,
       config: config,
+      affected: affected,
     );
 
     List<Gate> testAndContract() => [
@@ -198,6 +200,44 @@ void main() {
       );
     });
 
+    group(
+      'When an unaffected test fails and affected mode runs on another change',
+      () {
+        late GateResult result;
+        setUp(() async {
+          writeFile(
+            project(),
+            'test/other_test.dart',
+            "import 'dart:io';\n\n"
+                "import 'package:test/test.dart';\n\n"
+                "void main() => test(\n"
+                "  'Then other',\n"
+                "  () => expect(File('flag.txt').readAsStringSync(), 'ok'),\n"
+                ");\n",
+          );
+          writeFile(project(), 'flag.txt', 'ok');
+          await runOrThrow(project(), 'git', ['add', '.']);
+          await runOrThrow(project(), 'git', [
+            '-c', 'user.name=ritual', '-c', 'user.email=ritual@example.com', //
+            'commit', '--quiet', '--no-gpg-sign', '-m', 'other test',
+          ]);
+          writeFile(project(), 'flag.txt', 'broken');
+          writeFile(
+            project(),
+            _slugify,
+            '${readFile(project(), _slugify)}// touched\n',
+          );
+          result = (await gate([
+            TestsGate(TestRunner.dart, report),
+          ], affected: true)).single;
+        });
+
+        test('Then G6 stops after the passing affected tests', () {
+          expect(result.verdict, Verdict.pass);
+        });
+      },
+    );
+
     group('When a criterion test fails only on its first run', () {
       late List<GateResult> results;
       setUp(() async {
@@ -263,5 +303,49 @@ void main() {
         expect(keys, ['contract|A1|no_test']);
       });
     });
+
+    group('When a new public function is added without any covering test', () {
+      late GateResult result;
+      setUp(() async {
+        writeFile(
+          project(),
+          'lib/src/shout.dart',
+          'String shout(String text) => text.toUpperCase();\n',
+        );
+        result = (await gate([TestsGate(TestRunner.dart, report)])).single;
+      });
+
+      test('Then G6 warns that the new public API lacks tests', () {
+        expect(result.verdict, Verdict.warn);
+        expect(
+          result.detail,
+          contains(
+            'new public API without covering tests: shout (lib/src/shout.dart:1)',
+          ),
+        );
+      });
+    });
+
+    group(
+      'When a new public function lacks tests and require_for_new_public_api is false',
+      () {
+        late GateResult result;
+        setUp(() async {
+          writeFile(
+            project(),
+            'lib/src/shout.dart',
+            'String shout(String text) => text.toUpperCase();\n',
+          );
+          result = (await gate(
+            [TestsGate(TestRunner.dart, report)],
+            config: const RitualConfig(requireTestsForNewPublicApi: false),
+          )).single;
+        });
+
+        test('Then G6 passes without warning', () {
+          expect(result.verdict, Verdict.pass, reason: result.detail);
+        });
+      },
+    );
   });
 }
