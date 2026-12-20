@@ -9,6 +9,7 @@ import 'package:ritual_cli/src/gates/base_checkout.dart';
 import 'package:ritual_cli/src/gates/changes.dart';
 import 'package:ritual_cli/src/gates/codegen_gate.dart';
 import 'package:ritual_cli/src/gates/compose.dart';
+import 'package:ritual_cli/src/gates/custom_gate.dart';
 import 'package:ritual_cli/src/gates/gate.dart';
 import 'package:ritual_cli/src/gates/guard_gate.dart';
 import 'package:ritual_cli/src/gates/layers_gate.dart';
@@ -257,6 +258,7 @@ List<Gate> _gates(
     ReuseGate(catalog),
     StyleGate(project.profile, catalog),
     LiveGate(project.profile, contract?.uiTargets ?? const [], launchLiveApp),
+    const CustomGatesGate(),
   ];
   final chosen = contract?.gates;
   return chosen == null

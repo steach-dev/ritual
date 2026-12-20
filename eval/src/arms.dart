@@ -122,7 +122,7 @@ Future<ArmResult> runArm(
 Future<List<Skill>> _skills(OpenProject project) async => selectSkills(
   project.profile,
   Stage.implement,
-  shipped: loadSkills(await shippedSkillsDir()).skills,
+  shipped: loadBundledSkills().skills,
 );
 
 /// One agent session in [workspace]; with [judged], Ritual's gates decide green or blocked once.

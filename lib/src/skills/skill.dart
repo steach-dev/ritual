@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'dart:isolate';
 
 import 'package:path/path.dart' as pathlib;
 import 'package:pub_semver/pub_semver.dart';
@@ -7,6 +6,7 @@ import 'package:ritual_cli/src/context/context_pack.dart';
 import 'package:ritual_cli/src/detect/detect.dart';
 import 'package:ritual_cli/src/project.dart';
 import 'package:ritual_cli/src/runner/runner.dart';
+import 'package:ritual_cli/src/skills/bundled_skills.dart';
 import 'package:ritual_cli/src/yaml/yaml_doc.dart';
 import 'package:yaml/yaml.dart';
 
@@ -207,12 +207,20 @@ const projectSkillsPath = '.ritual/skills';
   return (skills: skills, errors: errors);
 }
 
-/// The skills shipped with Ritual (`lib/skills/`).
-Future<Directory> shippedSkillsDir() async {
-  final uri = await Isolate.resolvePackageUri(
-    Uri.parse('package:ritual_cli/skills/'),
-  );
-  return Directory.fromUri(uri!);
+/// Loads every skill embedded in Ritual (`lib/skills/*.md`), AOT-safe with zero package-URI lookup.
+({Map<String, Skill> skills, List<String> errors}) loadBundledSkills() {
+  final skills = <String, Skill>{};
+  final errors = <String>[];
+  for (final MapEntry(key: fileName, value: text)
+      in bundledSkillFiles.entries) {
+    final (:skill, errors: problems) = parseSkill(text);
+    if (skill == null) {
+      errors.addAll([for (final problem in problems) '$fileName: $problem']);
+    } else {
+      skills[skill.name] = skill;
+    }
+  }
+  return (skills: skills, errors: errors);
 }
 
 /// The skills for [stage] (or all matching skills when [stage] is null) in a project with
@@ -224,22 +232,30 @@ List<Skill> selectSkills(
   required Map<String, Skill> shipped,
   Map<String, Skill> project = const {},
   Map<FrameworkCategory, Framework> frameworkOverrides = const {},
-}) => [
-  for (final skill in {...shipped, ...project}.values)
-    if ((stage == null || skill.stages.contains(stage)) &&
-        skill.appliesWhen.matches(
-          profile,
-          frameworkOverrides: frameworkOverrides,
-        ))
-      skill,
-]..sort((left, right) => left.name.compareTo(right.name));
+}) {
+  final matched = [
+    for (final skill in {...shipped, ...project}.values)
+      if ((stage == null || skill.stages.contains(stage)) &&
+          skill.appliesWhen.matches(
+            profile,
+            frameworkOverrides: frameworkOverrides,
+          ))
+        skill,
+  ]..sort((left, right) => left.name.compareTo(right.name));
+  // Without pubspec.lock, both riverpod-2 and riverpod-3 match; prefer the newer major.
+  final hasRiverpod3 = matched.any((skill) => skill.name == 'riverpod-3');
+  if (hasRiverpod3) {
+    matched.removeWhere((skill) => skill.name == 'riverpod-2');
+  }
+  return matched;
+}
 
 /// Loads and selects every skill that applies to [project] (bundled + `.ritual/skills/`).
 Future<List<Skill>> skillsForProject(
   OpenProject project, {
   Stage? stage,
 }) async {
-  final shipped = loadSkills(await shippedSkillsDir()).skills;
+  final shipped = loadBundledSkills().skills;
   final projectSkills = loadSkills(
     Directory(pathlib.join(project.root.path, projectSkillsPath)),
   ).skills;

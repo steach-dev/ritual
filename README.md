@@ -80,9 +80,11 @@ Want team-shared agent config committed to the repo instead of global setup? Run
 - **MCP project intelligence (`ritual mcp`):** `ritual_find`, `ritual_similar`, `ritual_context`,
   `ritual_conventions`, `ritual_skills`, `ritual_dependents`, `ritual_contract_check`, and
   `ritual_verify`.
-- **Curated Dart & Flutter skills:** Idiomatic Dart 3, Riverpod, Bloc, GoRouter, Flutter widgets,
-  Flutter/Dart testing, codegen, Shelf, Dart Frog — plus your own `.ritual/skills/*.md` overrides.
-- **13 deterministic verification gates (`ritual verify`):**
+- **21 curated Dart & Flutter skills:** Idiomatic Dart 3, Riverpod 2 & 3, Bloc 9, GoRouter,
+  AutoRoute, Drift, GetIt/Injectable, Provider/MVVM, Flutter widgets, Flutter/Dart testing,
+  codegen, Mix, Forui, Shad, Shelf, Dart Frog, Jaspr, Serverpod — plus your own `.ritual/skills/*.md`
+  overrides.
+- **14 deterministic verification gates (`ritual verify`):**
   - Blocks hand edits to generated files (`*.g.dart`, `*.freezed.dart`, FlutterFlow, Serverpod) and
     deleted or skipped existing tests (`test_weakened`), and runs `build_runner --delete-conflicting-outputs` / `dart_frog` / `serverpod`.
   - Checks formatting and `dart fix` (read-only by default; `--fix` to rewrite; configurable `enforce.preset: strict`).
@@ -95,7 +97,8 @@ Want team-shared agent config committed to the repo instead of global setup? Run
   - Automatically sweeps changed Flutter widget tests across screen sizes and 200% text scaling
     with real fonts (no contract required), catches undisposed controllers / controllers in
     `build()` / `ref.watch` inside callbacks / design-system bypasses / hardcoded `l10n` strings /
-    oversized `build()` methods, and supports CLI/HTTP/HTML probes and macOS live checks.
+    oversized `build()` methods, supports CLI/HTTP/HTML probes and macOS live checks, and runs
+    project-defined `gates.custom` commands (`G13`).
 
 ## Optional: hands-off autonomous runs
 
