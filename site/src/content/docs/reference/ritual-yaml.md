@@ -76,6 +76,13 @@ enforce:
   # format: block
   # style: block
 
+gates:
+  custom:
+    - name: l10n
+      run: "flutter gen-l10n && git diff --exit-code lib/l10n/"
+      blocking: true
+      timeout_seconds: 120
+
 budgets:
   repair_rounds: 4
   run_minutes: 45
@@ -105,6 +112,7 @@ budgets:
 | `tests.require_for_new_public_api` | `true` | Surfaces in `ritual_conventions` and context packs, and checks newly added public `lib/` declarations for covering tests in G6 (`tests`). |
 | `enforce.preset` | `standard` | Enforcement strictness: `relaxed`, `standard` (blocks test tampering, design-system `raw_widget` bypasses, controller leaks, `controller_in_build`, and `riverpod_watch_in_callback`), or `strict` (blocks all quality checks). |
 | `enforce.<check>` | From preset | Per-check override (`block`, `warn`, `off`) for `format`, `reuse`, `style`, `raw_widget`, `quality`, `quality_soft`, `untested_api`, `test_tampering`. |
+| `gates.custom` | `[]` | Deterministic shell gates run by G13 (`name`, `run`, `blocking?: true`, `timeout_seconds?: 120`). |
 | `budgets.repair_rounds` | `4` | Maximum repair rounds in `ritual run`. |
 | `budgets.run_minutes` | `45` | Wall-clock limit for `ritual run` (preserved across `--resume`). |
 | `budgets.run_usd` | `5.0` | Spend limit for `ritual run` (enforced on Claude Code; Antigravity and Codex do not report USD cost, so `run_minutes` bounds them). |

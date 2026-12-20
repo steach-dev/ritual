@@ -1,6 +1,6 @@
 ---
 title: Verification gates
-description: All 13 gates (G0–G12), what each checks, when it blocks or skips, and how to fix failures.
+description: All 14 gates (G0–G13), what each checks, when it blocks or skips, and how to fix failures.
 sidebar:
   label: Gates
   order: 3
@@ -8,7 +8,7 @@ sidebar:
 
 import Diagram from '../../../components/Diagram.astro';
 
-`ritual verify` runs gates `G0`–`G12` in order. A **blocking** failure skips all remaining gates so
+`ritual verify` runs gates `G0`–`G13` in order. A **blocking** failure skips all remaining gates so
 the root cause stays at the top of the output. Non-blocking gates (`warn`) report issues without
 blocking exit code `0`.
 
@@ -31,6 +31,7 @@ blocking exit code `0`.
 | G10 | `reuse` | Configurable (`warn` / `block`) | Never | New public declarations in `lib/` that resemble existing symbols or re-wrap a design-system widget. Blocks under `enforce.preset: strict`. |
 | G11 | `style` | Configurable (`block` / `warn`) | Non-Flutter with no Dart quality findings | Design-system `raw_widget` bypasses, `undisposed_controller`, `controller_in_build`, `riverpod_watch_in_callback` (all block by default in `standard`), plus literal colors/fontSize, `hardcoded_string_l10n`, `oversized_build`, and `empty_catch`. |
 | G12 | `live` | Yes | Non-Flutter, non-macOS, no `macos/`, or no `ui_targets` | Builds and launches the macOS debug app via `dart mcp-server`, fails on runtime errors, and captures `build/ritual/live.png`. |
+| G13 | `custom` | Configurable (`blocking: true \| false`) | No `gates.custom` in `ritual.yaml` | Runs project-defined deterministic shell commands (e.g. `flutter gen-l10n`, `dcm analyze`, `custom_lint`) with timeout protection. |
 
 ## Example failure digests
 
