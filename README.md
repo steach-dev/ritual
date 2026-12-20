@@ -110,7 +110,7 @@ CLIs, Shelf, Dart Frog, Jaspr (server mode), and Serverpod (experimental).
 
 ## Status
 
-Version 1.2.0. Tested on macOS and Linux; Windows is not yet supported. <!-- x-release-please-version -->
+Version 1.3.0. Tested on macOS and Linux; Windows is not yet supported. <!-- x-release-please-version -->
 
 Ritual runs your project's Dart/Flutter tools, tests, and any shell commands written in a task
 contract. Read a contract before running it.
