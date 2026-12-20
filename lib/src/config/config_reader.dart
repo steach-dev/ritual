@@ -53,8 +53,10 @@ const _topLevelKeys = {
   'generated_globs',
   'frameworks',
   'layers',
+  'rules',
   'ui',
   'tests',
+  'enforce',
   'budgets',
   'runner',
 };
@@ -79,12 +81,14 @@ RitualConfig _readConfig(CheckedNode root) {
         : globs.strings(),
     frameworkOverrides: _readFrameworks(root['frameworks']),
     layers: _readLayers(root['layers']),
+    rules: _readRules(root['rules']),
     ui: _readUi(root['ui']),
     requireTestsForNewPublicApi:
         (tests.isMappingOf(const {'require_for_new_public_api'})
             ? tests['require_for_new_public_api'].boolean()
             : null) ??
         true,
+    enforcement: _readEnforcement(root['enforce']),
     budgets: _readBudgets(root['budgets']),
     runner: _readRunner(root['runner']),
   );
@@ -164,8 +168,71 @@ Layer? _readLayer(CheckedNode item, Set<String> earlierNames) {
   );
 }
 
+List<CustomRule> _readRules(CheckedNode node) {
+  final rules = <CustomRule>[];
+  final seen = <String>{};
+  for (final item in node.items()) {
+    if (_readRule(item, seen) case final rule?) {
+      seen.add(rule.id);
+      rules.add(rule);
+    }
+  }
+  return rules;
+}
+
+CustomRule? _readRule(CheckedNode item, Set<String> earlierIds) {
+  if (!item.isMappingOf(const {
+    'id',
+    'paths',
+    'exclude',
+    'forbid_import',
+    'forbid_call',
+    'message',
+    'severity',
+  })) {
+    if (item.isMissing) item.fail('expected a rule mapping');
+    return null;
+  }
+  final id = item['id'].string(required: true);
+  final paths = item['paths'].strings();
+  final message = item['message'].string(required: true);
+  final forbidImport = item['forbid_import'].strings();
+  final forbidCall = item['forbid_call'].strings();
+  final severityId = item['severity'].string();
+  final severity = severityId == null
+      ? RuleSeverity.error
+      : RuleSeverity.byId(severityId);
+  if (id != null && earlierIds.contains(id)) {
+    item['id'].fail('duplicate rule "$id"');
+  }
+  if (paths.isEmpty) item['paths'].fail('at least one path glob is required');
+  if (forbidImport.isEmpty && forbidCall.isEmpty) {
+    item.fail('expected at least one of forbid_import or forbid_call');
+  }
+  if (severity == null) {
+    item['severity'].fail(
+      'unknown severity "$severityId" (supported: error, warn)',
+    );
+  }
+  if (id == null || message == null) return null;
+  return CustomRule(
+    id: id,
+    paths: paths,
+    exclude: item['exclude'].strings(),
+    forbidImport: forbidImport,
+    forbidCall: forbidCall,
+    message: message,
+    severity: severity ?? RuleSeverity.error,
+  );
+}
+
 UiConfig _readUi(CheckedNode node) {
-  if (!node.isMappingOf(const {'theme_files', 'design_system', 'sweep'})) {
+  if (!node.isMappingOf(const {
+    'theme_files',
+    'max_build_lines',
+    'design_system',
+    'sweep',
+  })) {
     return const UiConfig();
   }
   final sweep = node['sweep'];
@@ -173,11 +240,15 @@ UiConfig _readUi(CheckedNode node) {
     'surfaces',
     'guidelines',
     'isolate_per_file',
+    'auto',
+    'max_auto_files',
   });
   final surfaces = hasSweep ? sweep['surfaces'] : null;
   final design = node['design_system'];
   return UiConfig(
     themeFiles: node['theme_files'].strings(),
+    maxBuildLines:
+        node['max_build_lines'].positiveInt() ?? UiConfig.defaultMaxBuildLines,
     designSystem: design.isMappingOf(const {'package', 'components', 'tokens'})
         ? DesignSystem(
             package: design['package'].string(),
@@ -194,6 +265,11 @@ UiConfig _readUi(CheckedNode node) {
     isolatePerFile: hasSweep
         ? (sweep['isolate_per_file'].boolean() ?? false)
         : false,
+    autoSweep: hasSweep ? (sweep['auto'].boolean() ?? true) : true,
+    maxAutoSweepFiles: hasSweep
+        ? (sweep['max_auto_files'].positiveInt() ??
+              UiConfig.defaultMaxAutoSweepFiles)
+        : UiConfig.defaultMaxAutoSweepFiles,
   );
 }
 
@@ -226,6 +302,41 @@ Surface? _readSurface(CheckedNode item) {
   final textScale = item['text_scale'].positiveNumber() ?? 1.0;
   if (width == null || height == null) return null;
   return Surface(width: width, height: height, textScale: textScale);
+}
+
+EnforcementConfig _readEnforcement(CheckedNode node) {
+  final keys = {'preset', for (final check in EnforcedCheck.values) check.id};
+  if (!node.isMappingOf(keys)) return const EnforcementConfig();
+  final presetNode = node['preset'];
+  final presetId = presetNode.string();
+  final preset = presetId == null
+      ? EnforcementPreset.standard
+      : EnforcementPreset.byId(presetId);
+  if (preset == null) {
+    presetNode.fail(
+      'unknown preset "$presetId" (supported: '
+      '${EnforcementPreset.values.map((item) => item.id).join(', ')})',
+    );
+  }
+  final overrides = <EnforcedCheck, EnforcementLevel>{};
+  for (final check in EnforcedCheck.values) {
+    final entry = node[check.id];
+    final levelId = entry.string();
+    if (levelId == null) continue;
+    final level = EnforcementLevel.byId(levelId);
+    if (level == null) {
+      entry.fail(
+        'unknown enforcement "$levelId" (supported: '
+        '${EnforcementLevel.values.map((item) => item.id).join(', ')})',
+      );
+    } else {
+      overrides[check] = level;
+    }
+  }
+  return EnforcementConfig(
+    preset: preset ?? EnforcementPreset.standard,
+    overrides: overrides,
+  );
 }
 
 Budgets _readBudgets(CheckedNode node) {
